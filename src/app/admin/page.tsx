@@ -120,7 +120,7 @@ export default function AdminPage() {
       {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-900">{msg}</div>}
       <div className="space-y-3">
         {pending.map((l) => (
-          <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
+          <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="text-xs font-bold">
                 #{l.id} &bull; #{l.channel_slug} &bull; {fmtINR(l.rent)}/mo (Deposit {fmtINR(l.deposit)})
@@ -147,7 +147,7 @@ export default function AdminPage() {
                   ))}
                 </div>
               )}
-              <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1">
+              <div className="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
                 <div><strong>Full Address:</strong> {formatFullAddress(l)}</div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   {l.phone && <span><strong>Phone:</strong> {l.phone}</span>}
@@ -174,7 +174,7 @@ export default function AdminPage() {
       <p className="text-xs text-slate-500 mb-3">All seeker requests for owner phone numbers and exact addresses.</p>
       <div className="space-y-3">
         {contactRequests.map((r) => (
-          <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
+          <div key={r.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
             <div className="space-y-1 text-xs min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold">Listing #{r.listing_id}</span>

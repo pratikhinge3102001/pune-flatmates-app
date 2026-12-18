@@ -167,15 +167,15 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 to-teal-900">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 md:p-8">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950">
+      <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 md:p-8 animate-slide-up">
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white font-extrabold flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold flex items-center justify-center shadow-md shadow-teal-500/20">
             PF
           </div>
           <div>
-            <h1 className="font-bold text-lg text-slate-900 leading-tight">Pune &amp; PCMC Flatmates</h1>
-            <p className="text-xs text-slate-500">Sign in or create an account to browse &amp; list rooms</p>
+            <h1 className="font-bold text-lg text-slate-900 dark:text-white leading-tight">Pune &amp; PCMC Flatmates</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Sign in or create an account to browse &amp; list rooms</p>
           </div>
         </div>
 
@@ -183,7 +183,7 @@ function LoginForm() {
           type="button"
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="w-full flex items-center justify-center gap-2.5 border border-slate-300 rounded-lg py-2.5 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-2.5 border border-slate-300 dark:border-slate-700 rounded-xl py-2.5 px-4 text-sm font-semibold text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60 transition"
         >
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -195,19 +195,19 @@ function LoginForm() {
         </button>
 
         <div className="flex items-center gap-3 my-4 text-[11px] uppercase tracking-wider text-slate-400">
-          <div className="h-px bg-slate-200 flex-1" />
+          <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
           <span>or email &amp; password</span>
-          <div className="h-px bg-slate-200 flex-1" />
+          <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
         </div>
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-4 text-xs font-semibold">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-4 text-xs font-semibold">
           <button
             type="button"
             onClick={() => switchMode("signin")}
-            className={`py-2 rounded-md transition ${
+            className={`py-2 rounded-lg transition ${
               mode === "signin"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
             Sign In
@@ -215,10 +215,10 @@ function LoginForm() {
           <button
             type="button"
             onClick={() => switchMode("signup")}
-            className={`py-2 rounded-md transition ${
+            className={`py-2 rounded-lg transition ${
               mode === "signup"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
             Sign Up

@@ -24,6 +24,91 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
+function NavIcon({ name }: { name: "browse" | "tg" | "post" | "mine" | "admin" }) {
+  const cls = "w-4 h-4 shrink-0 pointer-events-none";
+  switch (name) {
+    case "browse":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+        </svg>
+      );
+    case "tg":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+      );
+    case "post":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8M8 12h8" />
+        </svg>
+      );
+    case "mine":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect width="16" height="18" x="4" y="3" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </svg>
+      );
+    case "admin":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2 4 5v6c0 5.5 3.4 10.4 8 11.9 4.6-1.5 8-6.4 8-11.9V5l-8-3Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+  }
+}
+
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  function toggle() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("pf-theme", next ? "dark" : "light");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label="Toggle color theme"
+      className={
+        compact
+          ? "p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          : "w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-medium text-slate-200 transition"
+      }
+    >
+      {!compact && <span>{dark ? "Dark Mode" : "Light Mode"}</span>}
+      {dark ? (
+        <svg className="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      ) : (
+        <svg className="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -111,42 +196,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
   }
 
-  const navItems = [
-    { href: "/", label: "Browse", icon: "🏠" },
-    { href: "/telegram", label: "TG Feed", icon: "✈️" },
-    { href: "/publish", label: "Post", icon: "➕" },
-    { href: "/my-listings", label: "My Posts", icon: "📋" },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "⚡" }] : []),
+  const navItems: { href: string; label: string; icon: "browse" | "tg" | "post" | "mine" | "admin" }[] = [
+    { href: "/", label: "Browse", icon: "browse" },
+    { href: "/telegram", label: "TG Feed", icon: "tg" },
+    { href: "/publish", label: "Post", icon: "post" },
+    { href: "/my-listings", label: "My Posts", icon: "mine" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "admin" as const }] : []),
   ];
 
   return (
     <AuthContext.Provider value={authValue}>
-      <div className="min-h-screen flex flex-col md:flex-row bg-slate-100 text-slate-900">
-        <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 text-white shrink-0">
-          <div className="p-4 border-b border-slate-800 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center font-extrabold">PF</div>
+      <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+        <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 dark:bg-slate-950 dark:border-r dark:border-slate-800/80 text-white shrink-0 sticky top-0 h-screen">
+          <div className="p-4 border-b border-slate-800/80 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-teal-500/20">
+              PF
+            </div>
             <div>
-              <div className="font-bold text-sm">Pune Flatmates</div>
-              <div className="text-[11px] text-slate-400">Single Unified Channel</div>
+              <div className="font-bold text-sm tracking-tight">Pune Flatmates</div>
+              <div className="text-[11px] text-slate-400">Verified Rooms &amp; Co-living</div>
             </div>
           </div>
+
           <nav className="flex-1 p-3 space-y-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                  pathname === item.href
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                    active
+                      ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-900/40"
+                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                  }`}
+                >
+                  <NavIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
-          <div className="p-3 border-t border-slate-800 space-y-2">
+
+          <div className="p-3 border-t border-slate-800/80 space-y-2.5">
+            <ThemeToggle />
             {!authReady ? (
               <div className="text-xs text-slate-400 px-1 py-2">Checking session...</div>
             ) : userEmail ? (
@@ -156,7 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="w-full py-2 rounded-lg bg-slate-800 hover:bg-red-700 text-xs font-semibold"
+                  className="w-full py-2 rounded-xl bg-slate-800 hover:bg-red-600/90 text-xs font-semibold transition"
                 >
                   Log Out
                 </button>
@@ -164,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/login"
-                className="block w-full text-center py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-xs font-semibold"
+                className="block w-full text-center py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-xs font-semibold transition"
               >
                 Login / Sign Up
               </Link>
@@ -173,45 +266,66 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
-            <Link href="/" className="font-bold text-sm text-slate-900">Pune &amp; PCMC Flatmates</Link>
-            {!authReady ? (
-              <span className="text-xs text-slate-400">...</span>
-            ) : userEmail ? (
-              <button onClick={handleLogout} className="text-xs font-semibold px-2.5 py-1 border rounded-md">
-                Log Out
-              </button>
-            ) : (
-              <Link href="/login" className="text-xs font-semibold px-2.5 py-1 rounded-md bg-teal-600 text-white">
-                Login
-              </Link>
-            )}
+          <header className="md:hidden sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+            <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+              <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center">
+                PF
+              </span>
+              <span>Pune &amp; PCMC</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle compact />
+              {!authReady ? (
+                <span className="text-xs text-slate-400">...</span>
+              ) : userEmail ? (
+                <button
+                  onClick={handleLogout}
+                  className="text-xs font-semibold px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                >
+                  Log Out
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-600 text-white"
+                >
+                  Login
+                </Link>
+              )}
+            </div>
           </header>
 
           <main className="flex-1 p-4 md:p-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
             {!isSupabaseConfigured() && (
-              <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+              <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
                 <strong>Setup needed:</strong> Add your Supabase URL &amp; Publishable Key in <code>.env.local</code>, run <code>supabase/schema.sql</code>, and restart <code>npm run dev</code>.
               </div>
             )}
-            {children}
+            <div key={pathname} className="animate-slide-up">
+              {children}
+            </div>
           </main>
         </div>
 
-        {/* Mobile bottom nav (pointer-events-none on children for reliable touch) */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 flex justify-around py-1.5 px-1 shadow-lg">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex-1 flex flex-col items-center justify-center py-1 rounded-md text-[10.5px] font-semibold touch-manipulation ${
-                pathname === item.href ? "text-teal-700 bg-teal-50" : "text-slate-500"
-              }`}
-            >
-              <span className="pointer-events-none text-base leading-tight">{item.icon}</span>
-              <span className="pointer-events-none">{item.label}</span>
-            </Link>
-          ))}
+        {/* Mobile bottom nav */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex justify-around py-1.5 px-1 shadow-lg">
+          {navItems.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10.5px] font-semibold touch-manipulation transition ${
+                  active
+                    ? "text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60"
+                    : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                <NavIcon name={item.icon} />
+                <span className="pointer-events-none mt-0.5">{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
     </AuthContext.Provider>

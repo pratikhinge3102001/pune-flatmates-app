@@ -309,11 +309,11 @@ function PublishForm() {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
         <h1 className="text-lg font-bold mb-1">
           {editId ? `Edit Listing #${editId}` : "Post a Room / Flatmate"}
         </h1>
-        <p className="text-xs text-slate-500 mb-4">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
           {editId
             ? "Updating a listing resets its status to Pending Review so Admin can re-verify changes."
             : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}

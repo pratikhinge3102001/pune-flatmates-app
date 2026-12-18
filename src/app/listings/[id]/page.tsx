@@ -83,35 +83,35 @@ export default function ListingDetailPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500">/ mo</span></span>
-            <span className="text-xs font-semibold text-slate-600">Deposit: {fmtINR(listing.deposit)}</span>
+            <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ mo</span></span>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtINR(listing.deposit)}</span>
           </div>
           <h1 className="text-xl font-bold">{listing.title}</h1>
           {listing.listing_photos && listing.listing_photos.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {listing.listing_photos.map((photo) => (
-                <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer" className="block rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100">
-                  <img src={photo.public_url} alt={listing.title} className="w-full h-full object-cover" />
+                <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 aspect-video bg-slate-100 dark:bg-slate-800">
+                  <img src={photo.public_url} alt={listing.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                 </a>
               ))}
             </div>
           )}
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(listing.room_type)}</span>
-            <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(listing.gender_pref)}</span>
-            <span className="px-2 py-0.5 rounded bg-slate-100">{furnishLabel(listing.furnishing)}</span>
-            <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
+            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(listing.room_type)}</span>
+            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(listing.gender_pref)}</span>
+            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{furnishLabel(listing.furnishing)}</span>
+            <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
               {listing.vacancies ?? 1} {(listing.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
             </span>
           </div>
-          <p className="text-sm text-slate-700">{listing.description}</p>
-          <div className="text-sm bg-slate-50 p-3 rounded-lg">
+          <p className="text-sm text-slate-700 dark:text-slate-300">{listing.description}</p>
+          <div className="text-sm bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl">
             <strong>Address:</strong> {canSee ? formatFullAddress(listing) : formatPublicAddress(listing)}
-            {!canSee && <span className="ml-2 text-xs text-teal-700 font-semibold">🔒 Exact flat hidden</span>}
+            {!canSee && <span className="ml-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">🔒 Exact flat hidden</span>}
           </div>
-          <div className="text-xs bg-amber-50 border border-amber-200 text-amber-900 p-2.5 rounded-lg">
+          <div className="text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 p-2.5 rounded-xl">
             ⚠️ {SCAM_WARNING}
           </div>
 

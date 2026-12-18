@@ -95,24 +95,24 @@ export default function MyListingsPage() {
       <h1 className="text-xl font-bold mb-4">My Listings &amp; Contact Requests</h1>
 
       {requests.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 mb-5 shadow-sm">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-5 shadow-sm">
           <h2 className="font-bold text-sm mb-2">Incoming Contact Requests</h2>
-          <div className="divide-y">
+          <div className="divide-y dark:divide-slate-800">
             {requests.map((r) => (
               <div key={r.id} className="py-2.5 flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <div className="text-xs font-bold">
                     Listing #{r.listing_id} &bull; {r.profiles?.full_name || "Seeker"} ({r.profiles?.email || "email hidden"})
                   </div>
-                  <div className="text-xs text-slate-600">&ldquo;{r.intro_message}&rdquo;</div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">&ldquo;{r.intro_message}&rdquo;</div>
                 </div>
                 {r.status === "pending" ? (
                   <div className="flex gap-2">
-                    <button onClick={() => decide(r.id, "approved")} className="text-xs font-semibold px-3 py-1 rounded bg-green-600 text-white">Approve &amp; Share</button>
-                    <button onClick={() => decide(r.id, "declined")} className="text-xs font-semibold px-3 py-1 rounded bg-red-600 text-white">Decline</button>
+                    <button onClick={() => decide(r.id, "approved")} className="text-xs font-semibold px-3 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700 transition">Approve &amp; Share</button>
+                    <button onClick={() => decide(r.id, "declined")} className="text-xs font-semibold px-3 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition">Decline</button>
                   </div>
                 ) : (
-                  <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-slate-100">{r.status}</span>
+                  <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{r.status}</span>
                 )}
               </div>
             ))}
@@ -122,13 +122,13 @@ export default function MyListingsPage() {
 
       <div className="space-y-3">
         {listings.map((l) => (
-          <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap shadow-sm">
+          <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 flex-wrap shadow-sm hover:shadow-md transition">
             <div>
-              <div className="flex gap-2 items-center mb-1">
+              <div className="flex gap-2 items-center mb-1 flex-wrap">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{l.status}</span>
                 <span className="text-xs font-semibold">#{l.channel_slug}</span>
                 <span className="text-xs font-bold">{fmtINR(l.rent)}/mo</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
                   {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
                 </span>
               </div>
@@ -137,12 +137,12 @@ export default function MyListingsPage() {
             <div className="flex gap-2 items-center">
               <Link
                 href={`/publish?edit=${l.id}`}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50"
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
               >
                 Edit
               </Link>
               {l.status !== "filled" && (
-                <button onClick={() => markFilled(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white">
+                <button onClick={() => markFilled(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white hover:opacity-90 transition">
                   Mark Filled
                 </button>
               )}
