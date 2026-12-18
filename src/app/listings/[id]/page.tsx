@@ -21,7 +21,7 @@ export default function ListingDetailPage() {
   useEffect(() => {
     if (!isSupabaseConfigured() || !id) return;
     const supabase = createClient();
-    supabase.from("listings").select("*").eq("id", id).single().then(async ({ data }) => {
+    supabase.from("listings").select("*, listing_photos(*)").eq("id", id).single().then(async ({ data }) => {
       if (!data) return;
       const row = data as Listing;
       setListing(row);
@@ -96,6 +96,15 @@ export default function ListingDetailPage() {
             <span className="text-xs font-semibold text-slate-600">Deposit: {fmtINR(listing.deposit)}</span>
           </div>
           <h1 className="text-xl font-bold">{listing.title}</h1>
+          {listing.listing_photos && listing.listing_photos.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {listing.listing_photos.map((photo) => (
+                <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer" className="block rounded-lg overflow-hidden border border-slate-200 aspect-video bg-slate-100">
+                  <img src={photo.public_url} alt={listing.title} className="w-full h-full object-cover" />
+                </a>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(listing.room_type)}</span>
             <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(listing.gender_pref)}</span>

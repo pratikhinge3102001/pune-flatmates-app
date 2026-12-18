@@ -13,6 +13,14 @@ export interface Profile {
   is_banned: boolean;
 }
 
+export interface ListingPhoto {
+  id: number;
+  listing_id: number;
+  storage_path: string;
+  public_url: string;
+  sort_order: number;
+}
+
 export interface Listing {
   id: number;
   owner_id: string;
@@ -43,6 +51,7 @@ export interface Listing {
   rejection_reason: string | null;
   telegram_message_id: number | null;
   created_at: string;
+  listing_photos?: ListingPhoto[];
 }
 
 export interface ContactRequest {

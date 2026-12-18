@@ -46,7 +46,7 @@ export default function AdminPage() {
     const [{ data }, { data: reqs }] = await Promise.all([
       supabase
         .from("listings")
-        .select("*")
+        .select("*, listing_photos(*)")
         .eq("status", "pending_review")
         .order("created_at", { ascending: false }),
       supabase
@@ -155,6 +155,15 @@ export default function AdminPage() {
                 </span>
               </div>
               <div className="text-xs text-slate-600">{l.description}</div>
+              {l.listing_photos && l.listing_photos.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {l.listing_photos.map((photo) => (
+                    <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer">
+                      <img src={photo.public_url} alt={l.title} className="w-20 h-16 object-cover rounded border border-slate-200" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1">
                 <div><strong>Full Address:</strong> {formatFullAddress(l)}</div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">

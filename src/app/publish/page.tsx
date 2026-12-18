@@ -7,6 +7,43 @@ import { AppShell } from "@/components/AppShell";
 import { CHANNELS } from "@/lib/constants";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const MAX_PHOTOS = 5;
+
+async function compressImageToJpeg(file: File, maxWidth = 1200, quality = 0.78): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const width = Math.round(img.width * scale);
+      const height = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas not supported"));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Failed to compress image"));
+        },
+        "image/jpeg",
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error(`Could not read image: ${file.name}`));
+    };
+    img.src = objectUrl;
+  });
+}
+
 export default function PublishPage() {
   const router = useRouter();
   const [authState, setAuthState] = useState<"checking" | "authed" | "guest">("checking");
@@ -32,8 +69,35 @@ export default function PublishPage() {
     email: "",
     description: "",
   });
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      photos.forEach((p) => URL.revokeObjectURL(p.preview));
+    };
+  }, [photos]);
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(e.target.files || []);
+    if (!selected.length) return;
+    const remaining = MAX_PHOTOS - photos.length;
+    const next = selected.slice(0, remaining).map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+    setPhotos((prev) => [...prev, ...next]);
+    e.target.value = "";
+  }
+
+  function removePhoto(index: number) {
+    setPhotos((prev) => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  }
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -62,16 +126,68 @@ export default function PublishPage() {
       return;
     }
 
-    const { error } = await supabase.from("listings").insert({
-      ...form,
-      owner_id: user.id,
-      rent: Number(form.rent),
-      deposit: Number(form.deposit),
-      status: "pending_review",
-    });
+    const { data: inserted, error } = await supabase
+      .from("listings")
+      .insert({
+        ...form,
+        owner_id: user.id,
+        rent: Number(form.rent),
+        deposit: Number(form.deposit),
+        status: "pending_review",
+      })
+      .select("id")
+      .single();
+
+    if (error || !inserted) {
+      setLoading(false);
+      setErr(error?.message || "Failed to create listing.");
+      return;
+    }
+
+    if (photos.length > 0) {
+      const photoRows: { listing_id: number; storage_path: string; public_url: string; sort_order: number }[] = [];
+      for (let i = 0; i < photos.length; i++) {
+        try {
+          const compressed = await compressImageToJpeg(photos[i].file);
+          const storagePath = `${user.id}/${inserted.id}/${Date.now()}-${i}.jpg`;
+          const { error: uploadError } = await supabase.storage
+            .from("listing-photos")
+            .upload(storagePath, compressed, { contentType: "image/jpeg", upsert: false });
+
+          if (uploadError) {
+            setLoading(false);
+            setErr(`Listing saved (#${inserted.id}), but photo upload failed: ${uploadError.message}`);
+            return;
+          }
+
+          const { data: urlData } = supabase.storage.from("listing-photos").getPublicUrl(storagePath);
+          photoRows.push({
+            listing_id: inserted.id,
+            storage_path: storagePath,
+            public_url: urlData.publicUrl,
+            sort_order: i,
+          });
+        } catch (uploadErr) {
+          setLoading(false);
+          setErr(
+            `Listing saved (#${inserted.id}), but photo processing failed: ${
+              uploadErr instanceof Error ? uploadErr.message : "Unknown error"
+            }`
+          );
+          return;
+        }
+      }
+
+      const { error: photoDbError } = await supabase.from("listing_photos").insert(photoRows);
+      if (photoDbError) {
+        setLoading(false);
+        setErr(`Photos uploaded, but saving photo links failed: ${photoDbError.message}`);
+        return;
+      }
+    }
+
     setLoading(false);
-    if (error) setErr(error.message);
-    else router.push("/my-listings");
+    router.push("/my-listings");
   }
 
   if (authState === "checking") {
@@ -193,6 +309,34 @@ export default function PublishPage() {
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold mb-1">Description *</label>
             <textarea required minLength={10} rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold mb-1">Room / Flat Photos (up to {MAX_PHOTOS}, auto-compressed)</label>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={photos.length >= MAX_PHOTOS}
+              onChange={handleFileChange}
+              className="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-teal-600 file:text-white file:font-semibold"
+            />
+            {photos.length > 0 && (
+              <div className="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {photos.map((p, idx) => (
+                  <div key={p.preview} className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+                    <img src={p.preview} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(idx)}
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-xs flex items-center justify-center"
+                      aria-label="Remove photo"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <label className="sm:col-span-2 flex items-center gap-2 text-xs">
             <input type="checkbox" checked={form.is_broker} onChange={(e) => setForm({ ...form, is_broker: e.target.checked })} />

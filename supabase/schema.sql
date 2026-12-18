@@ -395,6 +395,25 @@ drop policy if exists "Admin reads all reports" on listing_reports;
 create policy "Admin reads all reports" on listing_reports
   for select to authenticated using (current_user_role() = 'admin' or auth.uid() = reporter_id);
 
+-- STORAGE BUCKET & POLICIES (listing-photos)
+insert into storage.buckets (id, name, public)
+values ('listing-photos', 'listing-photos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Public read listing photos" on storage.objects;
+create policy "Public read listing photos" on storage.objects
+  for select using (bucket_id = 'listing-photos');
+
+drop policy if exists "Authenticated upload listing photos" on storage.objects;
+create policy "Authenticated upload listing photos" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'listing-photos');
+
+drop policy if exists "Owner or admin deletes listing photos" on storage.objects;
+create policy "Owner or admin deletes listing photos" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'listing-photos' and (owner = auth.uid() or current_user_role() = 'admin'));
+
 -- SEED PUNE & PCMC CHANNELS
 insert into channels (city, name, slug) values
   ('pune', 'Baner', 'baner'),

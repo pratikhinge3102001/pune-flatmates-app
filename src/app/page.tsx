@@ -35,7 +35,7 @@ export default function HomePage() {
     });
     supabase
       .from("listings")
-      .select("*")
+      .select("*, listing_photos(*)")
       .eq("status", "published")
       .order("approved_at", { ascending: false })
       .then(({ data }) => {
@@ -107,8 +107,17 @@ export default function HomePage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((l) => (
+          {filtered.map((l) => {
+            const cover = l.listing_photos?.[0]?.public_url;
+            return (
             <article key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-2">
+              {cover && (
+                <img
+                  src={cover}
+                  alt={l.title}
+                  className="w-full h-40 object-cover rounded-lg border border-slate-100"
+                />
+              )}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">#{l.channel_slug}</span>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${l.is_broker ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>
@@ -138,7 +147,8 @@ export default function HomePage() {
                 </Link>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </AppShell>
