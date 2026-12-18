@@ -1,0 +1,508 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AppShell";
+import { CHANNELS } from "@/lib/constants";
+import { fmtINR, genderLabel, roomLabel } from "@/lib/format";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
+
+export default function SeekersPage() {
+  const { user, userEmail, authReady } = useAuth();
+  const [seekers, setSeekers] = useState<SeekerProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  // Filters for publishers
+  const [filterArea, setFilterArea] = useState("all");
+  const [filterRoom, setFilterRoom] = useState("all");
+  const [minBudgetFilter, setMinBudgetFilter] = useState(0);
+
+  // My seeker profile form
+  const [form, setForm] = useState({
+    full_name: "",
+    preferred_areas: ["wakad"] as string[],
+    max_budget: 15000,
+    room_type: "private" as RoomType,
+    gender: "any" as GenderPref,
+    move_in_date: "",
+    about: "",
+    phone: "",
+    whatsapp: "",
+    email: "",
+    is_active: true,
+  });
+
+  async function loadSeekers() {
+    if (!isSupabaseConfigured() || !user) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("seeker_profiles")
+      .select("*")
+      .order("updated_at", { ascending: false });
+
+    if (!error && data) {
+      const rows = data as SeekerProfile[];
+      setSeekers(rows.filter((r) => r.is_active));
+      const mine = rows.find((r) => r.user_id === user.id);
+      if (mine) {
+        setHasProfile(true);
+        setForm({
+          full_name: mine.full_name,
+          preferred_areas: mine.preferred_areas || [],
+          max_budget: mine.max_budget,
+          room_type: mine.room_type,
+          gender: mine.gender,
+          move_in_date: mine.move_in_date || "",
+          about: mine.about,
+          phone: mine.phone || "",
+          whatsapp: mine.whatsapp || "",
+          email: mine.email || "",
+          is_active: mine.is_active,
+        });
+      } else {
+        setHasProfile(false);
+        setForm((prev) => ({
+          ...prev,
+          email: prev.email || userEmail || "",
+        }));
+      }
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    loadSeekers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user]);
+
+  function toggleArea(slug: string) {
+    setForm((prev) => {
+      const exists = prev.preferred_areas.includes(slug);
+      return {
+        ...prev,
+        preferred_areas: exists
+          ? prev.preferred_areas.filter((a) => a !== slug)
+          : [...prev.preferred_areas, slug],
+      };
+    });
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    if (!user) return;
+
+    if (!form.phone.trim() && !form.whatsapp.trim() && !form.email.trim()) {
+      setErr("Add at least one contact method (Phone, WhatsApp, or Email) so publishers can reach you.");
+      return;
+    }
+
+    setSaving(true);
+    const supabase = createClient();
+    const { error } = await supabase.from("seeker_profiles").upsert({
+      user_id: user.id,
+      full_name: form.full_name.trim(),
+      preferred_areas: form.preferred_areas,
+      max_budget: Math.max(1000, Number(form.max_budget) || 1000),
+      room_type: form.room_type,
+      gender: form.gender,
+      move_in_date: form.move_in_date || null,
+      about: form.about.trim(),
+      phone: form.phone.trim() || null,
+      whatsapp: form.whatsapp.trim() || null,
+      email: form.email.trim() || null,
+      is_active: form.is_active,
+      updated_at: new Date().toISOString(),
+    });
+    setSaving(false);
+
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+
+    setMsg(
+      form.is_active
+        ? "Your seeker profile is live! Room owners & publishers can now contact you directly."
+        : "Your seeker profile is saved and paused."
+    );
+    setShowForm(false);
+    loadSeekers();
+  }
+
+  async function handleDelete() {
+    if (!user) return;
+    setSaving(true);
+    const supabase = createClient();
+    const { error } = await supabase.from("seeker_profiles").delete().eq("user_id", user.id);
+    setSaving(false);
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    setHasProfile(false);
+    setShowForm(false);
+    setMsg("Your seeker profile was removed.");
+    loadSeekers();
+  }
+
+  const filtered = seekers.filter((s) => {
+    if (filterArea !== "all" && !s.preferred_areas.includes(filterArea)) return false;
+    if (filterRoom !== "all" && s.room_type !== filterRoom) return false;
+    if (minBudgetFilter > 0 && s.max_budget < minBudgetFilter) return false;
+    return true;
+  });
+
+  if (!authReady || loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-24 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-52 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm max-w-md space-y-3">
+        <h1 className="text-lg font-bold">Sign in to view or post seeker profiles</h1>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Subscribers can share their rent budget &amp; requirements, and flat owners can contact them directly.
+        </p>
+        <Link
+          href="/login?next=/seekers"
+          className="inline-block bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-xl"
+        >
+          Sign In / Sign Up
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight">Room Seekers Directory</h1>
+          <p className="text-xs text-slate-300 mt-1">
+            Looking for a room? Post your budget &amp; requirements. Have a vacancy? Contact matching seekers directly.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm((prev) => !prev)}
+          className="shrink-0 px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-teal-50 transition shadow"
+        >
+          {showForm ? "Close Form" : hasProfile ? "✏️ Edit My Seeker Profile" : "+ Post My Requirements"}
+        </button>
+      </div>
+
+      {msg && (
+        <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">
+          {msg}
+        </div>
+      )}
+
+      {/* Seeker Profile Form */}
+      {showForm && (
+        <form
+          onSubmit={handleSave}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm grid sm:grid-cols-2 gap-3 text-sm animate-slide-up"
+        >
+          <div className="sm:col-span-2 flex items-center justify-between">
+            <h2 className="font-bold text-base">
+              {hasProfile ? "Update Your Seeker Profile" : "Add Your Room Requirements"}
+            </h2>
+            {hasProfile && (
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={saving}
+                className="text-xs text-red-600 hover:underline font-semibold"
+              >
+                Delete Profile
+              </button>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Full Name *</label>
+            <input
+              required
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+              placeholder="e.g., Rohan Kulkarni"
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Max Rent Budget (₹/mo) *</label>
+            <input
+              type="number"
+              required
+              min={1000}
+              value={form.max_budget}
+              onChange={(e) => setForm({ ...form, max_budget: Number(e.target.value) })}
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Preferred Room Type</label>
+            <select
+              value={form.room_type}
+              onChange={(e) => setForm({ ...form, room_type: e.target.value as RoomType })}
+              className="w-full border rounded-xl px-3 py-2"
+            >
+              <option value="private">Private Room</option>
+              <option value="master">Master Bedroom</option>
+              <option value="shared">Shared Room</option>
+              <option value="full_flat">Full Flat</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Gender / Flatmate Pref</label>
+            <select
+              value={form.gender}
+              onChange={(e) => setForm({ ...form, gender: e.target.value as GenderPref })}
+              className="w-full border rounded-xl px-3 py-2"
+            >
+              <option value="any">Any</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Target Move-in Date</label>
+            <input
+              type="date"
+              value={form.move_in_date}
+              onChange={(e) => setForm({ ...form, move_in_date: e.target.value })}
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Phone</label>
+            <input
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="+91..."
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">WhatsApp</label>
+            <input
+              value={form.whatsapp}
+              onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+              placeholder="+91..."
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Email</label>
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold mb-1.5">Preferred Areas</label>
+            <div className="flex flex-wrap gap-1.5">
+              {CHANNELS.map((c) => {
+                const selected = form.preferred_areas.includes(c.slug);
+                return (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    onClick={() => toggleArea(c.slug)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                      selected
+                        ? "bg-teal-600 text-white border-teal-600"
+                        : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold mb-1">About &amp; Requirements *</label>
+            <textarea
+              required
+              minLength={10}
+              rows={3}
+              value={form.about}
+              onChange={(e) => setForm({ ...form, about: e.target.value })}
+              placeholder="Workplace/college, lifestyle (veg/non-veg, non-smoker), parking/Wi-Fi needs..."
+              className="w-full border rounded-xl px-3 py-2"
+            />
+          </div>
+
+          <label className="sm:col-span-2 flex items-center gap-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={form.is_active}
+              onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+              className="accent-teal-600"
+            />
+            Show my profile publicly to room publishers (uncheck to pause)
+          </label>
+
+          {err && (
+            <p className="sm:col-span-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 p-2.5 rounded-xl">
+              {err}
+            </p>
+          )}
+
+          <div className="sm:col-span-2 pt-1">
+            <button
+              type="submit"
+              disabled={saving}
+              className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:brightness-110 disabled:opacity-60 transition"
+            >
+              {saving ? "Saving..." : hasProfile ? "Save Changes" : "Publish Seeker Profile"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Filter Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
+        <select
+          value={filterArea}
+          onChange={(e) => setFilterArea(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+        >
+          <option value="all">All Preferred Areas</option>
+          {CHANNELS.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name}</option>
+          ))}
+        </select>
+        <select
+          value={filterRoom}
+          onChange={(e) => setFilterRoom(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+        >
+          <option value="all">Any Room Type</option>
+          <option value="private">Private Room</option>
+          <option value="master">Master Bedroom</option>
+          <option value="shared">Shared Room</option>
+          <option value="full_flat">Full Flat</option>
+        </select>
+        <select
+          value={minBudgetFilter}
+          onChange={(e) => setMinBudgetFilter(Number(e.target.value))}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+        >
+          <option value={0}>Any Budget</option>
+          <option value={10000}>Budget ₹10,000+</option>
+          <option value={15000}>Budget ₹15,000+</option>
+          <option value={20000}>Budget ₹20,000+</option>
+        </select>
+      </div>
+
+      {/* Seekers Grid */}
+      {filtered.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          No active seekers match these filters yet.
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((s) => (
+            <article
+              key={s.user_id}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all flex flex-col gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-base text-slate-900 dark:text-white">{s.full_name}</h2>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {s.move_in_date ? `Move-in: ${s.move_in_date}` : "Flexible move-in"}
+                  </div>
+                </div>
+                <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 shrink-0">
+                  Up to {fmtINR(s.max_budget)}/mo
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(s.room_type)}</span>
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(s.gender)}</span>
+                {s.preferred_areas.map((slug) => (
+                  <span key={slug} className="px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-700 text-white font-semibold">
+                    #{slug}
+                  </span>
+                ))}
+              </div>
+
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{s.about}</p>
+
+              <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+                {s.phone && (
+                  <a
+                    href={`tel:${s.phone}`}
+                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  >
+                    📞 {s.phone}
+                  </a>
+                )}
+                {s.whatsapp && (
+                  <a
+                    href={`https://wa.me/${s.whatsapp.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-green-600 text-white hover:bg-green-700 transition"
+                  >
+                    💬 WhatsApp
+                  </a>
+                )}
+                {s.email && (
+                  <a
+                    href={`mailto:${s.email}`}
+                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
+                  >
+                    ✉️ Email
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

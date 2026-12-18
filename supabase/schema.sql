@@ -93,6 +93,26 @@ create table if not exists listings (
 -- Ensure vacancies exists if migrating from an earlier schema
 alter table listings add column if not exists vacancies integer not null default 1 check (vacancies >= 1);
 
+create table if not exists seeker_profiles (
+  user_id uuid primary key references profiles(id) on delete cascade,
+  full_name text not null,
+  preferred_areas text[] not null default '{}',
+  max_budget integer not null check (max_budget >= 1000),
+  room_type room_type not null default 'private',
+  gender gender_pref not null default 'any',
+  move_in_date date,
+  about text not null check (char_length(about) >= 10),
+  phone text,
+  whatsapp text,
+  email text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint seeker_at_least_one_contact check (
+    coalesce(nullif(trim(phone), ''), nullif(trim(whatsapp), ''), nullif(trim(email), '')) is not null
+  )
+);
+
 create table if not exists listing_photos (
   id bigserial primary key,
   listing_id bigint not null references listings(id) on delete cascade,
@@ -320,6 +340,7 @@ alter table saved_listings enable row level security;
 alter table contact_clicks enable row level security;
 alter table contact_requests enable row level security;
 alter table listing_reports enable row level security;
+alter table seeker_profiles enable row level security;
 
 drop policy if exists "Public read channels" on channels;
 create policy "Public read channels" on channels for select using (true);
@@ -398,6 +419,17 @@ create policy "Users submit own reports" on listing_reports
 drop policy if exists "Admin reads all reports" on listing_reports;
 create policy "Admin reads all reports" on listing_reports
   for select to authenticated using (current_user_role() = 'admin' or auth.uid() = reporter_id);
+
+drop policy if exists "Authenticated read active seekers" on seeker_profiles;
+create policy "Authenticated read active seekers" on seeker_profiles
+  for select to authenticated
+  using (is_active = true or auth.uid() = user_id or current_user_role() = 'admin');
+
+drop policy if exists "Users manage own seeker profile" on seeker_profiles;
+create policy "Users manage own seeker profile" on seeker_profiles
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 -- STORAGE BUCKET & POLICIES (listing-photos)
 insert into storage.buckets (id, name, public)

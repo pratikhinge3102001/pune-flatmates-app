@@ -63,3 +63,19 @@ export interface ContactRequest {
   status: "pending" | "approved" | "declined";
   created_at: string;
 }
+
+export interface SeekerProfile {
+  user_id: string;
+  full_name: string;
+  preferred_areas: string[];
+  max_budget: number;
+  room_type: RoomType;
+  gender: GenderPref;
+  move_in_date: string | null;
+  about: string;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  is_active: boolean;
+  updated_at: string;
+}

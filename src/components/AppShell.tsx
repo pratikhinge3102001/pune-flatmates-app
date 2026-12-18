@@ -24,7 +24,7 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-function NavIcon({ name }: { name: "browse" | "tg" | "post" | "mine" | "admin" }) {
+function NavIcon({ name }: { name: "browse" | "seekers" | "tg" | "post" | "mine" | "admin" }) {
   const cls = "w-4 h-4 shrink-0 pointer-events-none";
   switch (name) {
     case "browse":
@@ -32,6 +32,15 @@ function NavIcon({ name }: { name: "browse" | "tg" | "post" | "mine" | "admin" }
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 10.5 12 3l9 7.5" />
           <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+        </svg>
+      );
+    case "seekers":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
       );
     case "tg":
@@ -196,8 +205,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
   }
 
-  const navItems: { href: string; label: string; icon: "browse" | "tg" | "post" | "mine" | "admin" }[] = [
+  const navItems: { href: string; label: string; icon: "browse" | "seekers" | "tg" | "post" | "mine" | "admin" }[] = [
     { href: "/", label: "Browse", icon: "browse" },
+    { href: "/seekers", label: "Seekers", icon: "seekers" },
     { href: "/telegram", label: "TG Feed", icon: "tg" },
     { href: "/publish", label: "Post", icon: "post" },
     { href: "/my-listings", label: "My Posts", icon: "mine" },
