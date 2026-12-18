@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/components/AppShell";
 import { CHANNELS } from "@/lib/constants";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { Listing, ListingPhoto } from "@/lib/types";
 
 const MAX_PHOTOS = 5;
 
@@ -44,9 +45,14 @@ async function compressImageToJpeg(file: File, maxWidth = 1200, quality = 0.78):
   });
 }
 
-export default function PublishPage() {
+function PublishForm() {
   const router = useRouter();
-  const [authState, setAuthState] = useState<"checking" | "authed" | "guest">("checking");
+  const searchParams = useSearchParams();
+  const editIdParam = searchParams.get("edit");
+  const editId = editIdParam ? Number(editIdParam) : null;
+
+  const { user, authReady } = useAuth();
+  const [loadingListing, setLoadingListing] = useState(Boolean(editId));
   const [form, setForm] = useState({
     title: "",
     channel_slug: "wakad",
@@ -55,6 +61,7 @@ export default function PublishPage() {
     furnishing: "semi_furnished",
     rent: 14000,
     deposit: 28000,
+    vacancies: 1,
     is_broker: false,
     hide_contact: true,
     address_line1: "",
@@ -69,6 +76,8 @@ export default function PublishPage() {
     email: "",
     description: "",
   });
+  const [existingPhotos, setExistingPhotos] = useState<ListingPhoto[]>([]);
+  const [removedPhotos, setRemovedPhotos] = useState<ListingPhoto[]>([]);
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -79,11 +88,61 @@ export default function PublishPage() {
     };
   }, [photos]);
 
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user || !editId || !isSupabaseConfigured()) {
+      setLoadingListing(false);
+      return;
+    }
+    const supabase = createClient();
+    supabase
+      .from("listings")
+      .select("*, listing_photos(*)")
+      .eq("id", editId)
+      .eq("owner_id", user.id)
+      .maybeSingle()
+      .then(({ data: existing, error }) => {
+        if (error || !existing) {
+          setErr("Listing not found or you do not have permission to edit it.");
+          setLoadingListing(false);
+          return;
+        }
+        const row = existing as Listing;
+        setForm({
+          title: row.title,
+          channel_slug: row.channel_slug,
+          room_type: row.room_type,
+          gender_pref: row.gender_pref,
+          furnishing: row.furnishing,
+          rent: row.rent,
+          deposit: row.deposit,
+          vacancies: row.vacancies ?? 1,
+          is_broker: row.is_broker,
+          hide_contact: row.hide_contact,
+          address_line1: row.address_line1,
+          address_line2: row.address_line2 || "",
+          landmark: row.landmark,
+          pincode: row.pincode,
+          city: row.city,
+          state: row.state,
+          country: row.country,
+          phone: row.phone || "",
+          whatsapp: row.whatsapp || "",
+          email: row.email || "",
+          description: row.description,
+        });
+        setExistingPhotos(row.listing_photos || []);
+        setLoadingListing(false);
+      });
+  }, [authReady, user, editId]);
+
+  const totalPhotosCount = existingPhotos.length + photos.length;
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(e.target.files || []);
     if (!selected.length) return;
-    const remaining = MAX_PHOTOS - photos.length;
-    const next = selected.slice(0, remaining).map((file) => ({
+    const remaining = MAX_PHOTOS - totalPhotosCount;
+    const next = selected.slice(0, Math.max(0, remaining)).map((file) => ({
       file,
       preview: URL.createObjectURL(file),
     }));
@@ -99,16 +158,10 @@ export default function PublishPage() {
     });
   }
 
-  useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      setAuthState("guest");
-      return;
-    }
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      setAuthState(data.user ? "authed" : "guest");
-    });
-  }, []);
+  function removeExistingPhoto(photo: ListingPhoto) {
+    setExistingPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+    setRemovedPhotos((prev) => [...prev, photo]);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,58 +172,102 @@ export default function PublishPage() {
     }
     setLoading(true);
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       setLoading(false);
-      router.push("/login");
+      router.push(editId ? `/login?next=/publish?edit=${editId}` : "/login?next=/publish");
       return;
     }
 
-    const { data: inserted, error } = await supabase
-      .from("listings")
-      .insert({
-        ...form,
-        owner_id: user.id,
-        rent: Number(form.rent),
-        deposit: Number(form.deposit),
-        status: "pending_review",
-      })
-      .select("id")
-      .single();
+    let listingId = editId;
 
-    if (error || !inserted) {
-      setLoading(false);
-      setErr(error?.message || "Failed to create listing.");
-      return;
+    if (editId) {
+      const { error: updateError } = await supabase
+        .from("listings")
+        .update({
+          ...form,
+          address_line2: form.address_line2 || null,
+          phone: form.phone || null,
+          whatsapp: form.whatsapp || null,
+          email: form.email || null,
+          rent: Number(form.rent),
+          deposit: Number(form.deposit),
+          vacancies: Math.max(1, Number(form.vacancies) || 1),
+          status: "pending_review",
+        })
+        .eq("id", editId)
+        .eq("owner_id", user.id);
+
+      if (updateError) {
+        setLoading(false);
+        setErr(updateError.message);
+        return;
+      }
+
+      if (removedPhotos.length > 0) {
+        const idsToDelete = removedPhotos.map((p) => p.id);
+        const pathsToDelete = removedPhotos.map((p) => p.storage_path).filter(Boolean);
+        await supabase.from("listing_photos").delete().in("id", idsToDelete);
+        if (pathsToDelete.length > 0) {
+          await supabase.storage.from("listing-photos").remove(pathsToDelete);
+        }
+      }
+    } else {
+      const { data: inserted, error } = await supabase
+        .from("listings")
+        .insert({
+          ...form,
+          address_line2: form.address_line2 || null,
+          phone: form.phone || null,
+          whatsapp: form.whatsapp || null,
+          email: form.email || null,
+          owner_id: user.id,
+          rent: Number(form.rent),
+          deposit: Number(form.deposit),
+          vacancies: Math.max(1, Number(form.vacancies) || 1),
+          status: "pending_review",
+        })
+        .select("id")
+        .single();
+
+      if (error || !inserted) {
+        setLoading(false);
+        setErr(error?.message || "Failed to create listing.");
+        return;
+      }
+      listingId = inserted.id;
     }
 
-    if (photos.length > 0) {
+    if (photos.length > 0 && listingId) {
       const photoRows: { listing_id: number; storage_path: string; public_url: string; sort_order: number }[] = [];
+      const baseOrder = existingPhotos.length;
       for (let i = 0; i < photos.length; i++) {
         try {
           const compressed = await compressImageToJpeg(photos[i].file);
-          const storagePath = `${user.id}/${inserted.id}/${Date.now()}-${i}.jpg`;
+          const storagePath = `${user.id}/${listingId}/${Date.now()}-${i}.jpg`;
           const { error: uploadError } = await supabase.storage
             .from("listing-photos")
             .upload(storagePath, compressed, { contentType: "image/jpeg", upsert: false });
 
           if (uploadError) {
             setLoading(false);
-            setErr(`Listing saved (#${inserted.id}), but photo upload failed: ${uploadError.message}`);
+            setErr(`Listing saved (#${listingId}), but photo upload failed: ${uploadError.message}`);
             return;
           }
 
           const { data: urlData } = supabase.storage.from("listing-photos").getPublicUrl(storagePath);
           photoRows.push({
-            listing_id: inserted.id,
+            listing_id: listingId,
             storage_path: storagePath,
             public_url: urlData.publicUrl,
-            sort_order: i,
+            sort_order: baseOrder + i,
           });
         } catch (uploadErr) {
           setLoading(false);
           setErr(
-            `Listing saved (#${inserted.id}), but photo processing failed: ${
+            `Listing saved (#${listingId}), but photo processing failed: ${
               uploadErr instanceof Error ? uploadErr.message : "Unknown error"
             }`
           );
@@ -190,38 +287,37 @@ export default function PublishPage() {
     router.push("/my-listings");
   }
 
-  if (authState === "checking") {
-    return (
-      <AppShell>
-        <p className="text-sm text-slate-500">Checking your session...</p>
-      </AppShell>
-    );
+  if (!authReady || loadingListing) {
+    return <p className="text-sm text-slate-500">Loading...</p>;
   }
 
-  if (authState === "guest") {
+  if (!user) {
     return (
-      <AppShell>
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
-          <h1 className="text-lg font-bold">Sign in to post a listing</h1>
-          <p className="text-xs text-slate-600">
-            Please sign in first so your listing is linked to your account.
-          </p>
-          <Link
-            href="/login?next=/publish"
-            className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
-          >
-            Sign In / Sign Up
-          </Link>
-        </div>
-      </AppShell>
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+        <h1 className="text-lg font-bold">Sign in to post a listing</h1>
+        <p className="text-xs text-slate-600">
+          Please sign in first so your listing is linked to your account.
+        </p>
+        <Link
+          href="/login?next=/publish"
+          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+        >
+          Sign In / Sign Up
+        </Link>
+      </div>
     );
   }
 
   return (
-    <AppShell>
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl">
-        <h1 className="text-lg font-bold mb-1">Post a Room / Flatmate</h1>
-        <p className="text-xs text-slate-500 mb-4">Enters Pending Review. Once Admin approves, it posts to the web feed &amp; Telegram (without exposing your phone or flat number).</p>
+    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl">
+        <h1 className="text-lg font-bold mb-1">
+          {editId ? `Edit Listing #${editId}` : "Post a Room / Flatmate"}
+        </h1>
+        <p className="text-xs text-slate-500 mb-4">
+          {editId
+            ? "Updating a listing resets its status to Pending Review so Admin can re-verify changes."
+            : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}
+        </p>
         <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold mb-1">Title *</label>
@@ -249,6 +345,10 @@ export default function PublishPage() {
           <div>
             <label className="block text-xs font-semibold mb-1">Deposit (₹)</label>
             <input type="number" min={0} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Vacancies *</label>
+            <input type="number" required min={1} max={20} value={form.vacancies} onChange={(e) => setForm({ ...form, vacancies: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Gender Pref</label>
@@ -316,12 +416,25 @@ export default function PublishPage() {
               type="file"
               accept="image/*"
               multiple
-              disabled={photos.length >= MAX_PHOTOS}
+              disabled={totalPhotosCount >= MAX_PHOTOS}
               onChange={handleFileChange}
               className="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-teal-600 file:text-white file:font-semibold"
             />
-            {photos.length > 0 && (
+            {(existingPhotos.length > 0 || photos.length > 0) && (
               <div className="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {existingPhotos.map((p) => (
+                  <div key={p.id} className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+                    <img src={p.public_url} alt="Listing photo" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeExistingPhoto(p)}
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-xs flex items-center justify-center"
+                      aria-label="Remove existing photo"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
                 {photos.map((p, idx) => (
                   <div key={p.preview} className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
                     <img src={p.preview} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
@@ -347,13 +460,25 @@ export default function PublishPage() {
             🔒 Keep my phone, WhatsApp &amp; exact flat number private until I approve seekers (Recommended)
           </label>
           {err && <p className="sm:col-span-2 text-xs text-red-700 bg-red-50 p-2 rounded">{err}</p>}
-          <div className="sm:col-span-2 pt-2">
+          <div className="sm:col-span-2 pt-2 flex gap-2">
             <button disabled={loading} type="submit" className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-5 py-2.5 rounded-lg disabled:opacity-60">
-              {loading ? "Submitting..." : "Submit for Admin Approval"}
+              {loading ? "Saving..." : editId ? "Save & Resubmit for Approval" : "Submit for Admin Approval"}
             </button>
+            {editId && (
+              <Link href="/my-listings" className="px-4 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">
+                Cancel
+              </Link>
+            )}
           </div>
         </form>
       </div>
-    </AppShell>
+  );
+}
+
+export default function PublishPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-slate-500">Loading...</p>}>
+      <PublishForm />
+    </Suspense>
   );
 }

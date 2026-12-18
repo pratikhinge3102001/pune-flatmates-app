@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
 import { SCAM_WARNING } from "@/lib/constants";
 import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
@@ -12,6 +12,7 @@ import type { ContactRequest, Listing } from "@/lib/types";
 export default function ListingDetailPage() {
   const params = useParams();
   const id = Number(params?.id);
+  const { user, isAdmin, authReady } = useAuth();
   const [listing, setListing] = useState<Listing | null>(null);
   const [myReq, setMyReq] = useState<ContactRequest | null>(null);
   const [canSee, setCanSee] = useState(false);
@@ -19,20 +20,13 @@ export default function ListingDetailPage() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    if (!isSupabaseConfigured() || !id) return;
+    if (!isSupabaseConfigured() || !id || !authReady) return;
     const supabase = createClient();
     supabase.from("listings").select("*, listing_photos(*)").eq("id", id).single().then(async ({ data }) => {
       if (!data) return;
       const row = data as Listing;
       setListing(row);
-      const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .maybeSingle();
-      const isAdmin = prof?.role === "admin";
       const isOwner = row.owner_id === user.id;
       if (isOwner || isAdmin || (!row.hide_contact && row.status !== "filled")) {
         setCanSee(true);
@@ -49,7 +43,7 @@ export default function ListingDetailPage() {
         if (reqRow.status === "approved" && row.status !== "filled") setCanSee(true);
       }
     });
-  }, [id]);
+  }, [id, authReady, user, isAdmin]);
 
   async function sendRequest() {
     setMsg("");
@@ -84,12 +78,11 @@ export default function ListingDetailPage() {
   }
 
   if (!listing) {
-    return <AppShell><p className="text-sm text-slate-500">Loading listing...</p></AppShell>;
+    return <p className="text-sm text-slate-500">Loading listing...</p>;
   }
 
   return (
-    <AppShell>
-      <div className="max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500">/ mo</span></span>
@@ -109,6 +102,9 @@ export default function ListingDetailPage() {
             <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(listing.room_type)}</span>
             <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(listing.gender_pref)}</span>
             <span className="px-2 py-0.5 rounded bg-slate-100">{furnishLabel(listing.furnishing)}</span>
+            <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
+              {listing.vacancies ?? 1} {(listing.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
+            </span>
           </div>
           <p className="text-sm text-slate-700">{listing.description}</p>
           <div className="text-sm bg-slate-50 p-3 rounded-lg">
@@ -168,6 +164,5 @@ export default function ListingDetailPage() {
           longitude={listing.longitude}
         />
       </div>
-    </AppShell>
   );
 }

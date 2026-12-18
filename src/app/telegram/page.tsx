@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AppShell } from "@/components/AppShell";
 import { SCAM_WARNING } from "@/lib/constants";
 import { fmtINR, formatPublicAddress } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -24,7 +23,7 @@ export default function TelegramFeedPage() {
   }, []);
 
   return (
-    <AppShell>
+    <>
       <h1 className="text-xl font-bold mb-1">Telegram Broadcast Mirror</h1>
       <p className="text-xs text-slate-500 mb-4">Privacy-safe posts sent to your Telegram channel (no phone numbers or exact flat numbers).</p>
       <div className="max-w-lg space-y-3">
@@ -42,6 +41,6 @@ export default function TelegramFeedPage() {
         ))}
         {posts.length === 0 && <p className="text-sm text-slate-500">No Telegram broadcasts yet.</p>}
       </div>
-    </AppShell>
+    </>
   );
 }

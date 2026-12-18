@@ -62,6 +62,7 @@ create table if not exists listings (
   furnishing furnishing_type not null default 'semi_furnished',
   rent integer not null check (rent >= 1000),
   deposit integer not null default 0 check (deposit >= 0),
+  vacancies integer not null default 1 check (vacancies >= 1),
   is_broker boolean not null default false,
   hide_contact boolean not null default true,
   address_line1 text not null,
@@ -88,6 +89,9 @@ create table if not exists listings (
     coalesce(nullif(trim(phone), ''), nullif(trim(whatsapp), ''), nullif(trim(email), '')) is not null
   )
 );
+
+-- Ensure vacancies exists if migrating from an earlier schema
+alter table listings add column if not exists vacancies integer not null default 1 check (vacancies >= 1);
 
 create table if not exists listing_photos (
   id bigserial primary key,

@@ -32,6 +32,7 @@ export interface Listing {
   furnishing: FurnishingType;
   rent: number;
   deposit: number;
+  vacancies: number;
   is_broker: boolean;
   hide_contact: boolean;
   address_line1: string;

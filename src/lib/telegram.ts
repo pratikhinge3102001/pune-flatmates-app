@@ -20,11 +20,12 @@ export async function broadcastListingToTelegram(
     return { ok: false, error: "TELEGRAM_BOT_TOKEN or TELEGRAM_CHANNEL_ID not configured in .env.local" };
   }
 
+  const vacancyCount = listing.vacancies ?? 1;
   const localityTag = `#${listing.channel_slug.replace(/-/g, "_")}`;
   const text = [
     `${localityTag} ${listing.is_broker ? "#BrokerListed" : "#NoBroker"}`,
     `🏠 <b>${escapeHtml(listing.title)}</b>`,
-    `💰 Rent: ${fmtINR(listing.rent)}/mo | Deposit: ${fmtINR(listing.deposit)}`,
+    `💰 Rent: ${fmtINR(listing.rent)}/mo | Deposit: ${fmtINR(listing.deposit)} | Vacancies: ${vacancyCount}`,
     `🛏 ${roomLabel(listing.room_type)} | ${genderLabel(listing.gender_pref)} | ${furnishLabel(listing.furnishing)}`,
     `📍 ${escapeHtml(formatPublicAddress(listing))}`,
     `🔒 Contact &amp; exact flat address protected — request inside web app.`,

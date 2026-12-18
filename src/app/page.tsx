@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AppShell } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
 import { CHANNELS } from "@/lib/constants";
 import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
@@ -17,8 +16,6 @@ export default function HomePage() {
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
   const [maxRent, setMaxRent] = useState(40000);
   const [mapListing, setMapListing] = useState<Listing | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -26,13 +23,6 @@ export default function HomePage() {
       return;
     }
     const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (data.user) {
-        setUserEmail(data.user.email ?? null);
-        const { data: prof } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
-        setIsAdmin(prof?.role === "admin");
-      }
-    });
     supabase
       .from("listings")
       .select("*, listing_photos(*)")
@@ -53,7 +43,7 @@ export default function HomePage() {
   });
 
   return (
-    <AppShell isAdmin={isAdmin} userEmail={userEmail}>
+    <>
       <div className="mb-4">
         <h1 className="text-xl font-bold text-slate-900">#pune-pcmc-flatmates</h1>
         <p className="text-xs text-slate-500">Single unified channel — Admin-approved listings with privacy-first contact sharing.</p>
@@ -131,6 +121,9 @@ export default function HomePage() {
                 <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(l.room_type)}</span>
                 <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(l.gender_pref)}</span>
                 <span className="px-2 py-0.5 rounded bg-slate-100">{furnishLabel(l.furnishing)}</span>
+                <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
+                  {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
+                </span>
               </div>
               <div className="mt-auto pt-3 border-t border-slate-100 flex gap-2">
                 <button
@@ -151,6 +144,6 @@ export default function HomePage() {
           })}
         </div>
       )}
-    </AppShell>
+    </>
   );
 }
