@@ -89,12 +89,12 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm max-w-md space-y-3">
         <h1 className="text-lg font-bold">Sign in required</h1>
-        <p className="text-xs text-slate-600">Sign in with an admin account to review pending listings.</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400">Sign in with an admin account to review pending listings.</p>
         <Link
           href="/login?next=/admin"
-          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-xl"
         >
           Sign In
         </Link>
@@ -104,9 +104,9 @@ export default function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <div className="bg-white border border-red-200 rounded-xl p-6 shadow-sm max-w-md space-y-2">
-        <h1 className="text-lg font-bold text-red-700">Admin access required</h1>
-        <p className="text-xs text-slate-600">
+      <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 rounded-2xl p-6 shadow-sm max-w-md space-y-2">
+        <h1 className="text-lg font-bold text-red-700 dark:text-red-400">Admin access required</h1>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Your account does not have the <code>admin</code> role. Promote it in Supabase SQL Editor if needed.
         </p>
       </div>
@@ -137,7 +137,7 @@ export default function AdminPage() {
                   {l.is_broker ? "Broker" : "No Broker"}
                 </span>
               </div>
-              <div className="text-xs text-slate-600">{l.description}</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300">{l.description}</div>
               {l.listing_photos && l.listing_photos.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {l.listing_photos.map((photo) => (
@@ -178,19 +178,19 @@ export default function AdminPage() {
             <div className="space-y-1 text-xs min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold">Listing #{r.listing_id}</span>
-                {r.listings?.title && <span className="text-slate-700 font-semibold">{r.listings.title}</span>}
-                <span className={`uppercase font-bold px-2 py-0.5 rounded ${r.status === "approved" ? "bg-green-100 text-green-800" : r.status === "declined" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>
+                {r.listings?.title && <span className="text-slate-700 dark:text-slate-200 font-semibold">{r.listings.title}</span>}
+                <span className={`uppercase font-bold px-2 py-0.5 rounded ${r.status === "approved" ? "bg-green-100 text-green-800 dark:bg-green-950/70 dark:text-green-300" : r.status === "declined" ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"}`}>
                   {r.status}
                 </span>
               </div>
-              <div className="text-slate-700">
+              <div className="text-slate-700 dark:text-slate-300">
                 <strong>Requested by:</strong> {r.profiles?.full_name || "Member"} ({r.profiles?.email || r.requester_id})
               </div>
-              <div className="text-slate-600">
+              <div className="text-slate-600 dark:text-slate-400">
                 <strong>Intro:</strong> &ldquo;{r.intro_message}&rdquo;
               </div>
               {r.listings && (
-                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-0.5">
+                <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl p-2.5 space-y-0.5">
                   <div><strong>Address:</strong> {formatFullAddress(r.listings)}</div>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5">
                     {r.listings.phone && <span><strong>Phone:</strong> {r.listings.phone}</span>}

@@ -118,7 +118,7 @@ export default function ListingDetailPage() {
           {canSee ? (
             <div className="grid sm:grid-cols-3 gap-2 pt-2">
               {listing.phone && (
-                <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-50">
+                <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                   📞 Call: {listing.phone}
                 </a>
               )}
@@ -134,7 +134,7 @@ export default function ListingDetailPage() {
               )}
             </div>
           ) : myReq?.status === "pending" ? (
-            <div className="text-xs bg-teal-50 text-teal-900 p-3 rounded-lg">Your contact request is waiting for approval.</div>
+            <div className="text-xs bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 p-3 rounded-xl">Your contact request is waiting for approval.</div>
           ) : (
             <div className="space-y-2 pt-2">
               <textarea

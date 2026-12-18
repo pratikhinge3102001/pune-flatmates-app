@@ -293,14 +293,14 @@ function PublishForm() {
 
   if (!user) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm max-w-md space-y-3">
         <h1 className="text-lg font-bold">Sign in to post a listing</h1>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Please sign in first so your listing is linked to your account.
         </p>
         <Link
           href="/login?next=/publish"
-          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-xl"
         >
           Sign In / Sign Up
         </Link>
@@ -418,7 +418,7 @@ function PublishForm() {
               multiple
               disabled={totalPhotosCount >= MAX_PHOTOS}
               onChange={handleFileChange}
-              className="w-full border rounded-lg px-3 py-2 text-xs bg-slate-50 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-teal-600 file:text-white file:font-semibold"
+              className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-teal-600 file:text-white file:font-semibold"
             />
             {(existingPhotos.length > 0 || photos.length > 0) && (
               <div className="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -465,7 +465,7 @@ function PublishForm() {
               {loading ? "Saving..." : editId ? "Save & Resubmit for Approval" : "Submit for Admin Approval"}
             </button>
             {editId && (
-              <Link href="/my-listings" className="px-4 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">
+              <Link href="/my-listings" className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                 Cancel
               </Link>
             )}

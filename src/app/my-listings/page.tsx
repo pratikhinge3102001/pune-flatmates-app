@@ -75,14 +75,14 @@ export default function MyListingsPage() {
 
   if (!user) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm max-w-md space-y-3">
         <h1 className="text-lg font-bold">Sign in to view your listings</h1>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           Track your posted rooms and approve or decline incoming contact requests.
         </p>
         <Link
           href="/login?next=/my-listings"
-          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+          className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-xl"
         >
           Sign In / Sign Up
         </Link>

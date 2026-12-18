@@ -14,7 +14,7 @@ interface Props {
 export function LocationMap({ title, address, channelSlug, latitude, longitude, onClose }: Props) {
   const [lat, lng] = resolveCoords({ latitude, longitude, channel_slug: channelSlug });
   return (
-    <section className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm mb-4">
+    <section className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm mb-4">
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-teal-50 border-b border-teal-200 flex-wrap">
         <div className="min-w-0">
           <div className="font-semibold text-sm text-teal-900 truncate">📍 {title}</div>
