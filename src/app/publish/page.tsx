@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CHANNELS } from "@/lib/constants";
@@ -8,6 +9,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function PublishPage() {
   const router = useRouter();
+  const [authState, setAuthState] = useState<"checking" | "authed" | "guest">("checking");
   const [form, setForm] = useState({
     title: "",
     channel_slug: "wakad",
@@ -32,6 +34,17 @@ export default function PublishPage() {
   });
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setAuthState("guest");
+      return;
+    }
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      setAuthState(data.user ? "authed" : "guest");
+    });
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +72,33 @@ export default function PublishPage() {
     setLoading(false);
     if (error) setErr(error.message);
     else router.push("/my-listings");
+  }
+
+  if (authState === "checking") {
+    return (
+      <AppShell>
+        <p className="text-sm text-slate-500">Checking your session...</p>
+      </AppShell>
+    );
+  }
+
+  if (authState === "guest") {
+    return (
+      <AppShell>
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+          <h1 className="text-lg font-bold">Sign in to post a listing</h1>
+          <p className="text-xs text-slate-600">
+            Please sign in first so your listing is linked to your account.
+          </p>
+          <Link
+            href="/login?next=/publish"
+            className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+          >
+            Sign In / Sign Up
+          </Link>
+        </div>
+      </AppShell>
+    );
   }
 
   return (

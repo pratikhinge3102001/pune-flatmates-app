@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { fmtINR } from "@/lib/format";
@@ -9,22 +10,41 @@ import type { ContactRequest, Listing } from "@/lib/types";
 export default function MyListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [requests, setRequests] = useState<ContactRequest[]>([]);
+  const [authState, setAuthState] = useState<"loading" | "authed" | "guest">("loading");
 
   async function load() {
-    if (!isSupabaseConfigured()) return;
+    if (!isSupabaseConfigured()) {
+      setAuthState("guest");
+      return;
+    }
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: mine } = await supabase.from("listings").select("*").eq("owner_id", user.id).order("id", { ascending: false });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      setAuthState("guest");
+      return;
+    }
+    setAuthState("authed");
+    const { data: mine } = await supabase
+      .from("listings")
+      .select("*")
+      .eq("owner_id", user.id)
+      .order("id", { ascending: false });
     const rows = (mine || []) as Listing[];
     setListings(rows);
     if (rows.length) {
       const { data: reqs } = await supabase
         .from("contact_requests")
         .select("*")
-        .in("listing_id", rows.map((r) => r.id))
+        .in(
+          "listing_id",
+          rows.map((r) => r.id)
+        )
         .order("created_at", { ascending: false });
       setRequests((reqs || []) as ContactRequest[]);
+    } else {
+      setRequests([]);
     }
   }
 
@@ -42,6 +62,33 @@ export default function MyListingsPage() {
     const supabase = createClient();
     await supabase.from("contact_requests").update({ status }).eq("id", reqId);
     load();
+  }
+
+  if (authState === "loading") {
+    return (
+      <AppShell>
+        <p className="text-sm text-slate-500">Loading your listings...</p>
+      </AppShell>
+    );
+  }
+
+  if (authState === "guest") {
+    return (
+      <AppShell>
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm max-w-md space-y-3">
+          <h1 className="text-lg font-bold">Sign in to view your listings</h1>
+          <p className="text-xs text-slate-600">
+            Track your posted rooms and approve or decline incoming contact requests.
+          </p>
+          <Link
+            href="/login?next=/my-listings"
+            className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-lg"
+          >
+            Sign In / Sign Up
+          </Link>
+        </div>
+      </AppShell>
+    );
   }
 
   return (

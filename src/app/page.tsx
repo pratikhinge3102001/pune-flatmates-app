@@ -11,6 +11,7 @@ import type { Listing } from "@/lib/types";
 
 export default function HomePage() {
   const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
   const [area, setArea] = useState("all");
   const [gender, setGender] = useState("all");
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
@@ -20,7 +21,10 @@ export default function HomePage() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (!isSupabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
     const supabase = createClient();
     supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
@@ -36,6 +40,7 @@ export default function HomePage() {
       .order("approved_at", { ascending: false })
       .then(({ data }) => {
         if (data) setListings(data as Listing[]);
+        setLoading(false);
       });
   }, []);
 
@@ -90,7 +95,11 @@ export default function HomePage() {
         />
       )}
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
+          Loading listings...
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center text-sm text-slate-500">
           {isSupabaseConfigured()
             ? "No approved listings yet. Post a room and approve it in Admin!"

@@ -32,7 +32,14 @@ function LoginForm() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        router.replace(nextPath);
+      }
+    });
+  }, [nextPath, router]);
 
   useEffect(() => {
     const urlError = searchParams.get("error");

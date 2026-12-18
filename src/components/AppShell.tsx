@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function AppShell({
   children,
-  isAdmin = false,
-  userEmail,
+  isAdmin: initialIsAdmin,
+  userEmail: initialUserEmail,
 }: {
   children: React.ReactNode;
   isAdmin?: boolean;
@@ -15,12 +16,86 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(initialUserEmail ?? null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(Boolean(initialIsAdmin));
+  const [authReady, setAuthReady] = useState<boolean>(initialUserEmail !== undefined);
+
+  useEffect(() => {
+    if (initialUserEmail !== undefined) {
+      setUserEmail(initialUserEmail);
+    }
+  }, [initialUserEmail]);
+
+  useEffect(() => {
+    if (initialIsAdmin !== undefined) {
+      setIsAdmin(initialIsAdmin);
+    }
+  }, [initialIsAdmin]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setAuthReady(true);
+      return;
+    }
+
+    const supabase = createClient();
+    let active = true;
+
+    async function syncAuth() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!active) return;
+
+      if (!user) {
+        setUserEmail(null);
+        setIsAdmin(false);
+        setAuthReady(true);
+        return;
+      }
+
+      setUserEmail(user.email ?? null);
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      setIsAdmin(prof?.role === "admin");
+      setAuthReady(true);
+    }
+
+    syncAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (!session?.user) {
+        setUserEmail(null);
+        setIsAdmin(false);
+        setAuthReady(true);
+      } else {
+        setUserEmail(session.user.email ?? null);
+        syncAuth();
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   async function handleLogout() {
     if (isSupabaseConfigured()) {
       const supabase = createClient();
       await supabase.auth.signOut();
     }
+    setUserEmail(null);
+    setIsAdmin(false);
     router.push("/login");
     router.refresh();
   }
@@ -60,9 +135,13 @@ export function AppShell({
           ))}
         </nav>
         <div className="p-3 border-t border-slate-800 space-y-2">
-          {userEmail ? (
+          {!authReady ? (
+            <div className="text-xs text-slate-400 px-1 py-2">Checking session...</div>
+          ) : userEmail ? (
             <>
-              <div className="text-xs text-slate-400 truncate px-1">{userEmail}</div>
+              <div className="text-xs text-slate-300 truncate px-1" title={userEmail}>
+                {userEmail}
+              </div>
               <button
                 onClick={handleLogout}
                 className="w-full py-2 rounded-lg bg-slate-800 hover:bg-red-700 text-xs font-semibold"
@@ -84,7 +163,9 @@ export function AppShell({
       <div className="flex-1 flex flex-col min-w-0">
         <header className="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <Link href="/" className="font-bold text-sm text-slate-900">Pune &amp; PCMC Flatmates</Link>
-          {userEmail ? (
+          {!authReady ? (
+            <span className="text-xs text-slate-400">...</span>
+          ) : userEmail ? (
             <button onClick={handleLogout} className="text-xs font-semibold px-2.5 py-1 border rounded-md">
               Log Out
             </button>

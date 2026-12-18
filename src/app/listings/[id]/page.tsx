@@ -53,7 +53,17 @@ export default function ListingDetailPage() {
     });
     const json = await res.json();
     if (!res.ok) setMsg(json.error || "Could not send request.");
-    else setMsg("Contact request sent! Poster will approve before sharing.");
+    else {
+      setMsg("Contact request sent! Poster will approve before sharing.");
+      setMyReq({
+        id: 0,
+        listing_id: id,
+        requester_id: "",
+        intro_message: intro.trim(),
+        status: "pending",
+        created_at: new Date().toISOString(),
+      });
+    }
   }
 
   async function sendReport() {
