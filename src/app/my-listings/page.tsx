@@ -7,9 +7,13 @@ import { fmtINR } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ContactRequest, Listing } from "@/lib/types";
 
+interface OwnerContactRequest extends ContactRequest {
+  profiles?: { full_name: string; email: string } | null;
+}
+
 export default function MyListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
-  const [requests, setRequests] = useState<ContactRequest[]>([]);
+  const [requests, setRequests] = useState<OwnerContactRequest[]>([]);
   const [authState, setAuthState] = useState<"loading" | "authed" | "guest">("loading");
 
   async function load() {
@@ -36,13 +40,13 @@ export default function MyListingsPage() {
     if (rows.length) {
       const { data: reqs } = await supabase
         .from("contact_requests")
-        .select("*")
+        .select("*, profiles(full_name, email)")
         .in(
           "listing_id",
           rows.map((r) => r.id)
         )
         .order("created_at", { ascending: false });
-      setRequests((reqs || []) as ContactRequest[]);
+      setRequests((reqs || []) as OwnerContactRequest[]);
     } else {
       setRequests([]);
     }
@@ -102,7 +106,9 @@ export default function MyListingsPage() {
             {requests.map((r) => (
               <div key={r.id} className="py-2.5 flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <div className="text-xs font-bold">Listing #{r.listing_id}</div>
+                  <div className="text-xs font-bold">
+                    Listing #{r.listing_id} &bull; {r.profiles?.full_name || "Seeker"} ({r.profiles?.email || "email hidden"})
+                  </div>
                   <div className="text-xs text-slate-600">&ldquo;{r.intro_message}&rdquo;</div>
                 </div>
                 {r.status === "pending" ? (

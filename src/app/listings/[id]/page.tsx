@@ -27,8 +27,15 @@ export default function ListingDetailPage() {
       setListing(row);
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      if (row.owner_id === user.id || !row.hide_contact) {
-        if (row.status !== "filled" || row.owner_id === user.id) setCanSee(true);
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      const isAdmin = prof?.role === "admin";
+      const isOwner = row.owner_id === user.id;
+      if (isOwner || isAdmin || (!row.hide_contact && row.status !== "filled")) {
+        setCanSee(true);
       }
       const { data: rq } = await supabase
         .from("contact_requests")
@@ -105,9 +112,21 @@ export default function ListingDetailPage() {
 
           {canSee ? (
             <div className="grid sm:grid-cols-3 gap-2 pt-2">
-              {listing.phone && <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 rounded-lg border border-slate-300">Call</a>}
-              {listing.whatsapp && <a href={`https://wa.me/${listing.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="text-center text-sm font-semibold py-2 rounded-lg bg-green-600 text-white">WhatsApp</a>}
-              {listing.email && <a href={`mailto:${listing.email}`} className="text-center text-sm font-semibold py-2 rounded-lg bg-teal-600 text-white">Email</a>}
+              {listing.phone && (
+                <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-50">
+                  📞 Call: {listing.phone}
+                </a>
+              )}
+              {listing.whatsapp && (
+                <a href={`https://wa.me/${listing.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                  💬 WhatsApp: {listing.whatsapp}
+                </a>
+              )}
+              {listing.email && (
+                <a href={`mailto:${listing.email}`} className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-teal-600 text-white hover:bg-teal-700 truncate">
+                  ✉️ {listing.email}
+                </a>
+              )}
             </div>
           ) : myReq?.status === "pending" ? (
             <div className="text-xs bg-teal-50 text-teal-900 p-3 rounded-lg">Your contact request is waiting for approval.</div>

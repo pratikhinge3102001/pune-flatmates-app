@@ -3,12 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { fmtINR } from "@/lib/format";
+import { fmtINR, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { Listing } from "@/lib/types";
+import type { ContactRequest, Listing } from "@/lib/types";
+
+interface AdminContactRequest extends ContactRequest {
+  profiles?: { full_name: string; email: string } | null;
+  listings?: Pick<Listing, "id" | "title" | "phone" | "whatsapp" | "email" | "address_line1" | "address_line2" | "landmark" | "pincode" | "city" | "state" | "country"> | null;
+}
 
 export default function AdminPage() {
   const [pending, setPending] = useState<Listing[]>([]);
+  const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
   const [msg, setMsg] = useState("");
   const [access, setAccess] = useState<"loading" | "admin" | "forbidden" | "guest">("loading");
 
@@ -37,12 +43,19 @@ export default function AdminPage() {
     }
 
     setAccess("admin");
-    const { data } = await supabase
-      .from("listings")
-      .select("*")
-      .eq("status", "pending_review")
-      .order("created_at", { ascending: false });
+    const [{ data }, { data: reqs }] = await Promise.all([
+      supabase
+        .from("listings")
+        .select("*")
+        .eq("status", "pending_review")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("contact_requests")
+        .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
+        .order("created_at", { ascending: false }),
+    ]);
     setPending((data || []) as Listing[]);
+    setContactRequests((reqs || []) as AdminContactRequest[]);
   }
 
   useEffect(() => {
@@ -72,6 +85,13 @@ export default function AdminPage() {
     });
     const json = await res.json();
     setMsg(res.ok ? `Rejected #${id}` : json.error);
+    load();
+  }
+
+  async function decideRequest(reqId: number, status: "approved" | "declined") {
+    const supabase = createClient();
+    const { error } = await supabase.from("contact_requests").update({ status }).eq("id", reqId);
+    setMsg(error ? error.message : `Contact request #${reqId} marked ${status}.`);
     load();
   }
 
@@ -121,10 +141,33 @@ export default function AdminPage() {
       <div className="space-y-3">
         {pending.map((l) => (
           <div key={l.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
-            <div>
-              <div className="text-xs font-bold mb-1">#{l.id} &bull; #{l.channel_slug} &bull; {fmtINR(l.rent)}/mo</div>
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <div className="text-xs font-bold">
+                #{l.id} &bull; #{l.channel_slug} &bull; {fmtINR(l.rent)}/mo (Deposit {fmtINR(l.deposit)})
+              </div>
               <div className="font-bold text-sm">{l.title}</div>
-              <div className="text-xs text-slate-600 mt-1">{l.description}</div>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(l.room_type)}</span>
+                <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(l.gender_pref)}</span>
+                <span className="px-2 py-0.5 rounded bg-slate-100">{furnishLabel(l.furnishing)}</span>
+                <span className={`px-2 py-0.5 rounded font-semibold ${l.is_broker ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>
+                  {l.is_broker ? "Broker" : "No Broker"}
+                </span>
+              </div>
+              <div className="text-xs text-slate-600">{l.description}</div>
+              <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1">
+                <div><strong>Full Address:</strong> {formatFullAddress(l)}</div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {l.phone && <span><strong>Phone:</strong> {l.phone}</span>}
+                  {l.whatsapp && <span><strong>WhatsApp:</strong> {l.whatsapp}</span>}
+                  {l.email && <span><strong>Email:</strong> {l.email}</span>}
+                </div>
+              </div>
+              <div>
+                <Link href={`/listings/${l.id}`} className="text-xs font-semibold text-teal-700 hover:underline">
+                  View full listing →
+                </Link>
+              </div>
             </div>
             <div className="flex gap-2 items-start">
               <button onClick={() => approve(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">✓ Approve &amp; Post TG</button>
@@ -133,6 +176,51 @@ export default function AdminPage() {
           </div>
         ))}
         {pending.length === 0 && <p className="text-sm text-slate-500">Approval queue is empty.</p>}
+      </div>
+
+      <h2 className="text-lg font-bold mt-8 mb-1">Contact &amp; Address Requests</h2>
+      <p className="text-xs text-slate-500 mb-3">All seeker requests for owner phone numbers and exact addresses.</p>
+      <div className="space-y-3">
+        {contactRequests.map((r) => (
+          <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
+            <div className="space-y-1 text-xs min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold">Listing #{r.listing_id}</span>
+                {r.listings?.title && <span className="text-slate-700 font-semibold">{r.listings.title}</span>}
+                <span className={`uppercase font-bold px-2 py-0.5 rounded ${r.status === "approved" ? "bg-green-100 text-green-800" : r.status === "declined" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>
+                  {r.status}
+                </span>
+              </div>
+              <div className="text-slate-700">
+                <strong>Requested by:</strong> {r.profiles?.full_name || "Member"} ({r.profiles?.email || r.requester_id})
+              </div>
+              <div className="text-slate-600">
+                <strong>Intro:</strong> &ldquo;{r.intro_message}&rdquo;
+              </div>
+              {r.listings && (
+                <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-0.5">
+                  <div><strong>Address:</strong> {formatFullAddress(r.listings)}</div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+                    {r.listings.phone && <span><strong>Phone:</strong> {r.listings.phone}</span>}
+                    {r.listings.whatsapp && <span><strong>WhatsApp:</strong> {r.listings.whatsapp}</span>}
+                    {r.listings.email && <span><strong>Email:</strong> {r.listings.email}</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+            {r.status === "pending" && (
+              <div className="flex gap-2 items-start">
+                <button onClick={() => decideRequest(r.id, "approved")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">
+                  Approve &amp; Share
+                </button>
+                <button onClick={() => decideRequest(r.id, "declined")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">
+                  Decline
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        {contactRequests.length === 0 && <p className="text-sm text-slate-500">No contact requests yet.</p>}
       </div>
     </AppShell>
   );
