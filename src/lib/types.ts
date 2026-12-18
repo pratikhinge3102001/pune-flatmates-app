@@ -1,0 +1,55 @@
+export type UserRole = "member" | "admin";
+export type ListingStatus = "pending_review" | "published" | "rejected" | "filled";
+export type RoomType = "private" | "shared" | "master" | "full_flat";
+export type FurnishingType = "unfurnished" | "semi_furnished" | "fully_furnished";
+export type GenderPref = "any" | "male" | "female";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  verified: boolean;
+  is_banned: boolean;
+}
+
+export interface Listing {
+  id: number;
+  owner_id: string;
+  channel_slug: string;
+  title: string;
+  description: string;
+  room_type: RoomType;
+  gender_pref: GenderPref;
+  furnishing: FurnishingType;
+  rent: number;
+  deposit: number;
+  is_broker: boolean;
+  hide_contact: boolean;
+  address_line1: string;
+  address_line2: string | null;
+  landmark: string;
+  pincode: string;
+  city: string;
+  state: string;
+  country: string;
+  latitude: number | null;
+  longitude: number | null;
+  available_from: string;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  status: ListingStatus;
+  rejection_reason: string | null;
+  telegram_message_id: number | null;
+  created_at: string;
+}
+
+export interface ContactRequest {
+  id: number;
+  listing_id: number;
+  requester_id: string;
+  intro_message: string;
+  status: "pending" | "approved" | "declined";
+  created_at: string;
+}

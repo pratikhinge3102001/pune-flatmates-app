@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pune &amp; PCMC Flatmates — Final End-to-End Prototype (with Telegram Bot)</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --sidebar: #0f172a;
+    --sidebar-hover: #1e293b;
+    --sidebar-active: #0d9488;
+    --sidebar-text: #cbd5e1;
+    --sidebar-muted: #64748b;
+    --primary: #0f766e;
+    --primary-soft: #f0fdfa;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --info: #1d4ed8;
+    --info-bg: #dbeafe;
+    --wa: #16a34a;
+    --tg: #229ed9;
+    --tg-bg: #e7f4fb;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+    --shadow-lg: 0 12px 30px rgba(15,23,42,0.18);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+  button, input, select, textarea { font-family: inherit; font-size: 14px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+  /* ---------------- AUTH / LOGIN SCREEN ---------------- */
+  .auth-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+  }
+  .auth-card {
+    background: var(--surface); border-radius: 14px; width: 100%; max-width: 920px;
+    box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden;
+  }
+  .auth-left {
+    background: #0f172a; color: #fff; padding: 34px 30px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
+  .brand-logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #14b8a6, #0f766e);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff; flex-shrink: 0;
+  }
+  .auth-left h1 { font-size: 24px; line-height: 1.22; margin: 0 0 12px; }
+  .auth-left p { color: #cbd5e1; margin: 0 0 18px; font-size: 13.5px; line-height: 1.55; }
+  .flow-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .flow-step {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    padding: 9px 12px; border-radius: 8px; font-size: 12.5px; color: #e2e8f0;
+  }
+  .flow-num {
+    width: 22px; height: 22px; border-radius: 50%; background: #14b8a6; color: #0f172a;
+    font-weight: 800; font-size: 11.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .auth-right { padding: 30px 28px; display: flex; flex-direction: column; justify-content: center; }
+  .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .auth-tab {
+    border: none; background: transparent; padding: 8px 14px; font-weight: 600; color: var(--muted);
+    cursor: pointer; border-bottom: 2.5px solid transparent;
+  }
+
+  .btn-google {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 7px;
+    padding: 9px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05); transition: background 0.12s, border-color 0.12s;
+  }
+  .btn-google:hover { background: #f8fafc; border-color: #94a3b8; }
+  .auth-divider {
+    display: flex; align-items: center; gap: 10px; margin: 14px 0;
+    color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  .auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .demo-box { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); }
+  .demo-box-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 8px; }
+  .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .demo-btn {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px;
+    padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.12s;
+  }
+  .demo-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .demo-btn strong { display: block; font-size: 12.5px; color: var(--text); }
+  .demo-btn span { font-size: 11px; color: var(--muted); }
+
+  /* ---------------- APP SHELL ---------------- */
+  .app-shell { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+  .sidebar {
+    width: 264px; min-width: 264px; background: var(--sidebar); color: #fff;
+    display: flex; flex-direction: column; border-right: 1px solid #1e293b;
+    z-index: 40; transition: transform 0.2s ease;
+  }
+  .brand { padding: 15px 15px 12px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 10px; }
+  .brand-title { font-weight: 700; font-size: 14.5px; line-height: 1.2; }
+  .brand-sub { font-size: 11px; color: var(--sidebar-muted); }
+
+  .mode-switch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: #1e293b; padding: 4px; border-radius: 8px; margin: 10px 10px 4px;
+  }
+  .mode-btn {
+    border: none; background: transparent; color: #94a3b8; border-radius: 6px;
+    padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .mode-btn.active { background: var(--sidebar-active); color: #fff; }
+
+  .sidebar-scroll { flex: 1; overflow-y: auto; padding: 8px 8px 16px; }
+  .nav-group-label {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--sidebar-muted); padding: 12px 10px 5px; display: flex; justify-content: space-between;
+  }
+  .nav-item {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-radius: 7px; border: none; background: transparent;
+    color: var(--sidebar-text); cursor: pointer; text-align: left; font-size: 13.5px;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+  .nav-item.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+  .nav-left { display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .hash { color: #64748b; font-weight: 700; margin-right: 5px; }
+  .nav-item.active .hash { color: rgba(255,255,255,0.8); }
+  .pill-count {
+    font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); color: #e2e8f0; flex-shrink: 0;
+  }
+  .pill-count.warn { background: #f59e0b; color: #0f172a; }
+  .pill-count.tg { background: var(--tg); color: #fff; }
+
+  .user-box {
+    padding: 12px; border-top: 1px solid #1e293b; background: rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .user-row { display: flex; align-items: center; gap: 9px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; background: #1e293b; border: 1px solid #334155;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #5eead4; flex-shrink: 0;
+  }
+  .user-meta { min-width: 0; flex: 1; }
+  .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .btn-logout {
+    width: 100%; border: 1px solid #334155; background: #1e293b; color: #f8fafc;
+    border-radius: 7px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-logout:hover { background: #b91c1c; border-color: #b91c1c; }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mobile-menu-btn {
+    display: none; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 7px; padding: 6px 10px; cursor: pointer; font-weight: 600;
+  }
+  .page-title { font-weight: 700; font-size: 16px; margin: 0; }
+  .page-sub { font-size: 12px; color: var(--muted); }
+  .content { flex: 1; overflow-y: auto; padding: 18px 20px 44px; }
+
+  /* Common UI */
+  .btn {
+    border: 1px solid transparent; border-radius: 7px; padding: 7px 12px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-wa { background: var(--wa); color: #fff; }
+  .btn-tg { background: var(--tg); color: #fff; }
+  .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--surface-2); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip-dark { background: rgba(15,23,42,0.78); color: #fff; }
+  .chip-green { background: var(--success-bg); color: var(--success); }
+  .chip-amber { background: var(--warn-bg); color: var(--warn); }
+  .chip-red { background: var(--danger-bg); color: var(--danger); }
+  .chip-blue { background: var(--info-bg); color: var(--info); }
+  .chip-tg { background: var(--tg-bg); color: #0b6e99; }
+  .chip-slate { background: #e2e8f0; color: #334155; }
+
+  .filters {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .filters input[type="text"], .filters select { border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; background: #fff; }
+  .filters input[type="text"] { flex: 1; min-width: 180px; }
+  .check-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; font-size: 13px; background: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+  }
+  .card-media { height: 150px; position: relative; overflow: hidden; cursor: pointer; }
+  .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media-badges { position: absolute; top: 9px; left: 9px; right: 9px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .save-btn { border: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.92); color: #334155; cursor: pointer; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+  .save-btn.saved { color: #dc2626; }
+  .card-body { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; gap: 6px; }
+  .price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .price { font-size: 18.5px; font-weight: 800; }
+  .price span { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .deposit { font-size: 11.5px; color: var(--muted); }
+  .card-title { font-weight: 700; font-size: 14.5px; cursor: pointer; }
+  .card-title:hover { color: var(--primary); }
+  .meta-line { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: #334155; font-weight: 500; }
+  .card-actions { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; box-shadow: var(--shadow); }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .kpi-val { font-size: 24px; font-weight: 800; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); max-width: 820px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 12.5px; font-weight: 600; color: #334155; }
+  .form-group input, .form-group select, .form-group textarea { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; background: #fff; }
+  .form-group textarea { min-height: 82px; resize: vertical; }
+  .form-err { color: var(--danger); font-size: 12px; margin-top: 6px; }
+
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  th { background: var(--surface-2); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  .queue-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); display: flex; gap: 14px; flex-wrap: wrap; }
+  .queue-thumb { width: 112px; height: 84px; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+  .queue-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .queue-main { flex: 1; min-width: 240px; }
+  .queue-actions { display: flex; flex-direction: column; gap: 6px; min-width: 165px; }
+  .reject-box { background: var(--danger-bg); color: var(--danger); border-radius: 7px; padding: 7px 10px; font-size: 12px; margin-top: 6px; }
+
+  .tg-layout { display: grid; grid-template-columns: minmax(300px, 520px) 1fr; gap: 18px; align-items: start; }
+  .tg-shell {
+    background: #dbeafe; border-radius: 12px; overflow: hidden;
+    border: 1px solid #bfdbfe; box-shadow: var(--shadow);
+  }
+  .tg-header {
+    background: var(--tg); color: #fff; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .tg-feed { padding: 14px; display: flex; flex-direction: column; gap: 12px; max-height: 620px; overflow-y: auto; }
+  .tg-msg { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .tg-msg img { width: 100%; height: 155px; object-fit: cover; display: block; }
+  .tg-msg-body { padding: 11px 13px; font-size: 13px; line-height: 1.48; }
+  .tg-msg-footer {
+    border-top: 1px solid var(--border); padding: 8px 13px; display: flex;
+    align-items: center; justify-content: space-between; background: #f8fafc; font-size: 11.5px; color: var(--muted); gap: 8px; flex-wrap: wrap;
+  }
+  .payload-pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px 14px;
+    font-size: 11.5px; overflow-x: auto; line-height: 1.45; margin: 8px 0 0; max-height: 260px;
+  }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+  .modal-hero { height: 210px; position: relative; overflow: hidden; }
+  .modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(15,23,42,0.72); color: #fff; font-size: 18px; cursor: pointer; }
+  .modal-body { padding: 18px 20px; }
+  .map-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+  .map-box iframe { width: 100%; height: 190px; border: 0; display: block; }
+
+  .inline-map-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .inline-map-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--primary-soft); border-bottom: 1px solid #99f6e4; flex-wrap: wrap;
+  }
+  .inline-map-panel iframe { width: 100%; height: 280px; border: 0; display: block; }
+  @media (max-width: 860px) { .inline-map-panel iframe { height: 230px; } }
+
+  .map-actions { display: flex; gap: 8px; padding: 8px 10px; background: #f8fafc; border-top: 1px solid var(--border); flex-wrap: wrap; }
+
+  .contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); transform: translateY(120px); opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 200; max-width: 380px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .empty { background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 36px 20px; text-align: center; color: var(--muted); }
+  .info-banner { background: var(--primary-soft); border: 1px solid #99f6e4; color: #115e59; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .warn-banner { background: var(--warn-bg); border: 1px solid #fcd34d; color: #92400e; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; margin-bottom: 14px; }
+  .danger-banner { background: var(--danger-bg); border: 1px solid #fecaca; color: var(--danger); padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+  .overlay-mobile { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 30; }
+
+
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .mobile-bottom-nav {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: var(--surface); border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(15,23,42,0.08);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around; align-items: stretch; gap: 4px;
+  }
+  .mbn-btn {
+    flex: 1; border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 10.5px; font-weight: 600; padding: 6px 2px; border-radius: 8px;
+    cursor: pointer; position: relative; min-width: 0;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .mbn-btn > * { pointer-events: none; }
+  .mbn-btn .mbn-ico { font-size: 16px; line-height: 1.1; }
+  .mbn-btn.active { color: var(--primary); background: var(--primary-soft); }
+  .mbn-badge {
+    position: absolute; top: 2px; right: 16%; min-width: 15px; height: 15px;
+    padding: 0 4px; border-radius: 999px; background: #f59e0b; color: #0f172a;
+    font-size: 9.5px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  .mbn-badge.tg { background: var(--tg); color: #fff; }
+
+  @media (max-width: 980px) {
+    .tg-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .auth-screen { padding: 12px; align-items: flex-start; }
+    .auth-card { grid-template-columns: 1fr; border-radius: 12px; }
+    .auth-left { padding: 20px 18px; }
+    .auth-left h1 { font-size: 20px; }
+    .auth-left p { font-size: 12.5px; margin-bottom: 12px; }
+    .auth-right { padding: 20px 18px; }
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 272px; max-width: 84vw; transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .overlay-mobile.open { display: block; }
+    .mobile-menu-btn { display: inline-flex; }
+    .mobile-bottom-nav { display: flex; }
+    .topbar { padding: 10px 12px; gap: 8px; }
+    .page-title { font-size: 15px; }
+    .page-sub { font-size: 11px; }
+    .topbar-right .hide-mobile { display: none; }
+    .content { padding: 12px 12px calc(86px + env(safe-area-inset-bottom, 0px)); }
+    .panel { padding: 14px; }
+    .filters { padding: 10px; gap: 8px; }
+    .filters input[type="text"] { width: 100%; min-width: 100%; flex: 1 1 100%; }
+    .filters select { flex: 1 1 calc(50% - 4px); min-width: 0; font-size: 13px; }
+    .filters .check-pill { flex: 1 1 100%; justify-content: center; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi-card { padding: 10px 12px; }
+    .kpi-val { font-size: 20px; }
+    .queue-card { flex-direction: column; padding: 12px; gap: 10px; }
+    .queue-thumb { width: 100%; height: 150px; }
+    .queue-main { min-width: 0; }
+    .queue-actions { display: grid; grid-template-columns: repeat(2, 1fr); min-width: 0; width: 100%; }
+    .form-grid, .contact-grid, .demo-grid { grid-template-columns: 1fr; }
+    .modal-backdrop { padding: 10px; align-items: flex-end; }
+    .modal { max-height: 92dvh; border-radius: 14px 14px 10px 10px; }
+    .modal-hero { height: 180px; }
+    .modal-body { padding: 14px 16px; }
+    .toast { left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); max-width: none; text-align: center; }
+    .tg-feed { max-height: none; padding: 10px; }
+    .info-banner { flex-direction: column; align-items: stretch; }
+    .info-banner .btn { width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .demo-btn { padding: 9px 6px; }
+    .card-actions .btn { flex: 1 1 calc(50% - 3px); }
+    .queue-actions { grid-template-columns: 1fr; }
+    .topbar-right .btn { padding: 5px 8px; font-size: 11.5px; }
+    th, td { padding: 8px 9px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal('detailModal')">
+  <div class="modal" id="detailModalContent"></div>
+</div>
+
+<div class="modal-backdrop" id="rejectModal" onclick="if(event.target===this) closeModal('rejectModal')">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-body">
+      <h3 style="margin:0 0 6px;">Reject Listing</h3>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">Provide feedback so the Member can fix and resubmit.</p>
+      <div class="form-group">
+        <label>Rejection reason</label>
+        <textarea id="rejectReason" placeholder="e.g., Add clear society landmark or disclose brokerage."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn btn-outline" onclick="closeModal('rejectModal')">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="reportModal" onclick="if(event.target===this) closeModal('reportModal')">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-body">
+      <h3 style="margin:0 0 6px;">Report Listing</h3>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">Listings with <strong>2+ reports</strong> are automatically moved back to <strong>Pending Review</strong> for Admin inspection.</p>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Reason</label>
+        <select id="reportReason">
+          <option value="Fake / advance-fee scam">Fake / advance-fee scam</option>
+          <option value="Broker disguised as owner">Broker disguised as owner</option>
+          <option value="Already filled">Already filled</option>
+          <option value="Wrong rent / misleading details">Wrong rent / misleading details</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Details (optional)</label>
+        <textarea id="reportNote" placeholder="e.g., Asked for token money before visit..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn btn-outline" onclick="closeModal('reportModal')">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmReport()">Submit Report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="reqModal" onclick="if(event.target===this) closeModal('reqModal')">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-body">
+      <h3 style="margin:0 0 6px;">&#128274; Request Contact &amp; Exact Address</h3>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">The poster keeps phone/WhatsApp and flat number private until they approve your request.</p>
+      <div class="form-group">
+        <label>Short Intro *</label>
+        <textarea id="reqIntro" placeholder="e.g., Working at Infosys Ph 1, looking to move in from 1st Jan. Non-smoker."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+        <button class="btn btn-outline" onclick="closeModal('reqModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmContactRequest()">Send Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function roomArt(bg1, bg2, label, accent) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+    <rect width="600" height="360" fill="url(#g)"/>
+    <rect x="0" y="255" width="600" height="105" fill="rgba(15,23,42,0.18)"/>
+    <rect x="365" y="45" width="165" height="135" rx="8" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.45)" stroke-width="3"/>
+    <rect x="65" y="178" width="240" height="82" rx="10" fill="rgba(255,255,255,0.92)"/>
+    <rect x="65" y="150" width="26" height="118" rx="6" fill="${accent}"/>
+    <rect x="96" y="158" width="58" height="24" rx="8" fill="#e2e8f0"/>
+    <rect x="90" y="210" width="215" height="50" rx="6" fill="${accent}" opacity="0.88"/>
+    <text x="28" y="325" fill="rgba(255,255,255,0.9)" font-family="sans-serif" font-size="18" font-weight="700">${label}</text>
+  </svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+const ROOM_PRESETS = [
+  { label: "Sunlit Furnished", url: roomArt("#0f766e", "#134e4a", "Sunlit Furnished Bedroom", "#0d9488") },
+  { label: "Modern IT-Park", url: roomArt("#3730a3", "#1e1b4b", "Modern IT-Park Flat", "#4f46e5") },
+  { label: "Cozy Master", url: roomArt("#b45309", "#78350f", "Cozy Master Bedroom", "#d97706") },
+  { label: "Spacious Shared", url: roomArt("#334155", "#0f172a", "Spacious Society Flat", "#475569") }
+];
+
+const CHANNELS = [
+  { city: "pune", name: "Baner", slug: "baner" },
+  { city: "pune", name: "Balewadi", slug: "balewadi" },
+  { city: "pune", name: "Aundh", slug: "aundh" },
+  { city: "pune", name: "Kothrud", slug: "kothrud" },
+  { city: "pune", name: "Viman Nagar", slug: "viman-nagar" },
+  { city: "pune", name: "Kharadi", slug: "kharadi" },
+  { city: "pune", name: "Magarpatta City", slug: "magarpatta-city" },
+  { city: "pcmc", name: "Hinjewadi Ph 1", slug: "hinjewadi-ph-1" },
+  { city: "pcmc", name: "Hinjewadi Ph 2", slug: "hinjewadi-ph-2" },
+  { city: "pcmc", name: "Wakad", slug: "wakad" },
+  { city: "pcmc", name: "Pimple Saudagar", slug: "pimple-saudagar" },
+  { city: "pcmc", name: "Pimple Nilakh", slug: "pimple-nilakh" },
+  { city: "pcmc", name: "Ravet", slug: "ravet" },
+  { city: "pcmc", name: "Pimpri", slug: "pimpri" },
+  { city: "pcmc", name: "Chinchwad", slug: "chinchwad" }
+];
+
+const UNVERIFIED_ACTIVE_LIMIT = 2;
+const STORAGE_KEY = "pune_flatmates_final_v10";
+
+function seedState() {
+  return {
+    authMode: "login",
+    sessionUserId: null,
+    memberMode: "browse",
+    subChannel: "all",
+    pubTab: "my",
+    admTab: "queue",
+    editingId: null,
+    rejectTargetId: null,
+    reportTargetId: null,
+    mapListingId: 101,
+    reports: [],
+    reqTargetId: null,
+    contactRequests: [
+      { id: 1, listingId: 102, requesterId: "u-mem-2", intro: "Hi, software engineer in Hinjewadi Ph 1. Looking for a clean room from 5th Jan.", status: "pending", createdAt: "2026-12-18T06:00:00Z" }
+    ],
+    nextReqId: 2,
+    tgConfig: {
+      enabled: true,
+      mode: "simulated", // 'simulated' | 'live'
+      channelHandle: "@pune_flatmates_test",
+      botName: "@PuneFlatmatesBot",
+      botToken: "",
+      siteUrl: "https://pune-flatmates.vercel.app"
+    },
+    users: [
+      { id: "u-adm-1", name: "Ananya Deshmukh", email: "admin@puneflatmates.local", password: "password123", role: "admin", verified: true, isBanned: false },
+      { id: "u-mem-1", name: "Rohan Kulkarni", email: "rohan@example.com", password: "password123", role: "member", verified: true, isBanned: false },
+      { id: "u-mem-2", name: "Aditya Patil", email: "aditya@example.com", password: "password123", role: "member", verified: false, isBanned: false }
+    ],
+    savedByUser: { "u-mem-1": [102], "u-mem-2": [101] },
+    listings: [
+      {
+        id: 101, ownerId: "u-mem-1", channelSlug: "pimple-nilakh",
+        title: "Master Bedroom in 3BHK — Near Vishal Nagar",
+        description: "Spacious attached-balcony master bedroom for a working professional. High-speed Wi-Fi, cook & maid already set up, gated society with gym and covered parking.",
+        roomType: "master", genderPref: "male", rent: 14500, deposit: 30000, furnishing: "fully_furnished",
+        isBroker: false, hideContact: true, addressLine1: "Flat 402, Vishal Residency, Lane 3", addressLine2: "Vishal Nagar", landmark: "Near Water Tank", pincode: "411027", city: "Pimpri-Chinchwad", state: "Maharashtra", country: "India", lat: 18.5877, lng: 73.7819, availableFrom: "2027-01-01",
+        phone: "+919822011122", whatsapp: "+919822011122", email: "rohan@example.com",
+        imageUrl: ROOM_PRESETS[0].url, status: "published", rejectionReason: "",
+        approvedBy: "u-adm-1", approvedAt: "2026-12-17T09:15:00Z", createdAt: "2026-12-17T08:00:00Z",
+        clicks: { phone: 6, whatsapp: 14, email: 2 }
+      },
+      {
+        id: 102, ownerId: "u-mem-1", channelSlug: "wakad",
+        title: "Private Non-Attached Room in 2BHK near Bhumkar Chowk",
+        description: "Clean sunlit room with wardrobe, mattress, and dedicated washroom. 10 min drive to Hinjewadi Phase 1. Electricity & Wi-Fi split equally.",
+        roomType: "private", genderPref: "female", rent: 12000, deposit: 25000, furnishing: "semi_furnished",
+        isBroker: false, hideContact: true, addressLine1: "B-204, Kalpataru Harmony", addressLine2: "Wakad Road", landmark: "Near Bhumkar Chowk", pincode: "411057", city: "Pimpri-Chinchwad", state: "Maharashtra", country: "India", lat: 18.5987, lng: 73.7615, availableFrom: "2027-01-05",
+        phone: "+919822011122", whatsapp: "+919822011122", email: "rohan@example.com",
+        imageUrl: ROOM_PRESETS[2].url, status: "published", rejectionReason: "",
+        approvedBy: "u-adm-1", approvedAt: "2026-12-17T12:30:00Z", createdAt: "2026-12-17T11:20:00Z",
+        clicks: { phone: 4, whatsapp: 11, email: 3 }
+      },
+      {
+        id: 103, ownerId: "u-mem-2", channelSlug: "baner",
+        title: "Single Room in Luxury 3BHK — Balewadi High St",
+        description: "Walkable to cafes and offices on Balewadi High Street. AC, washing machine, RO purifier, and full modular kitchen included.",
+        roomType: "private", genderPref: "any", rent: 17000, deposit: 35000, furnishing: "fully_furnished",
+        isBroker: false, hideContact: true, addressLine1: "C-701, Panchshil Residences", addressLine2: "Baner-Balewadi Link Rd", landmark: "Near Balewadi High Street", pincode: "411045", city: "Pune", state: "Maharashtra", country: "India", lat: 18.5679, lng: 73.7769, availableFrom: "2026-12-25",
+        phone: "+919822099887", whatsapp: "+919822099887", email: "aditya@example.com",
+        imageUrl: ROOM_PRESETS[1].url, status: "published", rejectionReason: "",
+        approvedBy: "u-adm-1", approvedAt: "2026-12-16T15:00:00Z", createdAt: "2026-12-16T13:45:00Z",
+        clicks: { phone: 8, whatsapp: 19, email: 5 }
+      },
+      {
+        id: 104, ownerId: "u-mem-1", channelSlug: "hinjewadi-ph-1",
+        title: "2BHK Full Flat near Infosys Circle — Megapolis",
+        description: "Available immediately for working professionals. 24x7 power backup, clubhouse, swimming pool, and shuttle bus to Phase 1 offices.",
+        roomType: "full_flat", genderPref: "any", rent: 28000, deposit: 60000, furnishing: "semi_furnished",
+        isBroker: true, hideContact: true, addressLine1: "Tower D, Flat 1104, Megapolis", addressLine2: "Rajiv Gandhi Infotech Park", landmark: "Near Infosys Circle", pincode: "411057", city: "Pimpri-Chinchwad", state: "Maharashtra", country: "India", lat: 18.5913, lng: 73.7389, availableFrom: "2026-12-22",
+        phone: "+919822011122", whatsapp: "+919822011122", email: "rohan@example.com",
+        imageUrl: ROOM_PRESETS[1].url, status: "pending_review", rejectionReason: "",
+        approvedBy: null, approvedAt: null, createdAt: "2026-12-18T08:10:00Z",
+        clicks: { phone: 0, whatsapp: 0, email: 0 }
+      }
+    ],
+    tgPosts: [
+      { msgId: 401, listingId: 101, sentAt: "2026-12-17T09:15:04Z", channel: "@pune_flatmates_test", mode: "simulated", status: "ok", detail: "Seeded broadcast" },
+      { msgId: 402, listingId: 102, sentAt: "2026-12-17T12:30:03Z", channel: "@pune_flatmates_test", mode: "simulated", status: "ok", detail: "Seeded broadcast" },
+      { msgId: 403, listingId: 103, sentAt: "2026-12-16T15:00:05Z", channel: "@pune_flatmates_test", mode: "simulated", status: "ok", detail: "Seeded broadcast" }
+    ],
+    filters: { q: "", area: "all", roomType: "all", maxRent: 40000, gender: "all", noBrokerOnly: false },
+    nextListingId: 105,
+    nextTgMsgId: 404,
+    lastApprovedTgId: null
+  };
+}
+
+let state = loadState();
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return seedState();
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function resetDemo() { state = seedState(); saveState(); render(); toast("Demo data reset to fresh state."); }
+
+function currentUser() { return state.users.find(u => u.id === state.sessionUserId) || null; }
+function getUser(id) { return state.users.find(u => u.id === id) || { name: "Unknown", verified: false, isBanned: false }; }
+function getChannel(slug) { return CHANNELS.find(c => c.slug === slug) || { name: slug, city: "pune", slug }; }
+function formatPublicAddress(l) {
+  return [
+    l.landmark ? "Near " + l.landmark : "",
+    [l.city, l.state].filter(Boolean).join(", ") + (l.pincode ? " - " + l.pincode : ""),
+    l.country
+  ].filter(Boolean).join(", ");
+}
+function getMyContactRequest(listingId) {
+  const u = currentUser();
+  if (!u) return null;
+  return (state.contactRequests || []).find(r => r.listingId === listingId && r.requesterId === u.id) || null;
+}
+function canSeePrivateContact(l) {
+  const u = currentUser();
+  if (!u) return false;
+  if (l.status === "filled") return u.role === "admin" || l.ownerId === u.id;
+  if (u.role === "admin" || l.ownerId === u.id) return true;
+  if (!l.hideContact) return true;
+  const req = getMyContactRequest(l.id);
+  return !!(req && req.status === "approved");
+}
+function formatFullAddress(l) {
+  return [
+    l.addressLine1,
+    l.addressLine2,
+    l.landmark ? "Landmark: " + l.landmark : "",
+    [l.city, l.state].filter(Boolean).join(", ") + (l.pincode ? " - " + l.pincode : ""),
+    l.country
+  ].filter(Boolean).join(", ");
+}
+function googleMapsUrl(l) {
+  const q = (l.lat && l.lng) ? `${l.lat},${l.lng}` : formatFullAddress(l);
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+const AREA_COORDS = {
+  "baner": [18.5590, 73.7868],
+  "balewadi": [18.5758, 73.7676],
+  "aundh": [18.5580, 73.8075],
+  "kothrud": [18.5074, 73.8077],
+  "viman-nagar": [18.5679, 73.9143],
+  "kharadi": [18.5515, 73.9348],
+  "magarpatta-city": [18.5158, 73.9272],
+  "hinjewadi-ph-1": [18.5913, 73.7389],
+  "hinjewadi-ph-2": [18.5892, 73.7116],
+  "wakad": [18.5987, 73.7615],
+  "pimple-saudagar": [18.5987, 73.7978],
+  "pimple-nilakh": [18.5877, 73.7819],
+  "ravet": [18.6476, 73.7481],
+  "pimpri": [18.6298, 73.7997],
+  "chinchwad": [18.6279, 73.7997]
+};
+function resolvedCoords(l) {
+  if (l && l.lat && l.lng) return [Number(l.lat), Number(l.lng)];
+  const c = AREA_COORDS[l?.channelSlug];
+  return c ? c : [18.5204, 73.8567];
+}
+function osmEmbedUrl(l) {
+  const [lat, lng] = resolvedCoords(l);
+  const d = 0.009;
+  const bbox = `${(lng - d).toFixed(5)},${(lat - d).toFixed(5)},${(lng + d).toFixed(5)},${(lat + d).toFixed(5)}`;
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
+}
+function showInlineMap(id) {
+  state.mapListingId = id;
+  saveState();
+  render();
+  setTimeout(() => {
+    const el = document.getElementById("inlineMapPanel");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, 50);
+}
+function closeInlineMap() {
+  state.mapListingId = null;
+  saveState();
+  render();
+}
+function osmLinkUrl(l) {
+  if (l.lat && l.lng) return `https://www.openstreetmap.org/?mlat=${l.lat}&mlon=${l.lng}#map=16/${l.lat}/${l.lng}`;
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(formatFullAddress(l))}`;
+}
+function fmtINR(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
+function fmtTime(iso) { return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function roomLabel(t) { return ({ private: "Private Room", shared: "Shared Room", master: "Master Bedroom", full_flat: "Full Flat" })[t] || t; }
+function furnishLabel(f) { return ({ unfurnished: "Unfurnished", semi_furnished: "Semi-Furnished", fully_furnished: "Fully Furnished" })[f] || f; }
+function genderLabel(g) { return ({ any: "Any Gender", male: "Male Only", female: "Female Only" })[g] || g; }
+function activeCountForUser(uid) {
+  return state.listings.filter(l => l.ownerId === uid && (l.status === "published" || l.status === "pending_review")).length;
+}
+function statusChip(s) {
+  const m = { published: ["chip-green","Published"], pending_review: ["chip-amber","Pending Review"], rejected: ["chip-red","Rejected"], filled: ["chip-slate","Filled"] };
+  const [cls, txt] = m[s] || ["chip-slate", s];
+  return `<span class="chip ${cls}">${txt}</span>`;
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+}
+function toggleSidebar(open) {
+  const s = document.getElementById("sidebar");
+  const o = document.getElementById("mobileOverlay");
+  if (s) s.classList.toggle("open", open);
+  if (o) o.classList.toggle("open", open);
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+// ---------------- TELEGRAM HELPERS ----------------
+function buildTelegramText(l, html = true) {
+  const ch = getChannel(l.channelSlug);
+  const tag = s => "#" + String(s).replace(/[-\s]+/g, "_");
+  const bold = s => html ? `<b>${esc(s)}</b>` : s;
+  return [
+    `${tag(ch.slug)} ${tag(ch.city)} ${l.isBroker ? "#BrokerListed" : "#NoBroker"}`,
+    `🏠 ${bold(l.title)}`,
+    `💰 Rent: ${fmtINR(l.rent)}/mo | Deposit: ${fmtINR(l.deposit)}`,
+    `🛏 ${roomLabel(l.roomType)} | ${genderLabel(l.genderPref)} | ${furnishLabel(l.furnishing)}`,
+    `📍 ${esc(formatPublicAddress(l))}`,
+    `🔒 Contact & exact flat address protected — request inside web app.`,
+    "⚠️ Never pay token money before visiting in person."
+  ].filter(Boolean).join("\n");
+}
+
+function buildTelegramPayload(l) {
+  return {
+    chat_id: state.tgConfig.channelHandle || "@pune_flatmates_test",
+    text: buildTelegramText(l, true),
+    parse_mode: "HTML",
+    reply_markup: {
+      inline_keyboard: [[
+        {
+          text: "View Photos & Contact Owner",
+          url: `${(state.tgConfig.siteUrl || "https://pune-flatmates.vercel.app").replace(/\/+$/, "")}/listings/${l.id}`
+        }
+      ]]
+    }
+  };
+}
+
+async function copyCaption(listingId) {
+  const l = state.listings.find(x => x.id === listingId);
+  if (!l) return;
+  const text = buildTelegramText(l, false) + `\n\nView details: ${(state.tgConfig.siteUrl || "").replace(/\/+$/, "")}/listings/${l.id}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied Telegram caption for #${listingId}!`);
+  } catch (e) {
+    toast("Clipboard blocked — copy manually from payload preview.");
+  }
+}
+
+async function broadcastToTelegram(l) {
+  if (!state.tgConfig.enabled) return { skipped: true };
+
+  // Real Bot API call if Admin switched to Live mode and provided token + chat ID
+  if (state.tgConfig.mode === "live" && state.tgConfig.botToken.trim() && state.tgConfig.channelHandle.trim()) {
+    const payload = buildTelegramPayload(l);
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${state.tgConfig.botToken.trim()}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (json.ok && json.result) {
+        const entry = {
+          msgId: json.result.message_id,
+          listingId: l.id,
+          sentAt: new Date().toISOString(),
+          channel: state.tgConfig.channelHandle.trim(),
+          mode: "live",
+          status: "ok",
+          detail: "Delivered via Telegram Bot API"
+        };
+        state.tgPosts.push(entry);
+        return entry;
+      } else {
+        const entry = {
+          msgId: state.nextTgMsgId++,
+          listingId: l.id,
+          sentAt: new Date().toISOString(),
+          channel: state.tgConfig.channelHandle.trim(),
+          mode: "live",
+          status: "error",
+          detail: json.description || "Telegram API error"
+        };
+        state.tgPosts.push(entry);
+        return entry;
+      }
+    } catch (err) {
+      const entry = {
+        msgId: state.nextTgMsgId++,
+        listingId: l.id,
+        sentAt: new Date().toISOString(),
+        channel: state.tgConfig.channelHandle.trim(),
+        mode: "live",
+        status: "error",
+        detail: "Network/CORS blocked — use Vercel server route in production"
+      };
+      state.tgPosts.push(entry);
+      return entry;
+    }
+  }
+
+  // Simulated local broadcast (default)
+  const msgId = state.nextTgMsgId++;
+  const entry = {
+    msgId,
+    listingId: l.id,
+    sentAt: new Date().toISOString(),
+    channel: state.tgConfig.channelHandle || "@pune_flatmates_test",
+    mode: "simulated",
+    status: "ok",
+    detail: "Simulated channel post"
+  };
+  state.tgPosts.push(entry);
+  return entry;
+}
+
+async function testTelegramConnection() {
+  if (!state.tgConfig.botToken.trim() || !state.tgConfig.channelHandle.trim()) {
+    toast("Enter both Bot Token and Channel Handle/ID first.");
+    return;
+  }
+  toast("Testing Telegram Bot connection...");
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${state.tgConfig.botToken.trim()}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: state.tgConfig.channelHandle.trim(),
+        text: "✅ <b>Pune & PCMC Flatmates Bot Connected!</b>\nApproved listings will auto-post to this channel.",
+        parse_mode: "HTML"
+      })
+    });
+    const json = await res.json();
+    if (json.ok) toast(`Success! Test message posted (msg #${json.result.message_id}).`);
+    else toast(`Telegram error: ${json.description}`);
+  } catch (e) {
+    toast("Browser blocked/network error. Verify token/CORS or deploy to Vercel API route.");
+  }
+}
+
+async function resendTelegram(listingId) {
+  const l = state.listings.find(x => x.id === listingId);
+  if (!l) return;
+  const res = await broadcastToTelegram(l);
+  state.lastApprovedTgId = l.id;
+  saveState(); render();
+  if (res.status === "ok") toast(`Re-sent #${l.id} to ${res.channel} (#${res.msgId})!`);
+  else toast(`Re-send issue: ${res.detail}`);
+}
+
+// ---------------- AUTH HANDLERS ----------------
+function loginDemo(userId) {
+  state.sessionUserId = userId;
+  state.memberMode = "browse";
+  state.editingId = null;
+  saveState();
+  const u = currentUser();
+  toast(`Logged in as ${u.name} (${u.role === "admin" ? "Admin" : "Member"})`);
+  render();
+}
+function handleAuthSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const password = document.getElementById("authPass").value;
+  const err = document.getElementById("authErr");
+  if (state.authMode === "login") {
+    const u = state.users.find(x => x.email.toLowerCase() === email && x.password === password);
+    if (!u) { err.textContent = "Invalid email or password. Use a Demo Login button below or Sign Up."; return; }
+    state.sessionUserId = u.id;
+    state.memberMode = "browse";
+    saveState();
+    toast(`Welcome back, ${u.name}!`);
+    render();
+  } else {
+    const name = document.getElementById("authName").value.trim();
+    if (name.length < 2) { err.textContent = "Enter your full name."; return; }
+    if (state.users.some(x => x.email.toLowerCase() === email)) { err.textContent = "Account already exists. Please sign in."; return; }
+    const newUser = {
+      id: "u-" + Date.now(), name, email, password,
+      role: "member", verified: false, isBanned: false
+    };
+    state.users.push(newUser);
+    state.sessionUserId = newUser.id;
+    state.memberMode = "browse";
+    saveState();
+    toast("Account created! Switch freely between Browse & Publish.");
+    render();
+  }
+}
+function loginWithGoogle() {
+  const email = "google.member@gmail.com";
+  let u = state.users.find(x => x.email === email);
+  if (!u) {
+    u = {
+      id: "u-google-1",
+      name: "Priya Deshpande (Google)",
+      email,
+      password: "",
+      role: "member", // Matches Supabase Google OAuth trigger — always defaults to member
+      verified: false,
+      isBanned: false
+    };
+    state.users.push(u);
+  }
+  state.sessionUserId = u.id;
+  state.memberMode = "browse";
+  saveState();
+  render();
+  toast("Signed in with Google (Simulated OAuth — Member account)");
+}
+function logout() {
+  const u = currentUser();
+  state.sessionUserId = null;
+  state.editingId = null;
+  saveState();
+  render();
+  if (u) toast(`Logged out ${u.name}.`);
+}
+function switchMemberMode(mode, tab) {
+  state.memberMode = mode;
+  if (mode === "publish") {
+    state.pubTab = tab || "my";
+    if (tab === "new") state.editingId = null;
+  } else {
+    state.editingId = null;
+  }
+  toggleSidebar(false);
+  saveState();
+  render();
+}
+
+// ---------------- RENDER ROUTER ----------------
+function render() {
+  const root = document.getElementById("root");
+  const u = currentUser();
+  if (!u) { root.innerHTML = renderAuthScreen(); return; }
+  root.innerHTML = renderAppShell(u);
+}
+
+function renderAuthScreen() {
+  const isLogin = state.authMode === "login";
+  return `<div class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-left">
+        <div>
+          <div class="auth-brand">
+            <div class="brand-logo">PF</div>
+            <div>
+              <div style="font-weight:800;font-size:17px;">Pune &amp; PCMC Flatmates</div>
+              <div style="font-size:11.5px;color:#94a3b8;">End-to-End Prototype &bull; Web + Telegram Bot</div>
+            </div>
+          </div>
+          <h1>One login to browse rooms or list your flat — live to Telegram.</h1>
+          <p>Test the complete flow: <strong>Sign Up / Login</strong> &rarr; <strong>Browse or Publish</strong> &rarr; <strong>Admin Approve</strong> &rarr; <strong>Auto-Broadcast to Telegram</strong> (Simulated or real Bot API test) &rarr; <strong>Log Out</strong>.</p>
+          <div class="flow-steps">
+            <div class="flow-step"><div class="flow-num">1</div><div><strong>Member</strong> browses approved rooms or switches to <strong>Publish</strong> (saved as <code>pending_review</code>).</div></div>
+            <div class="flow-step"><div class="flow-num">2</div><div><strong>Admin</strong> approves &rarr; live in channels &amp; broadcasts to <strong>${esc(state.tgConfig.channelHandle)}</strong>.</div></div>
+            <div class="flow-step"><div class="flow-num">3</div><div><strong>Telegram Broadcast Log</strong> tracks message IDs, delivery mode, caption copy &amp; JSON payload.</div></div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#64748b;margin-top:20px;">Final Prototype v4 &bull; Matches ANTIGRAVITY_BUILD_SPEC.md</div>
+      </div>
+
+      <div class="auth-right">
+        <div class="auth-tabs">
+          <button class="auth-tab ${isLogin?'active':''}" onclick="state.authMode='login'; render()">Sign In</button>
+          <button class="auth-tab ${!isLogin?'active':''}" onclick="state.authMode='signup'; render()">Sign Up (Member)</button>
+        </div>
+                <button type="button" class="btn-google" onclick="loginWithGoogle()">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+            <path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.2C29.3 35.1 26.8 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.6l6.3 5.2C37.2 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <div class="auth-divider">or continue with email</div>
+        <form onsubmit="handleAuthSubmit(event)">
+          ${!isLogin ? `<div class="form-group" style="margin-bottom:11px;">
+            <label>Full Name</label>
+            <input id="authName" required placeholder="e.g., Priya Nair">
+          </div>` : ''}
+          <div class="form-group" style="margin-bottom:11px;">
+            <label>Email</label>
+            <input id="authEmail" type="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>Password</label>
+            <input id="authPass" type="password" required minlength="6" placeholder="Minimum 6 characters">
+          </div>
+          <div id="authErr" class="form-err"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;margin-top:12px;">
+            ${isLogin ? 'Sign In' : 'Create Member Account'}
+          </button>
+        </form>
+        ${!isLogin ? `<p style="font-size:11.5px;color:var(--muted);margin:10px 0 0;">Every new signup gets a unified <strong>Member</strong> account—browse immediately and post listings anytime (subject to Admin approval).</p>` : ''}
+
+        <div class="demo-box">
+          <div class="demo-box-title">One-Click Demo Logins (Password: password123)</div>
+          <div class="demo-grid">
+            <button class="demo-btn" onclick="loginDemo('u-mem-1')"><strong>Member (Verified)</strong><span>Rohan &bull; Browse &amp; Publish</span></button>
+            <button class="demo-btn" onclick="loginDemo('u-adm-1')"><strong>Admin</strong><span>Ananya &bull; Approve + TG Bot</span></button>
+          </div>
+          <button class="demo-btn" style="width:100%;margin-top:8px;" onclick="loginDemo('u-mem-2')">
+            <strong>Member (Unverified — 2 post limit)</strong><span>Aditya Patil &bull; aditya@example.com</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAppShell(u) {
+  const initials = u.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  const pendingCount = state.listings.filter(l => l.status === "pending_review").length;
+  const savedIds = state.savedByUser[u.id] || [];
+  const pubCountBySlug = {};
+  state.listings.filter(l => l.status === "published").forEach(l => {
+    pubCountBySlug[l.channelSlug] = (pubCountBySlug[l.channelSlug] || 0) + 1;
+  });
+  const totalPub = state.listings.filter(l => l.status === "published").length;
+  const myCount = state.listings.filter(l => l.ownerId === u.id).length;
+
+  let sidebar = "";
+  if (u.role === "member") {
+    sidebar += `<div class="mode-switch">
+      <button class="mode-btn ${state.memberMode==='browse'?'active':''}" onclick="switchMemberMode('browse')">Browse</button>
+      <button class="mode-btn ${state.memberMode==='publish'?'active':''}" onclick="switchMemberMode('publish','my')">Publish</button>
+    </div>`;
+
+    if (state.memberMode === "browse") {
+      sidebar += `<div class="nav-group-label">Feeds</div>
+        <button class="nav-item ${state.subChannel==='all'?'active':''}" onclick="state.subChannel='all'; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">#</span>pune-pcmc-flatmates</span><span class="pill-count">${totalPub}</span>
+        </button>
+        <button class="nav-item ${state.subChannel==='telegram'?'active':''}" onclick="state.subChannel='telegram'; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">&#9992;</span>telegram-feed</span><span class="pill-count tg">${state.tgPosts.length}</span>
+        </button>
+        <button class="nav-item ${state.subChannel==='saved'?'active':''}" onclick="state.subChannel='saved'; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">&#9829;</span>saved-listings</span><span class="pill-count">${savedIds.length}</span>
+        </button>`;
+      sidebar += `<div class="nav-group-label">Info</div><div style="padding:4px 10px;font-size:11.5px;color:#94a3b8;line-height:1.45;">All Pune &amp; PCMC listings share one channel. Use the <strong>Area</strong> filter to narrow by locality.</div>`;
+    } else {
+      sidebar += `<div class="nav-group-label">Publish Workspace</div>
+        <button class="nav-item ${state.pubTab==='my'?'active':''}" onclick="state.pubTab='my'; state.editingId=null; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">#</span>my-listings</span><span class="pill-count">${myCount}</span>
+        </button>
+        <button class="nav-item ${state.pubTab==='new'?'active':''}" onclick="state.pubTab='new'; state.editingId=null; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">+</span>post-a-room</span>
+        </button>
+        <button class="nav-item ${state.pubTab==='telegram'?'active':''}" onclick="state.pubTab='telegram'; toggleSidebar(false); render()">
+          <span class="nav-left"><span class="hash">&#9992;</span>telegram-broadcasts</span><span class="pill-count tg">${state.tgPosts.length}</span>
+        </button>`;
+    }
+  } else {
+    sidebar += `<div class="nav-group-label">Admin Console</div>
+      <button class="nav-item ${state.admTab==='queue'?'active':''}" onclick="state.admTab='queue'; toggleSidebar(false); render()">
+        <span class="nav-left"><span class="hash">!</span>approval-queue</span>${pendingCount?`<span class="pill-count warn">${pendingCount}</span>`:''}
+      </button>
+      <button class="nav-item ${state.admTab==='all'?'active':''}" onclick="state.admTab='all'; toggleSidebar(false); render()">
+        <span class="nav-left"><span class="hash">#</span>all-listings</span><span class="pill-count">${state.listings.length}</span>
+      </button>
+      <button class="nav-item ${state.admTab==='users'?'active':''}" onclick="state.admTab='users'; toggleSidebar(false); render()">
+        <span class="nav-left"><span class="hash">@</span>users-and-guardrails</span><span class="pill-count">${state.users.length}</span>
+      </button>
+      <button class="nav-item ${state.admTab==='telegram'?'active':''}" onclick="state.admTab='telegram'; toggleSidebar(false); render()">
+        <span class="nav-left"><span class="hash">&#9992;</span>telegram-bot</span><span class="pill-count tg">${state.tgConfig.mode==='live'?'LIVE':'SIM'}</span>
+      </button>`;
+  }
+
+  let title = "", sub = "", body = "";
+  if (u.role === "member") {
+    if (state.memberMode === "browse") {
+      if (state.subChannel === "telegram") {
+        title = `Telegram Feed (${state.tgConfig.channelHandle})`;
+        sub = "Every Admin-approved listing is auto-posted here via Bot API";
+        body = renderTelegramFeed(false);
+      } else {
+        title = state.subChannel === "saved" ? "Saved Listings" : "#pune-pcmc-flatmates";
+        sub = "Single unified channel for all Pune & PCMC areas — filter by locality below";
+        body = renderBrowse(u);
+      }
+    } else {
+      if (state.pubTab === "telegram") {
+        title = "Live Telegram Channel Mirror";
+        sub = `Posts approved by Admin auto-broadcast to ${state.tgConfig.channelHandle}`;
+        body = renderTelegramFeed(false);
+      } else {
+        title = state.pubTab === "new" ? (state.editingId ? `Edit Listing #${state.editingId}` : "Post a Room / Flatmate") : "My Listings & Lead Analytics";
+        sub = u.verified ? "Verified member — unlimited active posts" : `Unverified limit: ${activeCountForUser(u.id)}/${UNVERIFIED_ACTIVE_LIMIT} active or pending posts`;
+        body = renderPublish(u);
+      }
+    }
+  } else {
+    title = ({ queue: "Admin Approval Queue", all: "All Listings", users: "Users, Verification & Ban Controls", telegram: "Telegram Bot Broadcast Console" })[state.admTab];
+    sub = state.tgConfig.mode === "live"
+      ? `LIVE Bot API mode — posts directly to ${state.tgConfig.channelHandle}`
+      : `Simulated mode — previews instant broadcast to ${state.tgConfig.channelHandle}`;
+    body = renderAdmin();
+  }
+
+  return `<div class="overlay-mobile" id="mobileOverlay" onclick="toggleSidebar(false)"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">PF</div>
+        <div><div class="brand-title">Pune Flatmates</div><div class="brand-sub">${u.role === 'admin' ? 'ADMIN CONSOLE' : (state.memberMode === 'browse' ? 'MEMBER • BROWSING' : 'MEMBER • PUBLISHING')}</div></div>
+      </div>
+      <div class="sidebar-scroll">${sidebar}</div>
+      <div class="user-box">
+        <div class="user-row">
+          <div class="avatar">${initials}</div>
+          <div class="user-meta">
+            <div class="user-name">${esc(u.name)}</div>
+            <div class="user-role">${u.role}${u.verified?' • Verified':''}${u.isBanned?' • Banned':''}</div>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()">&#8594; Log Out</button>
+        <button class="btn-logout" style="background:transparent;color:#94a3b8;font-size:11px;padding:4px;" onclick="resetDemo()">Reset Demo Data</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar(true)">&#9776;</button>
+          <div>
+            <h1 class="page-title">${esc(title)}</h1>
+            <div class="page-sub">${esc(sub)}</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          ${u.role === 'member' ? `
+            <button class="btn hide-mobile ${state.memberMode==='browse'?'btn-primary':'btn-outline'} btn-sm" onclick="switchMemberMode('browse')">Browse Rooms</button>
+            <button class="btn hide-mobile ${state.memberMode==='publish'&&state.pubTab==='new'?'btn-primary':'btn-outline'} btn-sm" onclick="switchMemberMode('publish','new')">+ Post a Room</button>
+          ` : `<button class="btn hide-mobile btn-tg btn-sm" onclick="state.admTab='telegram'; render()">&#9992; TG Console (${state.tgPosts.length})</button>`}
+          <button class="btn btn-outline btn-sm" onclick="logout()">Log Out</button>
+        </div>
+      </header>
+      <main class="content">${body}</main>
+    </div>
+  </div>
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    ${u.role === 'member' ? `
+      <button type="button" class="mbn-btn ${state.memberMode==='browse'&&state.subChannel!=='telegram'&&state.subChannel!=='saved'?'active':''}" onclick="bottomNavGo('browse','all')">
+        <span class="mbn-ico">&#127968;</span><span>Browse</span>
+      </button>
+      <button type="button" class="mbn-btn ${state.memberMode==='browse'&&state.subChannel==='telegram'?'active':''}" onclick="bottomNavGo('browse','telegram')">
+        <span class="mbn-ico">&#9992;</span><span>TG Feed</span>${state.tgPosts.length?`<span class="mbn-badge tg">${state.tgPosts.length}</span>`:''}
+      </button>
+      <button type="button" class="mbn-btn ${state.memberMode==='publish'&&state.pubTab==='new'?'active':''}" onclick="bottomNavGo('publish','new')">
+        <span class="mbn-ico">&#10133;</span><span>Post</span>
+      </button>
+      <button type="button" class="mbn-btn ${state.memberMode==='publish'&&state.pubTab==='my'?'active':''}" onclick="bottomNavGo('publish','my')">
+        <span class="mbn-ico">&#128203;</span><span>My Posts</span>
+      </button>
+      <button type="button" class="mbn-btn ${state.memberMode==='browse'&&state.subChannel==='saved'?'active':''}" onclick="bottomNavGo('browse','saved')">
+        <span class="mbn-ico">&#9829;</span><span>Saved</span>
+      </button>
+    ` : `
+      <button type="button" class="mbn-btn ${state.admTab==='queue'?'active':''}" onclick="bottomNavGo('admin','queue')">
+        <span class="mbn-ico">&#9889;</span><span>Queue</span>${pendingCount?`<span class="mbn-badge">${pendingCount}</span>`:''}
+      </button>
+      <button type="button" class="mbn-btn ${state.admTab==='all'?'active':''}" onclick="bottomNavGo('admin','all')">
+        <span class="mbn-ico">&#127968;</span><span>Listings</span>
+      </button>
+      <button type="button" class="mbn-btn ${state.admTab==='users'?'active':''}" onclick="bottomNavGo('admin','users')">
+        <span class="mbn-ico">&#128101;</span><span>Users</span>
+      </button>
+      <button type="button" class="mbn-btn ${state.admTab==='telegram'?'active':''}" onclick="bottomNavGo('admin','telegram')">
+        <span class="mbn-ico">&#9992;</span><span>TG Bot</span>
+      </button>
+    `}
+  </nav>`;
+}
+
+// ---------------- MEMBER: BROWSE ----------------
+function renderBrowse(u) {
+  const f = state.filters;
+  const savedIds = state.savedByUser[u.id] || [];
+  let items = state.listings.filter(l => l.status === "published");
+  if (state.subChannel === "saved") items = items.filter(l => savedIds.includes(l.id));
+  if (f.area && f.area !== "all") items = items.filter(l => l.channelSlug === f.area);
+  if (f.q.trim()) {
+    const q = f.q.toLowerCase();
+    items = items.filter(l => l.title.toLowerCase().includes(q) || l.description.toLowerCase().includes(q) || (l.landmark||"").toLowerCase().includes(q));
+  }
+  if (f.roomType !== "all") items = items.filter(l => l.roomType === f.roomType);
+  if (f.gender !== "all") items = items.filter(l => l.genderPref === f.gender || l.genderPref === "any");
+  if (f.noBrokerOnly) items = items.filter(l => !l.isBroker);
+  items = items.filter(l => l.rent <= Number(f.maxRent));
+  items.sort((a,b) => new Date(b.approvedAt || b.createdAt) - new Date(a.approvedAt || a.createdAt));
+
+  return `
+    ${u.isBanned ? `<div class="danger-banner">Your account is currently restricted from posting or editing listings by an Admin.</div>` : `
+    <div class="info-banner">
+      <span>Looking for a flatmate instead? Use this same login to <strong>post a room</strong> — Admin approves before it goes live &amp; posts to Telegram.</span>
+      <button class="btn btn-primary btn-sm" onclick="switchMemberMode('publish','new')">+ Post a Room</button>
+    </div>`}
+    <div class="filters">
+      <input type="text" placeholder="Search landmark, society, area..." value="${esc(f.q)}" oninput="state.filters.q=this.value; saveState(); render()">
+      <select onchange="state.filters.area=this.value; saveState(); render()">
+        <option value="all" ${(!f.area||f.area==='all')?'selected':''}>All Pune &amp; PCMC Areas</option>
+        <optgroup label="Pune">${CHANNELS.filter(c=>c.city==='pune').map(c=>`<option value="${c.slug}" ${f.area===c.slug?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>
+        <optgroup label="PCMC">${CHANNELS.filter(c=>c.city==='pcmc').map(c=>`<option value="${c.slug}" ${f.area===c.slug?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>
+      </select>
+      <select onchange="state.filters.roomType=this.value; saveState(); render()">
+        <option value="all" ${f.roomType==='all'?'selected':''}>All Room Types</option>
+        <option value="private" ${f.roomType==='private'?'selected':''}>Private Room</option>
+        <option value="master" ${f.roomType==='master'?'selected':''}>Master Bedroom</option>
+        <option value="shared" ${f.roomType==='shared'?'selected':''}>Shared Room</option>
+        <option value="full_flat" ${f.roomType==='full_flat'?'selected':''}>Full Flat</option>
+      </select>
+      <select onchange="state.filters.gender=this.value; saveState(); render()">
+        <option value="all" ${f.gender==='all'?'selected':''}>Any Gender</option>
+        <option value="male" ${f.gender==='male'?'selected':''}>Male</option>
+        <option value="female" ${f.gender==='female'?'selected':''}>Female</option>
+      </select>
+      <select onchange="state.filters.maxRent=Number(this.value); saveState(); render()">
+        <option value="40000" ${f.maxRent==40000?'selected':''}>Any Rent</option>
+        <option value="12000" ${f.maxRent==12000?'selected':''}>Up to ₹12,000</option>
+        <option value="15000" ${f.maxRent==15000?'selected':''}>Up to ₹15,000</option>
+        <option value="20000" ${f.maxRent==20000?'selected':''}>Up to ₹20,000</option>
+        <option value="30000" ${f.maxRent==30000?'selected':''}>Up to ₹30,000</option>
+      </select>
+      <label class="check-pill"><input type="checkbox" ${f.noBrokerOnly?'checked':''} onchange="state.filters.noBrokerOnly=this.checked; saveState(); render()"> No Broker</label>
+    </div>
+        ${(() => {
+      const ml = state.mapListingId ? state.listings.find(x => x.id === state.mapListingId) : null;
+      if (!ml) return '';
+      const [lat, lng] = resolvedCoords(ml);
+      return `<section class="inline-map-panel" id="inlineMapPanel">
+        <div class="inline-map-head">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:13.5px;color:#115e59;">&#128205; #${ml.id} ${esc(ml.title)}</div>
+            <div style="font-size:12px;color:#0f766e;">${esc(canSeePrivateContact(ml) ? formatFullAddress(ml) : formatPublicAddress(ml) + " (approx. landmark)")}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="openDetail(${ml.id})">Full Details</button>
+            <button class="btn btn-outline btn-sm" onclick="closeInlineMap()">Close Map</button>
+          </div>
+        </div>
+        <iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${osmEmbedUrl(ml)}" title="Embedded location map"></iframe>
+      </section>`;
+    })()}
+${items.length ? `<div class="grid">${items.map(l => {
+      const ch = getChannel(l.channelSlug);
+      const owner = getUser(l.ownerId);
+      const saved = savedIds.includes(l.id);
+      return `<article class="card">
+        <div class="card-media" onclick="openDetail(${l.id})">
+          <img src="${l.imageUrl}" alt="">
+          <div class="media-badges">
+            <div style="display:flex;gap:5px;">
+              <span class="chip chip-dark">#${esc(ch.slug)}</span>
+              <span class="chip ${l.isBroker?'chip-amber':'chip-green'}">${l.isBroker?'Broker':'No Broker'}</span>
+            </div>
+            <button class="save-btn ${saved?'saved':''}" onclick="event.stopPropagation(); toggleSave(${l.id})">${saved?'&#9829;':'&#9825;'}</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="price-row"><div class="price">${fmtINR(l.rent)} <span>/ mo</span></div><div class="deposit">Dep ${fmtINR(l.deposit)}</div></div>
+          <div class="card-title" onclick="openDetail(${l.id})">${esc(l.title)}</div>
+          <div class="meta-line"><span>&#128205; ${esc(l.landmark||ch.name)}</span>${owner.verified?'<span class="chip chip-blue" style="padding:1px 6px;font-size:10px;">&#10003; Verified</span>':''}</div>
+          <div class="tag-row"><span class="tag">${roomLabel(l.roomType)}</span><span class="tag">${genderLabel(l.genderPref)}</span><span class="tag">${furnishLabel(l.furnishing)}</span></div>
+          <div class="card-actions">
+            ${canSeePrivateContact(l) ? `
+              ${l.whatsapp?`<button class="btn btn-wa btn-sm" style="flex:1;" onclick="contactClick(${l.id},'whatsapp')">WhatsApp</button>`:''}
+              ${l.phone?`<button class="btn btn-outline btn-sm" onclick="contactClick(${l.id},'phone')">Call</button>`:''}
+            ` : (() => {
+              const rq = getMyContactRequest(l.id);
+              if (rq && rq.status === 'pending') return `<button class="btn btn-outline btn-sm" style="flex:1;" disabled>&#9203; Request Pending</button>`;
+              if (rq && rq.status === 'declined') return `<button class="btn btn-outline btn-sm" style="flex:1;" disabled>Declined</button>`;
+              return `<button class="btn btn-primary btn-sm" style="flex:1;" onclick="openContactRequest(${l.id})">&#128274; Request Contact</button>`;
+            })()}
+            <button class="btn btn-outline btn-sm" onclick="showInlineMap(${l.id})">&#128205; Map</button>
+            <button class="btn btn-outline btn-sm" onclick="openDetail(${l.id})">View</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("")}</div>` : `<div class="empty">No approved listings match your filters.</div>`}
+  `;
+}
+
+function toggleSave(id) {
+  const u = currentUser(); if (!u) return;
+  const list = state.savedByUser[u.id] || [];
+  const i = list.indexOf(id);
+  if (i >= 0) { list.splice(i,1); toast("Removed from saved."); } else { list.push(id); toast("Saved listing."); }
+  state.savedByUser[u.id] = list; saveState(); render();
+}
+
+function contactClick(id, channel) {
+  const l = state.listings.find(x => x.id === id); if (!l) return;
+  l.clicks[channel] = (l.clicks[channel] || 0) + 1;
+  saveState();
+  const ch = getChannel(l.channelSlug);
+  const text = encodeURIComponent(`Hi, I saw listing #${l.id} (${l.title}) in ${ch.name} on Pune Flatmates. Is it available?`);
+  const href = channel === "whatsapp"
+    ? `https://wa.me/${(l.whatsapp||l.phone).replace(/[^\d]/g,"")}?text=${text}`
+    : channel === "phone" ? `tel:${l.phone.replace(/\s+/g,"")}`
+    : `mailto:${l.email}?subject=${encodeURIComponent(`Flatmate Inquiry #${l.id} - ${ch.name}`)}&body=${text}`;
+  toast(`Logged ${channel.toUpperCase()} click (#${l.id})`);
+  if (channel === "whatsapp") window.open(href, "_blank", "noopener");
+  else window.location.href = href;
+}
+
+function openDetail(id) {
+  const l = state.listings.find(x => x.id === id); if (!l) return;
+  const ch = getChannel(l.channelSlug), owner = getUser(l.ownerId);
+  const tgPost = state.tgPosts.slice().reverse().find(p => p.listingId === l.id && p.status === "ok");
+  document.getElementById("detailModalContent").innerHTML = `
+    <div class="modal-hero">
+      <img src="${l.imageUrl}" alt="">
+      <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+      <div class="media-badges" style="right:56px;">
+        <span class="chip chip-dark">#${esc(ch.slug)}</span>
+        ${statusChip(l.status)}
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="price-row"><div class="price">${fmtINR(l.rent)} <span>/ mo</span></div><div class="deposit">Deposit: <strong>${fmtINR(l.deposit)}</strong></div></div>
+      <h2 style="margin:6px 0 8px;font-size:19px;">${esc(l.title)}</h2>
+      <div class="tag-row" style="margin-bottom:10px;">
+        <span class="tag">${roomLabel(l.roomType)}</span><span class="tag">${genderLabel(l.genderPref)}</span>
+        <span class="tag">${furnishLabel(l.furnishing)}</span><span class="tag">${l.isBroker?'Broker Listed':'No Brokerage'}</span>
+        ${tgPost?`<span class="chip chip-tg">&#9992; Posted on TG (#${tgPost.msgId})</span>`:''}
+      </div>
+      <p style="margin:0 0 12px;color:#334155;">${esc(l.description)}</p>
+      <div style="background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:13px;">
+        <div><strong>Address:</strong> ${esc(canSeePrivateContact(l) ? formatFullAddress(l) : formatPublicAddress(l))} ${!canSeePrivateContact(l) ? '<span class="chip chip-blue" style="font-size:10px;">&#128274; Exact flat hidden</span>' : ''}</div>
+        <div><strong>Posted by:</strong> ${esc(owner.name)} ${owner.verified?'(Verified)':''}</div>
+        <div><strong>Available from:</strong> ${esc(l.availableFrom)}</div>
+      </div>
+      <div class="map-box">
+        <iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${osmEmbedUrl(l)}" title="Location map"></iframe>
+        <div class="map-actions">
+          <a class="btn btn-outline btn-sm" href="${osmLinkUrl(l)}" target="_blank" rel="noopener" style="text-decoration:none;">&#128506; OpenStreetMap</a>
+          <a class="btn btn-primary btn-sm" href="${googleMapsUrl(l)}" target="_blank" rel="noopener" style="text-decoration:none;">&#128205; Open in Google Maps</a>
+        </div>
+      </div>
+      <div class="warn-banner" style="margin:12px 0 0;font-size:12px;">
+        <strong>&#9888; Safety tip:</strong> Never pay token money, booking amounts, or gate-pass fees before visiting the flat in person.
+      </div>
+      ${l.status === 'filled' && !canSeePrivateContact(l) ? `
+        <div class="info-banner" style="margin-top:12px;">This listing is marked <strong>Filled</strong>. Contact details are hidden automatically.</div>
+      ` : canSeePrivateContact(l) ? `
+        <div class="contact-grid">
+          ${l.phone?`<button class="btn btn-outline" onclick="contactClick(${l.id},'phone')">&#128222; Call</button>`:'<div></div>'}
+          ${l.whatsapp?`<button class="btn btn-wa" onclick="contactClick(${l.id},'whatsapp')">&#128172; WhatsApp</button>`:'<div></div>'}
+          ${l.email?`<button class="btn btn-primary" onclick="contactClick(${l.id},'email')">&#9993; Email</button>`:'<div></div>'}
+        </div>
+      ` : (() => {
+        const rq = getMyContactRequest(l.id);
+        if (rq && rq.status === 'pending') return `<div class="info-banner" style="margin-top:12px;">&#9203; Your contact request is waiting for the poster to approve.</div>`;
+        if (rq && rq.status === 'declined') return `<div class="danger-banner" style="margin-top:12px;">Your contact request was declined by the poster.</div>`;
+        return `<button class="btn btn-primary" style="width:100%;margin-top:12px;padding:10px;" onclick="closeModal('detailModal'); openContactRequest(${l.id})">&#128274; Request Contact &amp; Exact Address</button>`;
+      })()}
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);">
+        <span>${(state.reports||[]).filter(r=>r.listingId===l.id).length ? `&#9873; ${(state.reports||[]).filter(r=>r.listingId===l.id).length} report(s)` : 'Verify owner agreement before paying deposit.'}</span>
+        <button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:#fecaca;" onclick="openReport(${l.id})">&#9873; Report Listing</button>
+      </div>
+    </div>`;
+  document.getElementById("detailModal").classList.add("open");
+}
+
+// ---------------- MEMBER: PUBLISH ----------------
+function renderPublish(u) {
+  const mine = state.listings.filter(l => l.ownerId === u.id);
+  const activeCount = activeCountForUser(u.id);
+  const atLimit = !u.verified && !state.editingId && activeCount >= UNVERIFIED_ACTIVE_LIMIT;
+
+  if (state.pubTab === "new") {
+    if (u.isBanned) return `<div class="danger-banner">Posting is disabled because your account is banned by Admin.</div>`;
+    if (atLimit) {
+      return `<div class="panel">
+        <h3 style="margin:0 0 6px;">Active Listing Limit Reached (${activeCount}/${UNVERIFIED_ACTIVE_LIMIT})</h3>
+        <p style="margin:0 0 12px;color:var(--muted);">Unverified members can have up to <strong>${UNVERIFIED_ACTIVE_LIMIT}</strong> published or pending listings at a time to prevent broker spam. Mark an older listing as <strong>Filled</strong> or ask an Admin to verify your account.</p>
+        <button class="btn btn-outline" onclick="state.pubTab='my'; render()">Back to My Listings</button>
+      </div>`;
+    }
+    const ed = state.editingId ? state.listings.find(l => l.id === state.editingId) : null;
+    return `<div class="panel">
+      <h3 style="margin:0 0 4px;">${ed?`Edit Listing #${ed.id}`:'Post a New Property'}</h3>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">Every new or edited listing enters <strong>Pending Review</strong>. Once Admin approves, it appears in Pune/PCMC channels &amp; broadcasts to <strong>${esc(state.tgConfig.channelHandle)}</strong>.</p>
+      <form onsubmit="submitListingForm(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>Title *</label><input id="fTitle" required minlength="5" value="${esc(ed?.title||'')}" placeholder="e.g., Master Bedroom in 3BHK — Near Balewadi High St"></div>
+          <div class="form-group"><label>Locality / Area *</label><select id="fChannel">
+            <optgroup label="Pune">${CHANNELS.filter(c=>c.city==='pune').map(c=>`<option value="${c.slug}" ${ed?.channelSlug===c.slug?'selected':''}>#${c.name}</option>`).join('')}</optgroup>
+            <optgroup label="PCMC">${CHANNELS.filter(c=>c.city==='pcmc').map(c=>`<option value="${c.slug}" ${ed?.channelSlug===c.slug?'selected':''}>#${c.name}</option>`).join('')}</optgroup>
+          </select></div>
+          <div class="form-group"><label>Room Type</label><select id="fRoomType">
+            <option value="private" ${ed?.roomType==='private'?'selected':''}>Private Room</option>
+            <option value="master" ${ed?.roomType==='master'?'selected':''}>Master Bedroom</option>
+            <option value="shared" ${ed?.roomType==='shared'?'selected':''}>Shared Room</option>
+            <option value="full_flat" ${ed?.roomType==='full_flat'?'selected':''}>Full Flat</option>
+          </select></div>
+          <div class="form-group"><label>Rent (₹/mo) *</label><input id="fRent" type="number" min="1000" required value="${ed?.rent||14000}"></div>
+          <div class="form-group"><label>Deposit (₹)</label><input id="fDeposit" type="number" min="0" value="${ed?.deposit??28000}"></div>
+          <div class="form-group"><label>Gender Pref</label><select id="fGender">
+            <option value="any" ${ed?.genderPref==='any'?'selected':''}>Any</option>
+            <option value="male" ${ed?.genderPref==='male'?'selected':''}>Male Only</option>
+            <option value="female" ${ed?.genderPref==='female'?'selected':''}>Female Only</option>
+          </select></div>
+          <div class="form-group"><label>Furnishing</label><select id="fFurnish">
+            <option value="fully_furnished" ${ed?.furnishing==='fully_furnished'?'selected':''}>Fully Furnished</option>
+            <option value="semi_furnished" ${ed?.furnishing==='semi_furnished'?'selected':''}>Semi-Furnished</option>
+            <option value="unfurnished" ${ed?.furnishing==='unfurnished'?'selected':''}>Unfurnished</option>
+          </select></div>
+          <div class="form-group"><label>Phone</label><input id="fPhone" value="${esc(ed?.phone||'+919822011122')}"></div>
+          <div class="form-group"><label>WhatsApp</label><input id="fWa" value="${esc(ed?.whatsapp||'+919822011122')}"></div>
+          <div class="form-group"><label>Email</label><input id="fEmail" type="email" value="${esc(ed?.email||u.email)}"></div>
+          <div class="form-group"><label>Available From</label><input id="fDate" type="date" value="${esc(ed?.availableFrom||'2027-01-01')}"></div>
+          <div class="form-group full"><label>Address Line 1 *</label><input id="fAddr1" required value="${esc(ed?.addressLine1||'')}" placeholder="Flat / Society / Building / Street"></div>
+          <div class="form-group"><label>Address Line 2 (Optional)</label><input id="fAddr2" value="${esc(ed?.addressLine2||'')}" placeholder="Phase / Sector / Area"></div>
+          <div class="form-group"><label>Landmark *</label><input id="fLandmark" required value="${esc(ed?.landmark||'')}" placeholder="e.g., Near Infosys Circle"></div>
+          <div class="form-group"><label>Pincode *</label><input id="fPincode" required pattern="[0-9]{6}" maxlength="6" value="${esc(ed?.pincode||'')}" placeholder="e.g., 411057"></div>
+          <div class="form-group"><label>City *</label><input id="fCity" required value="${esc(ed?.city||'Pune')}" placeholder="Pune or Pimpri-Chinchwad"></div>
+          <div class="form-group"><label>State *</label><input id="fState" required value="${esc(ed?.state||'Maharashtra')}"></div>
+          <div class="form-group"><label>Country *</label><input id="fCountry" required value="${esc(ed?.country||'India')}"></div>
+          <div class="form-group"><label>Photo Theme</label><select id="fPreset">${ROOM_PRESETS.map((p,i)=>`<option value="${i}">${p.label}</option>`).join('')}</select></div>
+          <div class="form-group full"><label>Description *</label><textarea id="fDesc" required minlength="10">${esc(ed?.description||'')}</textarea></div>
+          <div class="form-group full"><label style="display:flex;gap:8px;align-items:center;font-weight:500;"><input type="checkbox" id="fBroker" ${ed?.isBroker?'checked':''}> Brokerage applicable</label></div>
+          <div class="form-group full"><label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--primary);"><input type="checkbox" id="fHideContact" ${(ed ? ed.hideContact : true) ? 'checked' : ''}> &#128274; Keep my phone, WhatsApp &amp; exact flat number private (Recommended — approve seekers before sharing)</label></div>
+        </div>
+        <div id="formErr" class="form-err"></div>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <button type="submit" class="btn btn-primary">${ed?'Save & Resubmit for Approval':'Submit for Admin Approval'}</button>
+          <button type="button" class="btn btn-outline" onclick="state.pubTab='my'; state.editingId=null; render()">Cancel</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  const totalClicks = mine.reduce((a,l) => a + l.clicks.phone + l.clicks.whatsapp + l.clicks.email, 0);
+  return `
+    ${u.isBanned ? `<div class="danger-banner">Your account is currently banned from posting or editing listings.</div>` : ''}
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-label">Live Listings</div><div class="kpi-val">${mine.filter(l=>l.status==='published').length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Approval</div><div class="kpi-val" style="color:var(--warn)">${mine.filter(l=>l.status==='pending_review').length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Contact Clicks</div><div class="kpi-val" style="color:var(--primary)">${totalClicks}</div></div>
+    </div>
+    ${(() => {
+      const myIds = new Set(mine.map(l => l.id));
+      const reqs = (state.contactRequests || []).filter(r => myIds.has(r.listingId)).slice().reverse();
+      if (!reqs.length) return '';
+      return `<div class="panel" style="max-width:none;margin-bottom:16px;">
+        <h3 style="margin:0 0 10px;">Incoming Contact Requests (${reqs.filter(r=>r.status==='pending').length} pending)</h3>
+        ${reqs.map(r => {
+          const reqUser = getUser(r.requesterId);
+          const l = state.listings.find(x => x.id === r.listingId);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border);">
+            <div style="flex:1;min-width:200px;">
+              <div><strong>${esc(reqUser.name)}</strong> ${reqUser.verified?'<span class="chip chip-blue" style="font-size:10px;">Verified</span>':''} &rarr; <strong>#${r.listingId} ${esc(l?.title||'')}</strong></div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">"${esc(r.intro)}"</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${r.status === 'pending' ? `
+                <button class="btn btn-success btn-sm" onclick="decideContactRequest(${r.id},'approved')">&#10003; Approve &amp; Share</button>
+                <button class="btn btn-danger btn-sm" onclick="decideContactRequest(${r.id},'declined')">&times; Decline</button>
+              ` : `<span class="chip ${r.status==='approved'?'chip-green':'chip-red'}">${r.status}</span>`}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`;
+    })()}
+    ${mine.length ? mine.slice().sort((a,b)=>b.id-a.id).map(l => {
+      const tg = state.tgPosts.slice().reverse().find(p => p.listingId === l.id && p.status === "ok");
+      return `<div class="queue-card">
+        <div class="queue-thumb"><img src="${l.imageUrl}" alt=""></div>
+        <div class="queue-main">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+            ${statusChip(l.status)} <span class="chip chip-slate">#${esc(l.channelSlug)}</span> <strong>${fmtINR(l.rent)}/mo</strong>
+            ${tg?`<span class="chip chip-tg">&#9992; TG #${tg.msgId}</span>`:''}
+          </div>
+          <div style="font-weight:700;">${esc(l.title)}</div>
+          <div class="meta-line" style="margin-top:4px;">
+            <span>&#128222; ${l.clicks.phone}</span><span>&#128172; ${l.clicks.whatsapp}</span><span>&#9993; ${l.clicks.email}</span>
+          </div>
+          ${l.status==='rejected'&&l.rejectionReason?`<div class="reject-box"><strong>Admin Feedback:</strong> ${esc(l.rejectionReason)}</div>`:''}
+        </div>
+        <div class="queue-actions">
+          <button class="btn btn-outline btn-sm" ${u.isBanned?'disabled':''} onclick="state.editingId=${l.id}; state.pubTab='new'; render()">Edit / Resubmit</button>
+          ${l.status!=='filled'?`<button class="btn btn-primary btn-sm" onclick="markFilled(${l.id})">Mark Filled</button>`:''}
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty">No listings posted yet. Click <strong>+ Post a Room</strong> above.</div>`}
+  `;
+}
+
+function submitListingForm(e) {
+  e.preventDefault();
+  const u = currentUser(); if (!u || u.isBanned) return;
+  const phone = document.getElementById("fPhone").value.trim();
+  const wa = document.getElementById("fWa").value.trim();
+  const email = document.getElementById("fEmail").value.trim();
+  if (!phone && !wa && !email) { document.getElementById("formErr").textContent = "Add at least one contact method."; return; }
+  const payload = {
+    channelSlug: document.getElementById("fChannel").value,
+    title: document.getElementById("fTitle").value.trim(),
+    roomType: document.getElementById("fRoomType").value,
+    rent: Number(document.getElementById("fRent").value),
+    deposit: Number(document.getElementById("fDeposit").value || 0),
+    genderPref: document.getElementById("fGender").value,
+    furnishing: document.getElementById("fFurnish").value,
+    availableFrom: document.getElementById("fDate").value,
+    addressLine1: document.getElementById("fAddr1").value.trim(),
+    addressLine2: document.getElementById("fAddr2").value.trim(),
+    landmark: document.getElementById("fLandmark").value.trim(),
+    pincode: document.getElementById("fPincode").value.trim(),
+    city: document.getElementById("fCity").value.trim(),
+    state: document.getElementById("fState").value.trim(),
+    country: document.getElementById("fCountry").value.trim(),
+    lat: resolvedCoords({ channelSlug: document.getElementById('fChannel').value })[0], lng: resolvedCoords({ channelSlug: document.getElementById('fChannel').value })[1],
+    phone, whatsapp: wa, email,
+    imageUrl: ROOM_PRESETS[Number(document.getElementById("fPreset").value)].url,
+    description: document.getElementById("fDesc").value.trim(),
+    isBroker: document.getElementById("fBroker").checked,
+    hideContact: document.getElementById("fHideContact").checked,
+    status: "pending_review",
+    rejectionReason: ""
+  };
+  if (state.editingId) {
+    const idx = state.listings.findIndex(x => x.id === state.editingId);
+    if (idx >= 0) state.listings[idx] = { ...state.listings[idx], ...payload };
+    toast(`Listing #${state.editingId} reset to Pending Review for Admin.`);
+    state.editingId = null;
+  } else {
+    const id = state.nextListingId++;
+    state.listings.unshift({ id, ownerId: u.id, ...payload, approvedBy: null, approvedAt: null, createdAt: new Date().toISOString(), clicks: { phone:0, whatsapp:0, email:0 } });
+    toast(`Submitted #${id} — awaiting Admin approval!`);
+  }
+  state.pubTab = "my"; saveState(); render();
+}
+
+function markFilled(id) {
+  const l = state.listings.find(x => x.id === id); if (!l) return;
+  l.status = "filled"; saveState(); render();
+  toast(`#${id} marked Filled.`);
+}
+
+// ---------------- ADMIN ----------------
+function renderAdmin() {
+  const pending = state.listings.filter(l => l.status === "pending_review");
+  if (state.admTab === "queue") {
+    const banner = state.lastApprovedTgId
+      ? `<div class="info-banner"><span>Listing <strong>#${state.lastApprovedTgId}</strong> approved &amp; sent to Telegram (<strong>${esc(state.tgConfig.channelHandle)}</strong>).</span><button class="btn btn-tg btn-sm" onclick="state.admTab='telegram'; render()">View in Telegram Feed &rarr;</button></div>`
+      : '';
+    return banner + (pending.length ? pending.map(l => {
+      const ch = getChannel(l.channelSlug), owner = getUser(l.ownerId);
+      return `<div class="queue-card">
+        <div class="queue-thumb"><img src="${l.imageUrl}" alt=""></div>
+        <div class="queue-main">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px;">
+            ${statusChip(l.status)} <span class="chip chip-slate">#${esc(ch.slug)}</span>
+            <span class="chip ${l.isBroker?'chip-amber':'chip-green'}">${l.isBroker?'Broker':'No Broker'}</span>
+            <strong>${fmtINR(l.rent)}/mo</strong>
+          </div>
+          <div style="font-weight:700;font-size:15px;">#${l.id} &mdash; ${esc(l.title)}</div>
+          ${(state.reports||[]).filter(r=>r.listingId===l.id).length ? `<div class="reject-box" style="margin:0 0 6px;"><strong>&#9873; Reported (${(state.reports||[]).filter(r=>r.listingId===l.id).length}):</strong> ${(state.reports||[]).filter(r=>r.listingId===l.id).map(r=>esc(r.reason)).join(", ")}</div>` : ""}<div class="meta-line" style="margin:3px 0 6px;">By <strong>${esc(owner.name)}</strong> ${owner.verified?'(Verified)':'(Unverified)'} &bull; ${esc(l.landmark||ch.name)} &bull; ${roomLabel(l.roomType)}</div>
+          <div style="font-size:13px;color:#334155;">${esc(l.description)}</div>
+          ${state.tgConfig.enabled?`<div style="margin-top:8px;font-size:11.5px;color:#0b6e99;">&#9992; Approving will broadcast to <strong>${esc(state.tgConfig.channelHandle)}</strong> (${state.tgConfig.mode.toUpperCase()} mode)</div>`:''}
+        </div>
+        <div class="queue-actions">
+          <button class="btn btn-success btn-sm" onclick="approveListing(${l.id})">&#10003; Approve &amp; Post to TG</button>
+          <button class="btn btn-danger btn-sm" onclick="openReject(${l.id})">&times; Reject</button>
+          <button class="btn btn-outline btn-sm" onclick="copyCaption(${l.id})">Copy TG Caption</button>
+          <button class="btn btn-outline btn-sm" onclick="openDetail(${l.id})">Preview</button>
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty"><strong>Queue is empty!</strong><br>Log out and sign in as a <strong>Member</strong> to post a room and test approval + Telegram auto-post.</div>`);
+  }
+  if (state.admTab === "all") {
+    return `<div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Title</th><th>Channel</th><th>Owner</th><th>Rent</th><th>Status</th><th>TG</th><th>Clicks</th><th>Actions</th></tr></thead>
+      <tbody>${state.listings.slice().sort((a,b)=>b.id-a.id).map(l => {
+        const tg = state.tgPosts.slice().reverse().find(p => p.listingId === l.id && p.status === "ok");
+        const owner = getUser(l.ownerId);
+        const clicks = l.clicks.phone + l.clicks.whatsapp + l.clicks.email;
+        return `<tr>
+          <td>#${l.id}</td><td><strong>${esc(l.title)}</strong></td><td>#${esc(l.channelSlug)}</td>
+          <td>${esc(owner.name)}</td><td>${fmtINR(l.rent)}</td><td>${statusChip(l.status)}</td>
+          <td>${tg?`<span class="chip chip-tg">#${tg.msgId}</span>`:'<span style="color:var(--muted)">&mdash;</span>'}</td>
+          <td>${clicks}</td>
+          <td style="white-space:nowrap;">${l.status!=='published'?`<button class="btn btn-success btn-sm" onclick="approveListing(${l.id})">Approve</button>`:`<button class="btn btn-outline btn-sm" onclick="unpublishListing(${l.id})">Unpublish</button>`}</td>
+        </tr>`;
+      }).join("")}</tbody></table></div>`;
+  }
+  if (state.admTab === "users") {
+    return `<div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active Posts</th><th>Verified</th><th>Ban Switch</th></tr></thead>
+      <tbody>${state.users.map(u => {
+        const cnt = activeCountForUser(u.id);
+        return `<tr>
+          <td><strong>${esc(u.name)}</strong></td><td>${esc(u.email)}</td>
+          <td><select onchange="changeUserRole('${u.id}',this.value)" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;">
+            <option value="member" ${u.role==='member'?'selected':''}>member</option>
+            <option value="admin" ${u.role==='admin'?'selected':''}>admin</option>
+          </select></td>
+          <td>${u.role==='admin'?'&mdash;':`${cnt}${u.verified?' (unlimited)':` / ${UNVERIFIED_ACTIVE_LIMIT}`}`}</td>
+          <td><button class="btn btn-sm ${u.verified?'btn-primary':'btn-outline'}" onclick="toggleVerify('${u.id}')">${u.verified?'&#10003; Verified':'Verify'}</button></td>
+          <td>${u.role==='admin'?'<span style="color:var(--muted)">&mdash;</span>':`<button class="btn btn-sm ${u.isBanned?'btn-danger':'btn-outline'}" onclick="toggleBan('${u.id}')">${u.isBanned?'Banned (Unban)':'Ban'}</button>`}</td>
+        </tr>`;
+      }).join("")}</tbody></table></div>`;
+  }
+
+  // Admin Telegram Bot Broadcast Console
+  const sampleListing = state.listings.find(l => l.id === state.lastApprovedTgId) || state.listings.find(l => l.status === "published") || state.listings[0];
+  return `
+    <div class="panel" style="margin-bottom:18px;max-width:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0;">Telegram Bot Auto-Broadcast</h3>
+        <span class="chip ${state.tgConfig.mode==='live'?'chip-green':'chip-tg'}">${state.tgConfig.mode==='live'?'LIVE BOT API':'SIMULATED CHANNEL'}</span>
+      </div>
+      <div class="warn-banner">
+        <strong>Security note:</strong> Keep your real Bot Token strictly server-side in Vercel (<code>TELEGRAM_BOT_TOKEN</code>) for production. Only paste a temporary token here if you want to test a live post directly from your browser.
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Delivery Mode</label>
+          <select onchange="state.tgConfig.mode=this.value; saveState(); render()">
+            <option value="simulated" ${state.tgConfig.mode==='simulated'?'selected':''}>Simulated Channel Preview (Safe Default)</option>
+            <option value="live" ${state.tgConfig.mode==='live'?'selected':''}>Live Telegram Bot API (Direct POST Test)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Channel Handle / Chat ID</label>
+          <input value="${esc(state.tgConfig.channelHandle)}" oninput="state.tgConfig.channelHandle=this.value; saveState();" placeholder="@your_channel or -1001234567890">
+        </div>
+        <div class="form-group">
+          <label>Bot Username</label>
+          <input value="${esc(state.tgConfig.botName)}" onchange="state.tgConfig.botName=this.value; saveState(); render()">
+        </div>
+        <div class="form-group">
+          <label>Site URL (for deep-link button)</label>
+          <input value="${esc(state.tgConfig.siteUrl)}" onchange="state.tgConfig.siteUrl=this.value; saveState(); render()">
+        </div>
+        ${state.tgConfig.mode === 'live' ? `
+        <div class="form-group full">
+          <label>Telegram Bot Token (from @BotFather — stored only in this browser)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="password" style="flex:1;min-width:220px;" value="${esc(state.tgConfig.botToken)}" oninput="state.tgConfig.botToken=this.value; saveState();" placeholder="123456789:AAH...">
+            <button type="button" class="btn btn-tg" onclick="testTelegramConnection()">Test Bot Connection</button>
+          </div>
+        </div>` : ''}
+        <div class="form-group full">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+            <input type="checkbox" ${state.tgConfig.enabled?'checked':''} onchange="state.tgConfig.enabled=this.checked; saveState(); render()">
+            <strong>Auto-post every newly approved listing to Telegram</strong>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    ${renderTelegramFeed(true, sampleListing)}
+
+    <h3 style="margin:22px 0 10px;">Broadcast Delivery Log</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Msg ID</th><th>Listing</th><th>Channel</th><th>Mode</th><th>Status</th><th>Detail</th><th>Actions</th></tr></thead>
+      <tbody>${state.tgPosts.slice().reverse().map(p => {
+        const l = state.listings.find(x => x.id === p.listingId);
+        return `<tr>
+          <td>#${p.msgId}</td>
+          <td>${l ? `#${l.id} ${esc(l.title.slice(0,36))}` : `#${p.listingId}`}</td>
+          <td>${esc(p.channel)}</td>
+          <td><span class="chip ${p.mode==='live'?'chip-blue':'chip-slate'}">${p.mode}</span></td>
+          <td><span class="chip ${p.status==='ok'?'chip-green':'chip-red'}">${p.status}</span></td>
+          <td style="font-size:12px;color:var(--muted);">${esc(p.detail || '')}</td>
+          <td style="white-space:nowrap;">
+            ${l ? `<button class="btn btn-outline btn-sm" onclick="copyCaption(${l.id})">Copy</button>
+            <button class="btn btn-tg btn-sm" onclick="resendTelegram(${l.id})">Re-send</button>` : ''}
+          </td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>
+  `;
+}
+
+function renderTelegramFeed(showPayload = false, sampleListing = null) {
+  const posts = state.tgPosts.filter(p => p.status === "ok").slice().reverse();
+  const feedHtml = `<div class="tg-shell">
+    <div class="tg-header">
+      <div><strong>${esc(state.tgConfig.channelHandle)}</strong><div style="font-size:11px;opacity:0.85;">Telegram Channel Preview &bull; ${posts.length} delivered posts</div></div>
+      <span class="chip" style="background:rgba(255,255,255,0.22);color:#fff;">&#9992; ${state.tgConfig.mode==='live'?'Bot Live':'Simulated'}</span>
+    </div>
+    <div class="tg-feed">
+      ${posts.map(p => {
+        const l = state.listings.find(x => x.id === p.listingId);
+        if (!l) return "";
+        const ch = getChannel(l.channelSlug);
+        return `<div class="tg-msg">
+          <img src="${l.imageUrl}" alt="">
+          <div class="tg-msg-body">
+            <div><strong>#${esc(ch.slug.replace(/-/g,'_'))} #${ch.city} ${!l.isBroker?'#NoBroker':''}</strong></div>
+            <div style="font-weight:700;margin:4px 0;">${esc(l.title)}</div>
+            <div>&#128176; <strong>${fmtINR(l.rent)}/mo</strong> &bull; Deposit ${fmtINR(l.deposit)}</div>
+            <div>&#128719; ${roomLabel(l.roomType)} &bull; ${genderLabel(l.genderPref)} &bull; ${furnishLabel(l.furnishing)}</div>
+            <div>&#128205; ${esc(formatPublicAddress(l))}</div>
+            <div style="font-size:11.5px;color:#0f766e;margin-top:2px;">&#128274; Phone &amp; flat number hidden for privacy — request in app</div>
+            <div style="font-size:11.5px;color:#92400e;margin-top:4px;">&#9888; Never pay token money before visiting in person.</div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-tg btn-sm" onclick="openDetail(${l.id})">View &amp; Contact in Web App &rarr;</button>
+              <button class="btn btn-outline btn-sm" onclick="copyCaption(${l.id})">Copy Caption</button>
+            </div>
+          </div>
+          <div class="tg-msg-footer"><span>msg #${p.msgId} &bull; ${esc(state.tgConfig.botName)} &bull; ${p.mode}</span><span>${fmtTime(p.sentAt)}</span></div>
+        </div>`;
+      }).join("")}
+    </div>
+  </div>`;
+
+  if (!showPayload || !sampleListing) return feedHtml;
+
+  return `<div class="tg-layout">
+    ${feedHtml}
+    <div class="panel" style="max-width:none;">
+      <h4 style="margin:0 0 6px;">Exact Bot API Payload (Listing #${sampleListing.id})</h4>
+      <div style="font-size:12px;color:var(--muted);">POST <code>https://api.telegram.org/bot&lt;TOKEN&gt;/sendMessage</code></div>
+      <pre class="payload-pre">${esc(JSON.stringify(buildTelegramPayload(sampleListing), null, 2))}</pre>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="copyCaption(${sampleListing.id})">Copy Formatted Caption</button>
+        <button class="btn btn-tg btn-sm" onclick="resendTelegram(${sampleListing.id})">Re-send #${sampleListing.id} Now</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function approveListing(id) {
+  const l = state.listings.find(x => x.id === id); if (!l) return;
+  const u = currentUser();
+  l.status = "published";
+  l.approvedBy = u ? u.id : "u-adm-1";
+  l.approvedAt = new Date().toISOString();
+  l.rejectionReason = "";
+  let tgNote = "";
+  if (state.tgConfig.enabled && !state.tgPosts.some(p => p.listingId === id && p.status === "ok")) {
+    const res = await broadcastToTelegram(l);
+    state.lastApprovedTgId = id;
+    if (res.status === "ok") tgNote = ` & posted to TG (#${res.msgId}, ${res.mode})`;
+    else if (res.status === "error") tgNote = ` (TG error: ${res.detail})`;
+  }
+  saveState(); render();
+  toast(`Approved #${id}${tgNote}!`);
+}
+function unpublishListing(id) {
+  const l = state.listings.find(x => x.id === id); if (!l) return;
+  l.status = "pending_review"; saveState(); render();
+  toast(`Moved #${id} back to Pending Review.`);
+}
+function openReject(id) { state.rejectTargetId = id; document.getElementById("rejectReason").value = ""; document.getElementById("rejectModal").classList.add("open"); }
+function confirmReject() {
+  const reason = document.getElementById("rejectReason").value.trim();
+  if (!reason) { toast("Enter a rejection reason."); return; }
+  const l = state.listings.find(x => x.id === state.rejectTargetId);
+  if (l) { l.status = "rejected"; l.rejectionReason = reason; saveState(); toast(`Rejected #${l.id}.`); }
+  closeModal("rejectModal"); render();
+}
+function changeUserRole(id, role) {
+  const u = state.users.find(x => x.id === id); if (!u) return;
+  u.role = role; saveState(); render(); toast(`${u.name} is now ${role}.`);
+}
+function toggleVerify(id) {
+  const u = state.users.find(x => x.id === id); if (!u) return;
+  u.verified = !u.verified; saveState(); render(); toast(`Updated verification for ${u.name}.`);
+}
+function toggleBan(id) {
+  const u = state.users.find(x => x.id === id); if (!u) return;
+  u.isBanned = !u.isBanned; saveState(); render(); toast(`${u.name} ${u.isBanned ? 'banned from posting' : 'unbanned'}.`);
+}
+
+
+function openReport(id) {
+  state.reportTargetId = id;
+  document.getElementById("reportNote").value = "";
+  document.getElementById("reportModal").classList.add("open");
+}
+function confirmReport() {
+  const id = state.reportTargetId;
+  const l = state.listings.find(x => x.id === id);
+  const u = currentUser();
+  if (!l || !u) return;
+  if (!state.reports) state.reports = [];
+  const reason = document.getElementById("reportReason").value;
+  const note = document.getElementById("reportNote").value.trim();
+  state.reports.push({ listingId: id, userId: u.id, reason, note, createdAt: new Date().toISOString() });
+  const totalReports = state.reports.filter(r => r.listingId === id).length;
+  closeModal("reportModal");
+  if (totalReports >= 2 && l.status === "published") {
+    l.status = "pending_review";
+    closeModal("detailModal");
+    toast(`Report #${totalReports} logged — listing #${id} auto-hidden for Admin review!`);
+  } else {
+    toast(`Reported #${id} (${totalReports}/2 before auto-hide).`);
+  }
+  saveState(); render();
+}
+
+
+function openContactRequest(listingId) {
+  state.reqTargetId = listingId;
+  document.getElementById("reqIntro").value = "";
+  document.getElementById("reqModal").classList.add("open");
+}
+function confirmContactRequest() {
+  const u = currentUser();
+  const id = state.reqTargetId;
+  const intro = document.getElementById("reqIntro").value.trim();
+  if (!u || !id) return;
+  if (intro.length < 5) { toast("Add a short 1-line intro (workplace/college & move-in date)."); return; }
+  if (!state.contactRequests) state.contactRequests = [];
+  state.contactRequests.push({
+    id: state.nextReqId++,
+    listingId: id,
+    requesterId: u.id,
+    intro,
+    status: "pending",
+    createdAt: new Date().toISOString()
+  });
+  closeModal("reqModal");
+  saveState(); render();
+  toast(`Contact request sent for #${id}! Poster will approve before sharing.`);
+}
+function decideContactRequest(reqId, status) {
+  const r = (state.contactRequests || []).find(x => x.id === reqId);
+  if (!r) return;
+  r.status = status;
+  saveState(); render();
+  toast(status === "approved" ? "Approved! Contact & exact address shared with this seeker." : "Request declined.");
+}
+
+
+function bottomNavGo(mode, target) {
+  toggleSidebar(false);
+  if (mode === "browse") {
+    state.memberMode = "browse";
+    state.subChannel = target;
+    state.editingId = null;
+  } else if (mode === "publish") {
+    state.memberMode = "publish";
+    state.pubTab = target;
+    if (target === "new") state.editingId = null;
+  } else if (mode === "admin") {
+    state.admTab = target;
+  }
+  saveState();
+  render();
+  const c = document.querySelector(".content");
+  if (c) c.scrollTop = 0;
+}
+
+render();
+</script>
+</body>
+</html>
