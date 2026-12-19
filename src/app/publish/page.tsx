@@ -62,6 +62,7 @@ function PublishForm() {
     rent: 14000,
     deposit: 28000,
     vacancies: 1,
+    available_from: new Date().toISOString().split("T")[0],
     is_broker: false,
     hide_contact: true,
     address_line1: "",
@@ -117,6 +118,7 @@ function PublishForm() {
           rent: row.rent,
           deposit: row.deposit,
           vacancies: row.vacancies ?? 1,
+          available_from: row.available_from || new Date().toISOString().split("T")[0],
           is_broker: row.is_broker,
           hide_contact: row.hide_contact,
           address_line1: row.address_line1,
@@ -349,6 +351,10 @@ function PublishForm() {
           <div>
             <label className="block text-xs font-semibold mb-1">Vacancies *</label>
             <input type="number" required min={1} max={20} value={form.vacancies} onChange={(e) => setForm({ ...form, vacancies: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Available From *</label>
+            <input type="date" required value={form.available_from} onChange={(e) => setForm({ ...form, available_from: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Gender Pref</label>

@@ -238,6 +238,11 @@ export default function HomePage() {
                   <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                     📍 {formatPublicAddress(l)}
                   </p>
+                  {l.available_from && (
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      📅 Available from: {l.available_from}
+                    </p>
+                  )}
 
                   <div className="flex flex-wrap gap-1.5 text-[11px] pt-1">
                     <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">

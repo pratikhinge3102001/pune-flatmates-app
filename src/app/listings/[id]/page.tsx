@@ -105,6 +105,11 @@ export default function ListingDetailPage() {
             <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
               {listing.vacancies ?? 1} {(listing.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
             </span>
+            {listing.available_from && (
+              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">
+                📅 Available from: {listing.available_from}
+              </span>
+            )}
           </div>
           <p className="text-sm text-slate-700 dark:text-slate-300">{listing.description}</p>
           <div className="text-sm bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl">

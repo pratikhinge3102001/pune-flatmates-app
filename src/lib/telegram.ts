@@ -26,7 +26,7 @@ export async function broadcastListingToTelegram(
     `${localityTag} ${listing.is_broker ? "#BrokerListed" : "#NoBroker"}`,
     `🏠 <b>${escapeHtml(listing.title)}</b>`,
     `💰 Rent: ${fmtINR(listing.rent)}/mo | Deposit: ${fmtINR(listing.deposit)} | Vacancies: ${vacancyCount}`,
-    `🛏 ${roomLabel(listing.room_type)} | ${genderLabel(listing.gender_pref)} | ${furnishLabel(listing.furnishing)}`,
+    `🛏 ${roomLabel(listing.room_type)} | ${genderLabel(listing.gender_pref)} | ${furnishLabel(listing.furnishing)} | From: ${listing.available_from}`,
     `📍 ${escapeHtml(formatPublicAddress(listing))}`,
     `🔒 Contact &amp; exact flat address protected — request inside web app.`,
     `⚠️ ${SCAM_WARNING}`,

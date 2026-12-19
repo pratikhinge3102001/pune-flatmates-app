@@ -297,7 +297,7 @@ export default function SeekersPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Target Move-in Date</label>
+            <label className="block text-xs font-semibold mb-1">Available From</label>
             <input
               type="date"
               value={form.move_in_date}
@@ -451,7 +451,7 @@ export default function SeekersPage() {
                 <div>
                   <h2 className="font-bold text-base text-slate-900 dark:text-white">{s.full_name}</h2>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {s.move_in_date ? `Move-in: ${s.move_in_date}` : "Flexible move-in"}
+                    {s.move_in_date ? `Available from: ${s.move_in_date}` : "Available immediately"}
                   </div>
                 </div>
                 <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 shrink-0">

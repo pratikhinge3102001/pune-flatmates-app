@@ -131,6 +131,11 @@ export default function MyListingsPage() {
                 <span className="text-xs px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
                   {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
                 </span>
+                {l.available_from && (
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    From {l.available_from}
+                  </span>
+                )}
               </div>
               <div className="font-bold text-sm">{l.title}</div>
             </div>

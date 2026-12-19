@@ -133,6 +133,11 @@ export default function AdminPage() {
                 <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
                   {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
                 </span>
+                {l.available_from && (
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                    From {l.available_from}
+                  </span>
+                )}
                 <span className={`px-2 py-0.5 rounded font-semibold ${l.is_broker ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>
                   {l.is_broker ? "Broker" : "No Broker"}
                 </span>
