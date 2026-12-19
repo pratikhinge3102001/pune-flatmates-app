@@ -8,6 +8,12 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const rawGoogleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const googleVerificationToken = rawGoogleVerification
+  ? (rawGoogleVerification.match(/content=["']([^"']+)["']/i)?.[1] ??
+      rawGoogleVerification.replace(/^google-site-verification=/i, ""))
+  : undefined;
+
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://pune-flatmates-app.vercel.app"
 ).replace(/\/+$/, "");
@@ -48,8 +54,8 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+  verification: googleVerificationToken
+    ? { google: googleVerificationToken }
     : undefined,
   manifest: "/manifest.json",
 };
