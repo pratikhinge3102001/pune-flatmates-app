@@ -8,9 +8,49 @@ const plusJakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://pune-flatmates-app.vercel.app"
+).replace(/\/+$/, "");
+
 export const metadata: Metadata = {
-  title: "Pune & PCMC Flatmates",
-  description: "Moderated Pune & PCMC flatmates platform with privacy-first contact sharing and Telegram broadcasts.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Pune & PCMC Flatmates — Verified Rooms, Shared Flats & Co-living",
+    template: "%s | Pune & PCMC Flatmates",
+  },
+  description:
+    "Find admin-verified rooms, shared flats, and flatmates across Pune & PCMC (Wakad, Baner, Hinjewadi, Kothrud, Viman Nagar, Kharadi) with privacy-first contact sharing.",
+  keywords: [
+    "Pune flatmates",
+    "PCMC flatmates",
+    "rooms for rent in Pune",
+    "flatmate in Wakad",
+    "flatmate in Hinjewadi",
+    "flatmate in Baner",
+    "no broker rooms Pune",
+    "shared flat Pune",
+  ],
+  openGraph: {
+    type: "website",
+    url: siteUrl,
+    siteName: "Pune & PCMC Flatmates",
+    title: "Pune & PCMC Flatmates — Verified Rooms & Flatmates",
+    description:
+      "Admin-moderated rooms & flatmates across Pune and PCMC with privacy-first contact sharing and real-time Telegram alerts.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pune & PCMC Flatmates",
+    description:
+      "Find verified rooms & flatmates across Pune & PCMC with privacy-first contact sharing.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   manifest: "/manifest.json",
 };
 
