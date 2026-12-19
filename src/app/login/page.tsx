@@ -134,26 +134,28 @@ function LoginForm() {
         data: name.trim() ? { full_name: name.trim() } : undefined,
       },
     });
-    setLoading(false);
 
     if (error) {
+      setLoading(false);
       setErr(error.message);
       return;
     }
 
     if (data.session) {
-      router.push(nextPath);
-      router.refresh();
-      return;
+      await supabase.auth.signOut();
     }
 
-    // Supabase returns session: null when "Confirm email" is enabled in Auth settings.
-    setMsg(
-      "Account created! Disable 'Confirm email' in Supabase Auth → Providers → Email for instant JWT sign-in, or confirm your email and sign in."
-    );
+    setLoading(false);
+    setName("");
     setPassword("");
     setConfirmPassword("");
     setMode("signin");
+    setMsg(
+      data.session
+        ? "Account created successfully! Please sign in with your email and password."
+        : "Account created! Please confirm your email (if enabled) and sign in."
+    );
+    router.replace(nextPath === "/" ? "/login" : `/login?next=${encodeURIComponent(nextPath)}`);
   }
 
   if (!mounted) {
