@@ -412,6 +412,15 @@ export default function AdminPage() {
                       className="w-full border rounded-lg px-2.5 py-1.5"
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold mb-0.5">Address</label>
+                    <input
+                      value={d.address_line1}
+                      onChange={(e) => updateDraft(idx, { address_line1: e.target.value })}
+                      placeholder="Society / Street / Area"
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
                   <div>
                     <label className="block text-[11px] font-semibold mb-0.5">Landmark (Optional)</label>
                     <input

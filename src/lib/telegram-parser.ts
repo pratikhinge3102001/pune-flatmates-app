@@ -128,15 +128,33 @@ export function parseTelegramPost(
 
   // Landmark (only if explicitly mentioned, never default to an unrelated area)
   const landmarkMatch =
-    text.match(/(?:near|opp\.?|opposite|landmark)\s*[:\-]?\s*([^\n,.;()]{3,50})/i) ||
+    text.match(/(?:near|opp\.?|opposite|landmark)\s*[:\-–]?\s*([^\n,.;()]{3,60})/i) ||
     text.match(/\bin\s+([A-Z][a-zA-Z0-9\s]{2,35})/);
   const landmark = landmarkMatch ? landmarkMatch[1].trim() : "";
 
-  // Title: first non-empty line trimmed, or fallback
-  const firstLine = text
+  // Address extraction from explicit Address/Location/Society lines or address-like lines
+  const lines = text
     .split("\n")
     .map((l) => l.replace(/^[^a-zA-Z0-9#]+/, "").trim())
-    .find((l) => l.length >= 5);
+    .filter(Boolean);
+
+  const explicitAddrMatch = text.match(
+    /(?:address|location|society|building|complex|place|locality)\s*[:\-–]\s*([^\n]{4,120})/i
+  );
+  const addressKeywordLine = lines.find((l) =>
+    /\b(?:society|apartment|apts|residency|heights|towers|enclave|nagar|colony|road|marg|lane|chowk|phase|sector)\b/i.test(
+      l
+    ) && !/^(?:rent|deposit|contact|call|whatsapp|broker)/i.test(l)
+  );
+  const address_line1 = (
+    explicitAddrMatch?.[1]?.trim() ||
+    addressKeywordLine ||
+    landmark ||
+    areaName
+  ).slice(0, 120);
+
+  // Title: first non-empty line trimmed, or fallback
+  const firstLine = lines.find((l) => l.length >= 5);
   const title = (firstLine || `${areaName} ${room_type.replace("_", " ")} room`).slice(0, 100);
 
   const description = opts?.sourceUrl
@@ -155,7 +173,7 @@ export function parseTelegramPost(
     deposit,
     vacancies,
     is_broker,
-    address_line1: landmark || `${areaName} (Imported from Telegram)`,
+    address_line1,
     landmark,
     pincode,
     city,
