@@ -127,6 +127,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState<boolean>(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignore service worker registration errors
+      });
+    }
+  }, []);
+
+  useEffect(() => {
     if (!isSupabaseConfigured()) {
       setAuthReady(true);
       return;
