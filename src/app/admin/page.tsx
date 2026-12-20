@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
+import { CHANNELS } from "@/lib/constants";
 import { fmtINR, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { ContactRequest, Listing } from "@/lib/types";
+import { parseTelegramPost, type ParsedTelegramDraft } from "@/lib/telegram-parser";
+import type { ContactRequest, FurnishingType, GenderPref, Listing, RoomType } from "@/lib/types";
 
 interface AdminContactRequest extends ContactRequest {
   profiles?: { full_name: string; email: string } | null;
@@ -18,6 +20,14 @@ export default function AdminPage() {
   const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Telegram Importer state
+  const [importTab, setImportTab] = useState<"paste" | "public" | "bot">("paste");
+  const [pasteText, setPasteText] = useState("");
+  const [publicChannel, setPublicChannel] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
+  const [drafts, setDrafts] = useState<ParsedTelegramDraft[]>([]);
+  const [broadcastImported, setBroadcastImported] = useState(false);
 
   async function load() {
     if (!isSupabaseConfigured()) {
@@ -83,6 +93,86 @@ export default function AdminPage() {
     load();
   }
 
+  function handleParsePasted() {
+    if (pasteText.trim().length < 15) {
+      setMsg("Paste a Telegram post (at least 15 characters) to parse.");
+      return;
+    }
+    const parsed = parseTelegramPost(pasteText, { sourceId: `paste-${Date.now()}` });
+    setDrafts((prev) => [parsed, ...prev]);
+    setPasteText("");
+    setMsg("Parsed post into a draft below. Review and publish!");
+  }
+
+  async function handleFetchChannel() {
+    setImportBusy(true);
+    setMsg("Fetching public Telegram channel...");
+    const res = await fetch("/api/admin/import-telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "fetch_public", channel: publicChannel }),
+    });
+    const json = await res.json();
+    setImportBusy(false);
+    if (!res.ok) {
+      setMsg(json.error || "Failed to fetch public channel.");
+      return;
+    }
+    setDrafts(json.drafts || []);
+    setMsg(`Fetched ${(json.drafts || []).length} post(s) from public channel.`);
+  }
+
+  async function handleFetchBotUpdates() {
+    setImportBusy(true);
+    setMsg("Fetching recent bot updates...");
+    const res = await fetch("/api/admin/import-telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "fetch_bot" }),
+    });
+    const json = await res.json();
+    setImportBusy(false);
+    if (!res.ok) {
+      setMsg(json.error || "Failed to fetch bot updates.");
+      return;
+    }
+    setDrafts(json.drafts || []);
+    setMsg(`Fetched ${(json.drafts || []).length} message(s) from Telegram Bot.`);
+  }
+
+  function updateDraft(idx: number, patch: Partial<ParsedTelegramDraft>) {
+    setDrafts((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
+  }
+
+  async function saveDraft(idx: number, publishNow: boolean) {
+    const draft = drafts[idx];
+    if (!draft) return;
+    setImportBusy(true);
+    const res = await fetch("/api/admin/import-telegram", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "publish_draft",
+        draft,
+        publishNow,
+        broadcastToTelegram: publishNow && broadcastImported,
+      }),
+    });
+    const json = await res.json();
+    setImportBusy(false);
+    if (!res.ok) {
+      setMsg(json.error || "Failed to save imported listing.");
+      return;
+    }
+    setDrafts((prev) => prev.filter((_, i) => i !== idx));
+    setMsg(
+      publishNow
+        ? `Published imported listing #${json.listing?.id} under your admin account!`
+        : `Saved imported listing #${json.listing?.id} to Pending Review queue.`
+    );
+    load();
+  }
+
   if (!authReady || loading) {
     return <p className="text-sm text-slate-500">Checking admin access...</p>;
   }
@@ -117,7 +207,265 @@ export default function AdminPage() {
     <>
       <h1 className="text-xl font-bold mb-1">Admin Approval Queue</h1>
       <p className="text-xs text-slate-500 mb-4">Approving publishes to the web feed &amp; auto-posts to Telegram (without phone or exact flat number).</p>
-      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-900">{msg}</div>}
+      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">{msg}</div>}
+
+      {/* Free Telegram Importer */}
+      <section className="mb-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold">Import from Telegram (Free)</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Paste raw Telegram post text, fetch a public <code>t.me/s/...</code> channel, or pull Bot updates.
+            </p>
+          </div>
+          <label className="flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+            <input
+              type="checkbox"
+              checked={broadcastImported}
+              onChange={(e) => setBroadcastImported(e.target.checked)}
+              className="accent-teal-600"
+            />
+            <span>Also broadcast published imports to TG</span>
+          </label>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold w-fit">
+          <button
+            type="button"
+            onClick={() => setImportTab("paste")}
+            className={`px-3 py-1.5 rounded-lg transition ${importTab === "paste" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            Paste Post Text
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportTab("public")}
+            className={`px-3 py-1.5 rounded-lg transition ${importTab === "public" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            Public Channel (t.me/s/...)
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportTab("bot")}
+            className={`px-3 py-1.5 rounded-lg transition ${importTab === "bot" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            Bot Updates (getUpdates)
+          </button>
+        </div>
+
+        {importTab === "paste" && (
+          <div className="space-y-2">
+            <textarea
+              rows={4}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder="Paste any Telegram flatmate post here (e.g. '1 vacancy in 3BHK Wakad, Rent 14k, Deposit 28k, Male, Fully furnished, No brokerage, Contact 98xxxxxxxx')..."
+              className="w-full border rounded-xl px-3 py-2 text-xs md:text-sm"
+            />
+            <button
+              type="button"
+              onClick={handleParsePasted}
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition"
+            >
+              Parse Post →
+            </button>
+          </div>
+        )}
+
+        {importTab === "public" && (
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={publicChannel}
+              onChange={(e) => setPublicChannel(e.target.value)}
+              placeholder="Channel username or URL (e.g. pune_flatmates or https://t.me/s/pune_flatmates)"
+              className="flex-1 min-w-[240px] border rounded-xl px-3 py-2 text-xs md:text-sm"
+            />
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={handleFetchChannel}
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-60 transition"
+            >
+              {importBusy ? "Fetching..." : "Fetch Public Posts"}
+            </button>
+          </div>
+        )}
+
+        {importTab === "bot" && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Pulls recent messages from groups/channels where your configured Telegram Bot is a member/admin.
+            </p>
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={handleFetchBotUpdates}
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-60 transition"
+            >
+              {importBusy ? "Fetching..." : "Fetch Bot Updates"}
+            </button>
+          </div>
+        )}
+
+        {drafts.length > 0 && (
+          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Parsed Drafts ({drafts.length}) — review &amp; edit before posting:
+            </div>
+            {drafts.map((d, idx) => (
+              <div
+                key={d.sourceId || idx}
+                className="border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/60 space-y-2.5 text-xs"
+              >
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold mb-0.5">Title</label>
+                    <input
+                      value={d.title}
+                      onChange={(e) => updateDraft(idx, { title: e.target.value })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Area</label>
+                    <select
+                      value={d.channel_slug}
+                      onChange={(e) => updateDraft(idx, { channel_slug: e.target.value })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    >
+                      {CHANNELS.map((c) => (
+                        <option key={c.slug} value={c.slug}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Rent (₹)</label>
+                    <input
+                      type="number"
+                      value={d.rent}
+                      onChange={(e) => updateDraft(idx, { rent: Number(e.target.value) })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Deposit (₹)</label>
+                    <input
+                      type="number"
+                      value={d.deposit}
+                      onChange={(e) => updateDraft(idx, { deposit: Number(e.target.value) })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Vacancies</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={d.vacancies}
+                      onChange={(e) => updateDraft(idx, { vacancies: Number(e.target.value) })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Room Type</label>
+                    <select
+                      value={d.room_type}
+                      onChange={(e) => updateDraft(idx, { room_type: e.target.value as RoomType })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    >
+                      <option value="private">Private</option>
+                      <option value="master">Master</option>
+                      <option value="shared">Shared</option>
+                      <option value="full_flat">Full Flat</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Gender</label>
+                    <select
+                      value={d.gender_pref}
+                      onChange={(e) => updateDraft(idx, { gender_pref: e.target.value as GenderPref })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    >
+                      <option value="any">Any</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Furnishing</label>
+                    <select
+                      value={d.furnishing}
+                      onChange={(e) => updateDraft(idx, { furnishing: e.target.value as FurnishingType })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    >
+                      <option value="semi_furnished">Semi-Furnished</option>
+                      <option value="fully_furnished">Fully Furnished</option>
+                      <option value="unfurnished">Unfurnished</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Phone / WhatsApp</label>
+                    <input
+                      value={d.phone}
+                      onChange={(e) => updateDraft(idx, { phone: e.target.value, whatsapp: e.target.value })}
+                      placeholder="Optional"
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Landmark</label>
+                    <input
+                      value={d.landmark}
+                      onChange={(e) => updateDraft(idx, { landmark: e.target.value })}
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+                  <label className="flex items-center gap-1.5 pt-4 font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={d.is_broker}
+                      onChange={(e) => updateDraft(idx, { is_broker: e.target.checked })}
+                      className="accent-teal-600"
+                    />
+                    <span>Brokerage</span>
+                  </label>
+                </div>
+                <textarea
+                  rows={2}
+                  value={d.description}
+                  onChange={(e) => updateDraft(idx, { description: e.target.value })}
+                  className="w-full border rounded-lg px-2.5 py-1.5"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={importBusy}
+                    onClick={() => saveDraft(idx, true)}
+                    className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold"
+                  >
+                    ✓ Publish Now
+                  </button>
+                  <button
+                    type="button"
+                    disabled={importBusy}
+                    onClick={() => saveDraft(idx, false)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-semibold"
+                  >
+                    Save to Pending
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrafts((prev) => prev.filter((_, i) => i !== idx))}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 font-semibold"
+                  >
+                    Discard
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       <div className="space-y-3">
         {pending.map((l) => (
           <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
