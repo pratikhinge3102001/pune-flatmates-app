@@ -145,6 +145,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     async function syncAuth() {
       const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (session?.user) {
+        setUser(session.user);
+        setUserEmail(session.user.email ?? null);
+      }
+
+      const {
         data: { user: currentUser },
       } = await supabase.auth.getUser();
 
