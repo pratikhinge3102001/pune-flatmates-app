@@ -413,10 +413,11 @@ export default function AdminPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold mb-0.5">Landmark</label>
+                    <label className="block text-[11px] font-semibold mb-0.5">Landmark (Optional)</label>
                     <input
                       value={d.landmark}
                       onChange={(e) => updateDraft(idx, { landmark: e.target.value })}
+                      placeholder="e.g., Koregaon Park"
                       className="w-full border rounded-lg px-2.5 py-1.5"
                     />
                   </div>

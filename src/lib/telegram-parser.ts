@@ -42,11 +42,15 @@ function detectChannelSlug(lower: string): string {
     }
   }
   if (lower.includes("hinjewadi") || lower.includes("hinjawadi")) return "hinjewadi-ph-1";
-  if (lower.includes("magarpatta") || lower.includes("hadapsar")) return "magarpatta-city";
-  if (lower.includes("viman")) return "viman-nagar";
+  if (lower.includes("magarpatta") || lower.includes("hadapsar") || lower.includes("amanora")) return "magarpatta-city";
+  if (lower.includes("viman") || lower.includes("koregaon") || lower.includes("kalyani") || lower.includes("wadgaon")) return "viman-nagar";
+  if (lower.includes("bavdhan") || lower.includes("pashan") || lower.includes("sus")) return "baner";
+  if (lower.includes("karve") || lower.includes("warje") || lower.includes("shivajinagar") || lower.includes("deccan")) return "kothrud";
+  if (lower.includes("punawale") || lower.includes("tathawade") || lower.includes("marunji")) return "wakad";
+  if (lower.includes("akurdi") || lower.includes("nigdi") || lower.includes("pradhikaran")) return "chinchwad";
   if (lower.includes("saudagar")) return "pimple-saudagar";
   if (lower.includes("nilakh")) return "pimple-nilakh";
-  return "wakad";
+  return "baner";
 }
 
 export function parseTelegramPost(
@@ -122,9 +126,11 @@ export function parseTelegramPost(
   const pinMatch = text.match(/\b(41[12]\d{3})\b/);
   const pincode = pinMatch ? pinMatch[1] : "411057";
 
-  // Landmark
-  const landmarkMatch = text.match(/(?:near|opp\.?|opposite|landmark)\s+([^\n,.;]{3,50})/i);
-  const landmark = landmarkMatch ? landmarkMatch[1].trim() : areaName;
+  // Landmark (only if explicitly mentioned, never default to an unrelated area)
+  const landmarkMatch =
+    text.match(/(?:near|opp\.?|opposite|landmark)\s*[:\-]?\s*([^\n,.;()]{3,50})/i) ||
+    text.match(/\bin\s+([A-Z][a-zA-Z0-9\s]{2,35})/);
+  const landmark = landmarkMatch ? landmarkMatch[1].trim() : "";
 
   // Title: first non-empty line trimmed, or fallback
   const firstLine = text
@@ -149,7 +155,7 @@ export function parseTelegramPost(
     deposit,
     vacancies,
     is_broker,
-    address_line1: `${areaName} (Imported from Telegram)`,
+    address_line1: landmark || `${areaName} (Imported from Telegram)`,
     landmark,
     pincode,
     city,

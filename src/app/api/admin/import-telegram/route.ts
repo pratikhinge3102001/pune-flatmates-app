@@ -165,8 +165,8 @@ export async function POST(req: Request) {
         vacancies: Math.max(1, Number(draft.vacancies) || 1),
         is_broker: Boolean(draft.is_broker),
         hide_contact: true,
-        address_line1: draft.address_line1?.trim() || "Imported from Telegram",
-        landmark: draft.landmark?.trim() || "Pune",
+        address_line1: draft.address_line1?.trim() || draft.landmark?.trim() || draft.city?.trim() || "Pune",
+        landmark: draft.landmark?.trim() || draft.city?.trim() || "Pune",
         pincode: /^[0-9]{6}$/.test(String(draft.pincode || "")) ? draft.pincode : "411057",
         city: draft.city?.trim() || "Pune",
         state: "Maharashtra",
@@ -174,9 +174,7 @@ export async function POST(req: Request) {
         phone,
         whatsapp,
         email: fallbackEmail,
-        status: publishNow ? "published" : "pending_review",
-        approved_by: publishNow ? user.id : null,
-        approved_at: publishNow ? new Date().toISOString() : null,
+        status: "pending_review",
       })
       .select("*")
       .single();
@@ -185,18 +183,41 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: error?.message || "Failed to save listing." }, { status: 400 });
     }
 
+    let finalListing = inserted;
+    if (publishNow) {
+      const { data: published, error: pubError } = await supabase
+        .from("listings")
+        .update({
+          status: "published",
+          approved_by: user.id,
+          approved_at: new Date().toISOString(),
+          rejection_reason: null,
+        })
+        .eq("id", inserted.id)
+        .select("*")
+        .single();
+
+      if (pubError || !published) {
+        return NextResponse.json(
+          { error: pubError?.message || "Saved as pending, but failed to publish." },
+          { status: 400 }
+        );
+      }
+      finalListing = published;
+    }
+
     let telegramResult = null;
     if (publishNow && broadcastToTg) {
-      telegramResult = await broadcastListingToTelegram(inserted as Listing);
+      telegramResult = await broadcastListingToTelegram(finalListing as Listing);
       if (telegramResult.ok && telegramResult.messageId) {
         await supabase
           .from("listings")
           .update({ telegram_message_id: telegramResult.messageId })
-          .eq("id", inserted.id);
+          .eq("id", finalListing.id);
       }
     }
 
-    return NextResponse.json({ ok: true, listing: inserted, telegram: telegramResult });
+    return NextResponse.json({ ok: true, listing: finalListing, telegram: telegramResult });
   }
 
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
