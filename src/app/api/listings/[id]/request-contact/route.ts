@@ -15,6 +15,15 @@ export async function POST(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
 
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("is_banned")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (prof?.is_banned) {
+    return NextResponse.json({ error: "Your account has been disabled." }, { status: 403 });
+  }
+
   const { error } = await supabase.from("contact_requests").insert({
     listing_id: Number(id),
     requester_id: user.id,

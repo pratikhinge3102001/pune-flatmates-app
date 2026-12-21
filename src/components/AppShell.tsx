@@ -10,6 +10,7 @@ interface AuthContextValue {
   user: User | null;
   userEmail: string | null;
   isAdmin: boolean;
+  isBanned: boolean;
   authReady: boolean;
 }
 
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   userEmail: null,
   isAdmin: false,
+  isBanned: false,
   authReady: false,
 });
 
@@ -124,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isBanned, setIsBanned] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
 
   useEffect(() => {
@@ -165,6 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(null);
         setUserEmail(null);
         setIsAdmin(false);
+        setIsBanned(false);
         setAuthReady(true);
         return;
       }
@@ -173,12 +177,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setUserEmail(currentUser.email ?? null);
       const { data: prof } = await supabase
         .from("profiles")
-        .select("role")
+        .select("role, is_banned")
         .eq("id", currentUser.id)
         .maybeSingle();
 
       if (!active) return;
       setIsAdmin(prof?.role === "admin");
+      setIsBanned(Boolean(prof?.is_banned));
       setAuthReady(true);
     }
 
@@ -192,6 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(null);
         setUserEmail(null);
         setIsAdmin(false);
+        setIsBanned(false);
         setAuthReady(true);
       } else {
         setUser(session.user);
@@ -214,11 +220,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setUser(null);
     setUserEmail(null);
     setIsAdmin(false);
+    setIsBanned(false);
     router.push("/login");
     router.refresh();
   }
 
-  const authValue: AuthContextValue = { user, userEmail, isAdmin, authReady };
+  const authValue: AuthContextValue = { user, userEmail, isAdmin, isBanned, authReady };
 
   if (pathname === "/login") {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
@@ -328,6 +335,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!isSupabaseConfigured() && (
               <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
                 <strong>Setup needed:</strong> Add your Supabase URL &amp; Publishable Key in <code>.env.local</code>, run <code>supabase/schema.sql</code>, and restart <code>npm run dev</code>.
+              </div>
+            )}
+            {isBanned && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200 text-xs font-semibold">
+                Your account has been disabled by an administrator. You cannot post or edit listings or send requests.
               </div>
             )}
             <div key={pathname} className="animate-slide-up">

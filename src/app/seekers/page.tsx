@@ -9,7 +9,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
 
 export default function SeekersPage() {
-  const { user, userEmail, authReady } = useAuth();
+  const { user, userEmail, isBanned, authReady } = useAuth();
   const [seekers, setSeekers] = useState<SeekerProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -106,7 +106,7 @@ export default function SeekersPage() {
     e.preventDefault();
     setErr("");
     setMsg("");
-    if (!user) return;
+    if (!user || isBanned) return;
 
     if (!form.phone.trim() && !form.whatsapp.trim() && !form.email.trim()) {
       setErr("Add at least one contact method (Phone, WhatsApp, or Email) so publishers can reach you.");
@@ -147,7 +147,7 @@ export default function SeekersPage() {
   }
 
   async function handleDelete() {
-    if (!user) return;
+    if (!user || isBanned) return;
     setSaving(true);
     const supabase = createClient();
     const { error } = await supabase.from("seeker_profiles").delete().eq("user_id", user.id);

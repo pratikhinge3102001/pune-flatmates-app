@@ -7,7 +7,11 @@ import { CHANNELS } from "@/lib/constants";
 import { fmtINR, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { parseTelegramPost, type ParsedTelegramDraft } from "@/lib/telegram-parser";
-import type { ContactRequest, FurnishingType, GenderPref, Listing, RoomType } from "@/lib/types";
+import type { ContactRequest, FurnishingType, GenderPref, Listing, Profile, RoomType } from "@/lib/types";
+
+interface AdminUserRow extends Profile {
+  created_at: string;
+}
 
 interface AdminContactRequest extends ContactRequest {
   profiles?: { full_name: string; email: string } | null;
@@ -18,6 +22,8 @@ export default function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
   const [pending, setPending] = useState<Listing[]>([]);
   const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
+  const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
+  const [userSearch, setUserSearch] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +41,7 @@ export default function AdminPage() {
       return;
     }
     const supabase = createClient();
-    const [{ data }, { data: reqs }] = await Promise.all([
+    const [{ data }, { data: reqs }, { data: usersData }] = await Promise.all([
       supabase
         .from("listings")
         .select("*, listing_photos(*)")
@@ -45,9 +51,14 @@ export default function AdminPage() {
         .from("contact_requests")
         .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
         .order("created_at", { ascending: false }),
+      supabase
+        .from("profiles")
+        .select("id, full_name, email, role, verified, is_banned, created_at")
+        .order("created_at", { ascending: false }),
     ]);
     setPending((data || []) as Listing[]);
     setContactRequests((reqs || []) as AdminContactRequest[]);
+    setUsersList((usersData || []) as AdminUserRow[]);
     setLoading(false);
   }
 
@@ -90,6 +101,40 @@ export default function AdminPage() {
     const supabase = createClient();
     const { error } = await supabase.from("contact_requests").update({ status }).eq("id", reqId);
     setMsg(error ? error.message : `Contact request #${reqId} marked ${status}.`);
+    load();
+  }
+
+  async function toggleUserBanned(target: AdminUserRow) {
+    if (user && target.id === user.id) {
+      setMsg("You cannot disable your own admin account.");
+      return;
+    }
+    const nextBanned = !target.is_banned;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_banned: nextBanned })
+      .eq("id", target.id);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg(`${target.email} is now ${nextBanned ? "disabled" : "enabled"}.`);
+    load();
+  }
+
+  async function toggleUserVerified(target: AdminUserRow) {
+    const nextVerified = !target.verified;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ verified: nextVerified })
+      .eq("id", target.id);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg(`${target.email} is now ${nextVerified ? "verified" : "unverified"}.`);
     load();
   }
 
@@ -576,6 +621,84 @@ export default function AdminPage() {
           </div>
         ))}
         {contactRequests.length === 0 && <p className="text-sm text-slate-500">No contact requests yet.</p>}
+      </div>
+
+      {/* Users Management */}
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 className="text-lg font-bold">Users ({usersList.length})</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            View registered users, toggle verified badge, or disable/enable accounts.
+          </p>
+        </div>
+        <input
+          value={userSearch}
+          onChange={(e) => setUserSearch(e.target.value)}
+          placeholder="Search by name or email..."
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs w-full sm:w-64"
+        />
+      </div>
+      <div className="space-y-2.5">
+        {usersList
+          .filter((u) => {
+            const q = userSearch.trim().toLowerCase();
+            if (!q) return true;
+            return (
+              u.full_name.toLowerCase().includes(q) ||
+              u.email.toLowerCase().includes(q)
+            );
+          })
+          .map((u) => {
+            const isSelf = user?.id === u.id;
+            return (
+              <div
+                key={u.id}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="space-y-1 text-xs min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">{u.full_name}</span>
+                    <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${u.role === "admin" ? "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"}`}>
+                      {u.role}
+                    </span>
+                    {u.verified && (
+                      <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">
+                        Verified
+                      </span>
+                    )}
+                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${u.is_banned ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"}`}>
+                      {u.is_banned ? "Disabled" : "Active"}
+                    </span>
+                  </div>
+                  <div className="text-slate-600 dark:text-slate-400">
+                    {u.email} &bull; Joined {new Date(u.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+                <div className="flex gap-2 items-center">
+                  <button
+                    type="button"
+                    onClick={() => toggleUserVerified(u)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  >
+                    {u.verified ? "Unverify" : "Verify"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSelf}
+                    onClick={() => toggleUserBanned(u)}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition disabled:opacity-40 ${
+                      u.is_banned
+                        ? "bg-emerald-600 hover:bg-emerald-700"
+                        : "bg-red-600 hover:bg-red-700"
+                    }`}
+                  >
+                    {u.is_banned ? "Enable User" : "Disable User"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        {usersList.length === 0 && <p className="text-sm text-slate-500">No users found.</p>}
       </div>
     </>
   );

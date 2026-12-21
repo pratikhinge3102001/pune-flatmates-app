@@ -51,7 +51,7 @@ function PublishForm() {
   const editIdParam = searchParams.get("edit");
   const editId = editIdParam ? Number(editIdParam) : null;
 
-  const { user, authReady } = useAuth();
+  const { user, isBanned, authReady } = useAuth();
   const [loadingListing, setLoadingListing] = useState(Boolean(editId));
   const [form, setForm] = useState({
     title: "",
@@ -306,6 +306,17 @@ function PublishForm() {
         >
           Sign In / Sign Up
         </Link>
+      </div>
+    );
+  }
+
+  if (isBanned) {
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900 rounded-2xl p-6 shadow-sm max-w-md space-y-2">
+        <h1 className="text-lg font-bold text-red-700 dark:text-red-400">Account Disabled</h1>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          Your account has been disabled by an administrator and cannot post or edit listings.
+        </p>
       </div>
     );
   }
