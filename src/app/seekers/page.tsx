@@ -454,7 +454,7 @@ export default function SeekersPage() {
                     <h2 className="font-bold text-base text-slate-900 dark:text-white">{s.full_name}</h2>
                     {s.profiles?.verified && <VerifiedBadge />}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                     {s.move_in_date ? `Available from: ${s.move_in_date}` : "Available immediately"}
                   </div>
                 </div>
