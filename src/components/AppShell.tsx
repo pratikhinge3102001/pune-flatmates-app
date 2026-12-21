@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const authValue: AuthContextValue = { user, userEmail, isAdmin, isVerified, isBanned, authReady };
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/reset-password") {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
   }
 

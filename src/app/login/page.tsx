@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
-type AuthMode = "signin" | "signup";
+type AuthMode = "signin" | "signup" | "forgot";
 
 function getSafeNext(nextParam: string | null): string {
   if (!nextParam || !nextParam.startsWith("/") || nextParam.startsWith("//")) {
@@ -16,7 +16,9 @@ function getSafeNext(nextParam: string | null): string {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialMode: AuthMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
+  const modeParam = searchParams.get("mode");
+  const initialMode: AuthMode =
+    modeParam === "signup" ? "signup" : modeParam === "forgot" ? "forgot" : "signin";
   const nextPath = getSafeNext(searchParams.get("next"));
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -106,6 +108,33 @@ function LoginForm() {
     } else {
       setErr("Sign-in succeeded, but no session token was returned.");
     }
+  }
+
+  async function handleForgotPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    if (!isSupabaseConfigured()) {
+      setErr("Add your Supabase credentials in .env.local first.");
+      return;
+    }
+
+    setLoading(true);
+    const supabase = createClient();
+    const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo,
+    });
+    setLoading(false);
+
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+
+    setMsg(
+      "If an account exists for that email, a password reset link has been sent. Please check your inbox and spam folder."
+    );
   }
 
   async function handleSignUp(e: React.FormEvent) {
@@ -207,7 +236,7 @@ function LoginForm() {
             type="button"
             onClick={() => switchMode("signin")}
             className={`py-2 rounded-lg transition ${
-              mode === "signin"
+              mode === "signin" || mode === "forgot"
                 ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
@@ -227,7 +256,30 @@ function LoginForm() {
           </button>
         </div>
 
-        <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-3">
+        <form
+          onSubmit={
+            mode === "signin"
+              ? handleSignIn
+              : mode === "signup"
+                ? handleSignUp
+                : handleForgotPassword
+          }
+          className="space-y-3"
+        >
+          {mode === "forgot" && (
+            <div className="flex items-center justify-between text-xs pb-1">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                Reset your password
+              </span>
+              <button
+                type="button"
+                onClick={() => switchMode("signin")}
+                className="font-medium text-teal-700 dark:text-teal-400 hover:underline"
+              >
+                ← Back to Sign In
+              </button>
+            </div>
+          )}
           {mode === "signup" && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
@@ -256,28 +308,41 @@ function LoginForm() {
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-slate-700">Password *</label>
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="text-[11px] font-medium text-teal-700 hover:underline"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
+          {mode !== "forgot" && (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">Password *</label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="text-[11px] font-medium text-teal-700 hover:underline"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={mode === "signup" ? 6 : undefined}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "signup" ? "At least 6 characters" : "Enter your password"}
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              {mode === "signin" && (
+                <div className="flex justify-end mt-1">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("forgot")}
+                    className="text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
             </div>
-            <input
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={mode === "signup" ? 6 : undefined}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "signup" ? "At least 6 characters" : "Enter your password"}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
+          )}
 
           {mode === "signup" && (
             <div>
@@ -303,10 +368,14 @@ function LoginForm() {
             {loading
               ? mode === "signin"
                 ? "Signing in..."
-                : "Creating account..."
+                : mode === "signup"
+                  ? "Creating account..."
+                  : "Sending reset link..."
               : mode === "signin"
                 ? "Sign In"
-                : "Create Account"}
+                : mode === "signup"
+                  ? "Create Account"
+                  : "Send Reset Link"}
           </button>
         </form>
 
