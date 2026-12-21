@@ -140,17 +140,6 @@ export function HomeFeed({
         </label>
       </div>
 
-      {mapListing && (
-        <LocationMap
-          title={mapListing.title}
-          address={formatPublicAddress(mapListing)}
-          channelSlug={mapListing.channel_slug}
-          latitude={mapListing.latitude}
-          longitude={mapListing.longitude}
-          onClose={() => setMapListing(null)}
-        />
-      )}
-
       {filtered.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
           {supabaseConfigured
@@ -232,10 +221,15 @@ export function HomeFeed({
 
                   <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
                     <button
-                      onClick={() => setMapListing(l)}
-                      className="flex-1 text-xs font-semibold py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                      type="button"
+                      onClick={() => setMapListing(mapListing?.id === l.id ? null : l)}
+                      className={`flex-1 text-xs font-semibold py-2 rounded-xl border transition ${
+                        mapListing?.id === l.id
+                          ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200"
+                          : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      }`}
                     >
-                      📍 Map
+                      {mapListing?.id === l.id ? "Hide Map" : "📍 Map"}
                     </button>
                     <Link
                       href={`/listings/${l.id}`}
@@ -244,6 +238,20 @@ export function HomeFeed({
                       View Details
                     </Link>
                   </div>
+
+                  {mapListing?.id === l.id && (
+                    <div className="pt-2">
+                      <LocationMap
+                        title={l.title}
+                        address={formatPublicAddress(l)}
+                        channelSlug={l.channel_slug}
+                        latitude={l.latitude}
+                        longitude={l.longitude}
+                        compact
+                        onClose={() => setMapListing(null)}
+                      />
+                    </div>
+                  )}
                 </div>
               </article>
             );
