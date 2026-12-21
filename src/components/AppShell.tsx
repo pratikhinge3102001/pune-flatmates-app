@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { InstallPwaButton } from "@/components/InstallPwaButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -301,6 +302,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="p-3 border-t border-slate-800/80 space-y-2.5">
+            <InstallPwaButton />
             <ThemeToggle />
             {!authReady ? (
               <div className="text-xs text-slate-400 px-1 py-2">Checking session...</div>
@@ -339,6 +341,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>Pune &amp; PCMC</span>
             </Link>
             <div className="flex items-center gap-2">
+              <InstallPwaButton compact />
               <ThemeToggle compact />
               {!authReady ? (
                 <span className="text-xs text-slate-400">...</span>
