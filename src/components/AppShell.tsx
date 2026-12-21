@@ -197,8 +197,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      if (event === "PASSWORD_RECOVERY") {
+        router.push("/reset-password");
+        return;
+      }
       if (!session?.user) {
         setUser(null);
         setUserEmail(null);
