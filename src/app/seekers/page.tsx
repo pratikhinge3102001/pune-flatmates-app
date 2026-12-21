@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtINR, genderLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -47,7 +48,7 @@ export default function SeekersPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("seeker_profiles")
-      .select("*")
+      .select("*, profiles!user_id(verified)")
       .order("updated_at", { ascending: false });
 
     if (!error && data) {
@@ -449,7 +450,10 @@ export default function SeekersPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-bold text-base text-slate-900 dark:text-white">{s.full_name}</h2>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-bold text-base text-slate-900 dark:text-white">{s.full_name}</h2>
+                    {s.profiles?.verified && <VerifiedBadge />}
+                  </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
                     {s.move_in_date ? `Available from: ${s.move_in_date}` : "Available immediately"}
                   </div>

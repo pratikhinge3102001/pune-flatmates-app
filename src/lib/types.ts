@@ -53,6 +53,7 @@ export interface Listing {
   telegram_message_id: number | null;
   created_at: string;
   listing_photos?: ListingPhoto[];
+  profiles?: { full_name?: string; verified: boolean } | null;
 }
 
 export interface ContactRequest {
@@ -78,4 +79,5 @@ export interface SeekerProfile {
   email: string | null;
   is_active: boolean;
   updated_at: string;
+  profiles?: { verified: boolean } | null;
 }

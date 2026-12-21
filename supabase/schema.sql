@@ -346,7 +346,8 @@ drop policy if exists "Public read channels" on channels;
 create policy "Public read channels" on channels for select using (true);
 
 drop policy if exists "Authenticated read profiles" on profiles;
-create policy "Authenticated read profiles" on profiles for select to authenticated using (true);
+drop policy if exists "Public read profiles" on profiles;
+create policy "Public read profiles" on profiles for select using (true);
 
 drop policy if exists "Admin updates profiles" on profiles;
 create policy "Admin updates profiles" on profiles

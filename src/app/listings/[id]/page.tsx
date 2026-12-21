@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SCAM_WARNING } from "@/lib/constants";
 import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -22,7 +23,7 @@ export default function ListingDetailPage() {
   useEffect(() => {
     if (!isSupabaseConfigured() || !id || !authReady) return;
     const supabase = createClient();
-    supabase.from("listings").select("*, listing_photos(*)").eq("id", id).single().then(async ({ data }) => {
+    supabase.from("listings").select("*, listing_photos(*), profiles!owner_id(full_name, verified)").eq("id", id).single().then(async ({ data }) => {
       if (!data) return;
       const row = data as Listing;
       setListing(row);
@@ -88,7 +89,10 @@ export default function ListingDetailPage() {
             <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ mo</span></span>
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtINR(listing.deposit)}</span>
           </div>
-          <h1 className="text-xl font-bold">{listing.title}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-bold">{listing.title}</h1>
+            {listing.profiles?.verified && <VerifiedBadge />}
+          </div>
           {listing.listing_photos && listing.listing_photos.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {listing.listing_photos.map((photo) => (

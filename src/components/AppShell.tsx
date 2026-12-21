@@ -4,12 +4,14 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 interface AuthContextValue {
   user: User | null;
   userEmail: string | null;
   isAdmin: boolean;
+  isVerified: boolean;
   isBanned: boolean;
   authReady: boolean;
 }
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   userEmail: null,
   isAdmin: false,
+  isVerified: false,
   isBanned: false,
   authReady: false,
 });
@@ -126,6 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isVerified, setIsVerified] = useState<boolean>(false);
   const [isBanned, setIsBanned] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
 
@@ -168,6 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(null);
         setUserEmail(null);
         setIsAdmin(false);
+        setIsVerified(false);
         setIsBanned(false);
         setAuthReady(true);
         return;
@@ -177,12 +182,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setUserEmail(currentUser.email ?? null);
       const { data: prof } = await supabase
         .from("profiles")
-        .select("role, is_banned")
+        .select("role, verified, is_banned")
         .eq("id", currentUser.id)
         .maybeSingle();
 
       if (!active) return;
       setIsAdmin(prof?.role === "admin");
+      setIsVerified(Boolean(prof?.verified));
       setIsBanned(Boolean(prof?.is_banned));
       setAuthReady(true);
     }
@@ -197,6 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setUser(null);
         setUserEmail(null);
         setIsAdmin(false);
+        setIsVerified(false);
         setIsBanned(false);
         setAuthReady(true);
       } else {
@@ -220,12 +227,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setUser(null);
     setUserEmail(null);
     setIsAdmin(false);
+    setIsVerified(false);
     setIsBanned(false);
     router.push("/login");
     router.refresh();
   }
 
-  const authValue: AuthContextValue = { user, userEmail, isAdmin, isBanned, authReady };
+  const authValue: AuthContextValue = { user, userEmail, isAdmin, isVerified, isBanned, authReady };
 
   if (pathname === "/login") {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
@@ -280,8 +288,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="text-xs text-slate-400 px-1 py-2">Checking session...</div>
             ) : userEmail ? (
               <>
-                <div className="text-xs text-slate-300 truncate px-1" title={userEmail}>
-                  {userEmail}
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-xs text-slate-300 truncate" title={userEmail}>
+                    {userEmail}
+                  </span>
+                  {isVerified && <VerifiedBadge className="shrink-0" />}
                 </div>
                 <button
                   onClick={handleLogout}
@@ -314,12 +325,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {!authReady ? (
                 <span className="text-xs text-slate-400">...</span>
               ) : userEmail ? (
-                <button
-                  onClick={handleLogout}
-                  className="text-xs font-semibold px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                >
-                  Log Out
-                </button>
+                <>
+                  {isVerified && <VerifiedBadge />}
+                  <button
+                    onClick={handleLogout}
+                    className="text-xs font-semibold px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  >
+                    Log Out
+                  </button>
+                </>
               ) : (
                 <Link
                   href="/login"

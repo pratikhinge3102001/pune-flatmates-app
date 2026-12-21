@@ -1,8 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
 import { HomeFeed } from "@/components/HomeFeed";
+import { createClient } from "@/lib/supabase/server";
 import type { Listing } from "@/lib/types";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,12 +13,12 @@ export default async function HomePage() {
   const supabaseConfigured = Boolean(supabaseUrl && supabaseKey);
   let initialListings: Listing[] = [];
 
-  if (supabaseUrl && supabaseKey) {
+  if (supabaseConfigured) {
     try {
-      const supabase = createClient(supabaseUrl, supabaseKey);
+      const supabase = await createClient();
       const { data } = await supabase
         .from("listings")
-        .select("*, listing_photos(*)")
+        .select("*, listing_photos(*), profiles!owner_id(full_name, verified)")
         .eq("status", "published")
         .order("approved_at", { ascending: false });
       if (data) {

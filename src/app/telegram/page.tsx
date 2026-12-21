@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SCAM_WARNING } from "@/lib/constants";
 import { fmtINR, formatPublicAddress } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -15,7 +16,7 @@ export default function TelegramFeedPage() {
     const supabase = createClient();
     supabase
       .from("listings")
-      .select("*")
+      .select("*, profiles!owner_id(full_name, verified)")
       .eq("status", "published")
       .not("telegram_message_id", "is", null)
       .order("approved_at", { ascending: false })
@@ -29,7 +30,10 @@ export default function TelegramFeedPage() {
       <div className="max-w-lg space-y-3">
         {posts.map((l) => (
           <div key={l.id} className="bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-md transition space-y-1.5 text-sm">
-            <div className="text-xs font-bold text-sky-700 dark:text-sky-400">#{l.channel_slug.replace(/-/g, "_")} &bull; TG msg #{l.telegram_message_id}</div>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-bold text-sky-700 dark:text-sky-400">#{l.channel_slug.replace(/-/g, "_")} &bull; TG msg #{l.telegram_message_id}</div>
+              {l.profiles?.verified && <VerifiedBadge />}
+            </div>
             <div className="font-bold">{l.title}</div>
             <div>💰 {fmtINR(l.rent)}/mo &bull; Deposit {fmtINR(l.deposit)}</div>
             <div className="text-xs text-slate-600 dark:text-slate-400">📍 {formatPublicAddress(l)}</div>

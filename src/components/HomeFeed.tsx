@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LocationMap } from "@/components/LocationMap";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import type { Listing } from "@/lib/types";
@@ -175,10 +176,11 @@ export function HomeFeed({
                   ) : (
                     <RoomGraphicPlaceholder />
                   )}
-                  <div className="absolute top-2.5 left-2.5 flex gap-1.5">
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
                     <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white backdrop-blur-sm">
                       #{l.channel_slug}
                     </span>
+                    {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
                   </div>
                   <div className="absolute top-2.5 right-2.5">
                     <span

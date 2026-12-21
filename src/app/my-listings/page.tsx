@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { fmtINR } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ContactRequest, Listing } from "@/lib/types";
 
 interface OwnerContactRequest extends ContactRequest {
-  profiles?: { full_name: string; email: string } | null;
+  profiles?: { full_name: string; email: string; verified?: boolean } | null;
 }
 
 export default function MyListingsPage() {
-  const { user, authReady } = useAuth();
+  const { user, isVerified, authReady } = useAuth();
   const [listings, setListings] = useState<Listing[]>([]);
   const [requests, setRequests] = useState<OwnerContactRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +34,7 @@ export default function MyListingsPage() {
     if (rows.length) {
       const { data: reqs } = await supabase
         .from("contact_requests")
-        .select("*, profiles(full_name, email)")
+        .select("*, profiles(full_name, email, verified)")
         .in(
           "listing_id",
           rows.map((r) => r.id)
@@ -92,7 +93,10 @@ export default function MyListingsPage() {
 
   return (
     <>
-      <h1 className="text-xl font-bold mb-4">My Listings &amp; Contact Requests</h1>
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <h1 className="text-xl font-bold">My Listings &amp; Contact Requests</h1>
+        {isVerified && <VerifiedBadge />}
+      </div>
 
       {requests.length > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-5 shadow-sm">
@@ -101,8 +105,9 @@ export default function MyListingsPage() {
             {requests.map((r) => (
               <div key={r.id} className="py-2.5 flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <div className="text-xs font-bold">
-                    Listing #{r.listing_id} &bull; {r.profiles?.full_name || "Seeker"} ({r.profiles?.email || "email hidden"})
+                  <div className="text-xs font-bold flex items-center gap-1.5 flex-wrap">
+                    <span>Listing #{r.listing_id} &bull; {r.profiles?.full_name || "Seeker"} ({r.profiles?.email || "email hidden"})</span>
+                    {r.profiles?.verified && <VerifiedBadge />}
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-400">&ldquo;{r.intro_message}&rdquo;</div>
                 </div>
