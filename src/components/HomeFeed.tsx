@@ -176,22 +176,22 @@ export function HomeFeed({
                     ) : (
                       <RoomGraphicPlaceholder />
                     )}
-                    <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white backdrop-blur-sm">
+                    <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold leading-none bg-slate-900/85 text-white backdrop-blur-sm truncate min-w-0">
                         #{l.channel_slug}
                       </span>
-                      {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
-                    </div>
-                    <div className="absolute top-2.5 right-2.5">
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm ${
-                          l.is_broker
-                            ? "bg-amber-100/95 text-amber-900"
-                            : "bg-emerald-100/95 text-emerald-900"
-                        }`}
-                      >
-                        {l.is_broker ? "Broker" : "No Broker"}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
+                        <span
+                          className={`inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold leading-none backdrop-blur-sm whitespace-nowrap ${
+                            l.is_broker
+                              ? "bg-amber-100/95 text-amber-900"
+                              : "bg-emerald-100/95 text-emerald-900"
+                          }`}
+                        >
+                          {l.is_broker ? "Broker" : "No Broker"}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}

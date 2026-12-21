@@ -2,7 +2,7 @@ export function VerifiedBadge({ className = "" }: { className?: string }) {
   return (
     <span
       title="Verified by Admin"
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70 ${className}`}
+      className={`inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[11px] font-bold leading-none bg-teal-100 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70 whitespace-nowrap ${className}`}
     >
       <svg className="w-3 h-3 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path
