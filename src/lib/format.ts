@@ -1,4 +1,4 @@
-import { CHANNELS } from "./constants";
+import { CHANNELS, PG_OCCUPANT_OPTIONS, PG_SHARING_OPTIONS } from "./constants";
 import type { Listing } from "./types";
 
 export function fmtINR(n: number): string {
@@ -34,6 +34,16 @@ export function genderLabel(g: string): string {
       female: "Female Only",
     } as Record<string, string>)[g] || g
   );
+}
+
+export function pgSharingLabel(s?: string | null): string {
+  if (!s) return "PG Sharing";
+  return PG_SHARING_OPTIONS.find((o) => o.id === s)?.label || s;
+}
+
+export function pgOccupantLabel(o?: string | null): string {
+  if (!o) return "Students & Working";
+  return PG_OCCUPANT_OPTIONS.find((opt) => opt.id === o)?.label || o;
 }
 
 export function formatPublicAddress(l: Pick<Listing, "landmark" | "city" | "state" | "pincode" | "country">): string {

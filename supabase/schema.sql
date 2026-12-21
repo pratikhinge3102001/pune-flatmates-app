@@ -93,6 +93,16 @@ create table if not exists listings (
 -- Ensure vacancies exists if migrating from an earlier schema
 alter table listings add column if not exists vacancies integer not null default 1 check (vacancies >= 1);
 
+-- PG / Hostel support columns
+alter table listings add column if not exists listing_category text not null default 'flat' check (listing_category in ('flat', 'pg'));
+alter table listings add column if not exists pg_sharing text;
+alter table listings add column if not exists pg_occupant text;
+alter table listings add column if not exists pg_food_included boolean not null default false;
+alter table listings add column if not exists pg_meals text[] not null default '{}';
+alter table listings add column if not exists pg_services text[] not null default '{}';
+alter table listings add column if not exists pg_rules text[] not null default '{}';
+alter table listings add column if not exists pg_gate_closing text;
+
 create table if not exists seeker_profiles (
   user_id uuid primary key references profiles(id) on delete cascade,
   full_name text not null,

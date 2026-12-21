@@ -1,5 +1,6 @@
 export type UserRole = "member" | "admin";
 export type ListingStatus = "pending_review" | "published" | "rejected" | "filled";
+export type ListingCategory = "flat" | "pg";
 export type RoomType = "private" | "shared" | "master" | "full_flat";
 export type FurnishingType = "unfurnished" | "semi_furnished" | "fully_furnished";
 export type GenderPref = "any" | "male" | "female";
@@ -51,6 +52,14 @@ export interface Listing {
   status: ListingStatus;
   rejection_reason: string | null;
   telegram_message_id: number | null;
+  listing_category?: ListingCategory;
+  pg_sharing?: string | null;
+  pg_occupant?: string | null;
+  pg_food_included?: boolean;
+  pg_meals?: string[];
+  pg_services?: string[];
+  pg_rules?: string[];
+  pg_gate_closing?: string | null;
   created_at: string;
   listing_photos?: ListingPhoto[];
   profiles?: { full_name?: string; verified: boolean } | null;

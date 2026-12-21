@@ -5,8 +5,8 @@ import { useParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { SCAM_WARNING } from "@/lib/constants";
-import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
+import { PG_MEAL_OPTIONS, PG_RULES_LIST, PG_SERVICES_LIST, SCAM_WARNING } from "@/lib/constants";
+import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, pgOccupantLabel, pgSharingLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ContactRequest, Listing } from "@/lib/types";
 
@@ -103,9 +103,22 @@ export default function ListingDetailPage() {
             </div>
           )}
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(listing.room_type)}</span>
+            {listing.listing_category === "pg" ? (
+              <>
+                <span className="px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-semibold">
+                  🛏️ PG &bull; {pgSharingLabel(listing.pg_sharing)}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                  {pgOccupantLabel(listing.pg_occupant)}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(listing.room_type)}</span>
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{furnishLabel(listing.furnishing)}</span>
+              </>
+            )}
             <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(listing.gender_pref)}</span>
-            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{furnishLabel(listing.furnishing)}</span>
             <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
               {listing.vacancies ?? 1} {(listing.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
             </span>
@@ -114,8 +127,77 @@ export default function ListingDetailPage() {
                 📅 Available from: {listing.available_from}
               </span>
             )}
+            {listing.listing_category === "pg" && listing.pg_gate_closing && (
+              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium whitespace-nowrap">
+                🕒 Gate: {listing.pg_gate_closing}
+              </span>
+            )}
           </div>
           <p className="text-sm text-slate-700 dark:text-slate-300">{listing.description}</p>
+
+          {listing.listing_category === "pg" && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-3">
+              <div>
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                  🍽️ Food &amp; Meals
+                </div>
+                {listing.pg_food_included ? (
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-semibold">
+                      Meals Included
+                    </span>
+                    {(listing.pg_meals || []).map((mid) => {
+                      const meal = PG_MEAL_OPTIONS.find((m) => m.id === mid);
+                      return meal ? (
+                        <span key={mid} className="px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                          {meal.label}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Food not included in rent</p>
+                )}
+              </div>
+
+              {listing.pg_services && listing.pg_services.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                    ✨ PG Services &amp; Amenities
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {listing.pg_services.map((sid) => {
+                      const srv = PG_SERVICES_LIST.find((s) => s.id === sid);
+                      return srv ? (
+                        <span key={sid} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium">
+                          <span>{srv.icon}</span>
+                          <span>{srv.label}</span>
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {listing.pg_rules && listing.pg_rules.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                    📋 House Rules
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {listing.pg_rules.map((rid) => {
+                      const rule = PG_RULES_LIST.find((r) => r.id === rid);
+                      return rule ? (
+                        <span key={rid} className="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium">
+                          {rule.label}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="text-sm bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl">
             <strong>Address:</strong> {canSee ? formatFullAddress(listing) : formatPublicAddress(listing)}
             {!canSee && <span className="ml-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">🔒 Exact flat hidden</span>}

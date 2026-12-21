@@ -19,3 +19,45 @@ export const CHANNELS = [
 export const UNVERIFIED_ACTIVE_LIMIT = 2;
 export const SCAM_WARNING =
   "Never pay token money or gate-pass fees before visiting in person.";
+
+export const PG_SHARING_OPTIONS = [
+  { id: "single", label: "Single Room" },
+  { id: "double", label: "Double Sharing" },
+  { id: "triple", label: "Triple Sharing" },
+  { id: "four_plus", label: "4+ Sharing / Dorm" },
+] as const;
+
+export const PG_OCCUPANT_OPTIONS = [
+  { id: "any", label: "Students & Working" },
+  { id: "student", label: "Students Only" },
+  { id: "working", label: "Working Professionals" },
+] as const;
+
+export const PG_MEAL_OPTIONS = [
+  { id: "breakfast", label: "Breakfast" },
+  { id: "lunch", label: "Lunch" },
+  { id: "dinner", label: "Dinner" },
+] as const;
+
+export const PG_SERVICES_LIST = [
+  { id: "wifi", label: "High-Speed Wi-Fi", icon: "📶" },
+  { id: "ac", label: "AC Room", icon: "❄️" },
+  { id: "housekeeping", label: "Daily Housekeeping", icon: "🧹" },
+  { id: "laundry", label: "Laundry Service", icon: "🧺" },
+  { id: "washing_machine", label: "Washing Machine", icon: "🫧" },
+  { id: "fridge", label: "Refrigerator", icon: "🧊" },
+  { id: "geyser", label: "Hot Water / Geyser", icon: "🚿" },
+  { id: "attached_bath", label: "Attached Bathroom", icon: "🚽" },
+  { id: "power_backup", label: "Power Backup", icon: "🔋" },
+  { id: "cctv", label: "CCTV & Security", icon: "📹" },
+  { id: "parking", label: "2W / 4W Parking", icon: "🛵" },
+  { id: "study_table", label: "Study Table & Chair", icon: "🪑" },
+] as const;
+
+export const PG_RULES_LIST = [
+  { id: "no_curfew", label: "No Gate Curfew" },
+  { id: "visitors_allowed", label: "Visitors Allowed" },
+  { id: "no_smoking", label: "No Smoking" },
+  { id: "no_alcohol", label: "No Drinking" },
+  { id: "veg_only", label: "Veg Food Only" },
+] as const;

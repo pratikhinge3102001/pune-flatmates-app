@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { LocationMap } from "@/components/LocationMap";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { CHANNELS } from "@/lib/constants";
-import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
+import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
+import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
 import type { Listing } from "@/lib/types";
 
 function RoomGraphicPlaceholder() {
@@ -29,6 +29,7 @@ export function HomeFeed({
   initialListings: Listing[];
   supabaseConfigured: boolean;
 }) {
+  const [category, setCategory] = useState<"all" | "flat" | "pg">("all");
   const [area, setArea] = useState("all");
   const [gender, setGender] = useState("all");
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
@@ -36,6 +37,8 @@ export function HomeFeed({
   const [mapListing, setMapListing] = useState<Listing | null>(null);
 
   const filtered = initialListings.filter((l) => {
+    const cat = l.listing_category || "flat";
+    if (category !== "all" && cat !== category) return false;
     if (area !== "all" && l.channel_slug !== area) return false;
     if (gender !== "all" && l.gender_pref !== gender && l.gender_pref !== "any") return false;
     if (noBrokerOnly && l.is_broker) return false;
@@ -97,8 +100,30 @@ export function HomeFeed({
         </div>
       </section>
 
-      {/* Filter Bar */}
+      {/* Category Tabs + Filter Bar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
+        <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "flat", label: "🏢 Flats" },
+              { id: "pg", label: "🛏️ PGs" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCategory(tab.id)}
+              className={`px-3 py-1.5 rounded-lg transition ${
+                category === tab.id
+                  ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
         <select
           value={area}
           onChange={(e) => setArea(e.target.value)}
@@ -220,15 +245,46 @@ export function HomeFeed({
                   )}
 
                   <div className="flex flex-wrap gap-1.5 text-[11px] pt-1">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {roomLabel(l.room_type)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {genderLabel(l.gender_pref)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      {furnishLabel(l.furnishing)}
-                    </span>
+                    {l.listing_category === "pg" ? (
+                      <>
+                        <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-semibold">
+                          🛏️ PG &bull; {pgSharingLabel(l.pg_sharing)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {genderLabel(l.gender_pref)}
+                        </span>
+                        {l.pg_food_included && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold">
+                            🍽️ Meals Included
+                          </span>
+                        )}
+                        {(l.pg_services || []).slice(0, 3).map((sid) => {
+                          const srv = PG_SERVICES_LIST.find((s) => s.id === sid);
+                          return srv ? (
+                            <span key={sid} className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              {srv.icon} {srv.label}
+                            </span>
+                          ) : null;
+                        })}
+                        {(l.pg_services?.length || 0) > 3 && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                            +{(l.pg_services?.length || 0) - 3} more
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {roomLabel(l.room_type)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {genderLabel(l.gender_pref)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {furnishLabel(l.furnishing)}
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">

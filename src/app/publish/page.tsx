@@ -4,9 +4,16 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
-import { CHANNELS } from "@/lib/constants";
+import {
+  CHANNELS,
+  PG_MEAL_OPTIONS,
+  PG_OCCUPANT_OPTIONS,
+  PG_RULES_LIST,
+  PG_SERVICES_LIST,
+  PG_SHARING_OPTIONS,
+} from "@/lib/constants";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { Listing, ListingPhoto } from "@/lib/types";
+import type { Listing, ListingCategory, ListingPhoto } from "@/lib/types";
 
 const MAX_PHOTOS = 5;
 
@@ -55,6 +62,7 @@ function PublishForm() {
   const [loadingListing, setLoadingListing] = useState(Boolean(editId));
   const [form, setForm] = useState({
     title: "",
+    listing_category: "flat" as ListingCategory,
     channel_slug: "wakad",
     room_type: "private",
     gender_pref: "any",
@@ -63,6 +71,13 @@ function PublishForm() {
     deposit: 28000,
     vacancies: 1,
     available_from: new Date().toISOString().split("T")[0],
+    pg_sharing: "double",
+    pg_occupant: "any",
+    pg_food_included: true,
+    pg_meals: ["breakfast", "dinner"] as string[],
+    pg_services: ["wifi", "housekeeping", "geyser"] as string[],
+    pg_rules: ["no_smoking"] as string[],
+    pg_gate_closing: "No Curfew",
     is_broker: false,
     hide_contact: true,
     address_line1: "",
@@ -111,6 +126,7 @@ function PublishForm() {
         const row = existing as Listing;
         setForm({
           title: row.title,
+          listing_category: row.listing_category || "flat",
           channel_slug: row.channel_slug,
           room_type: row.room_type,
           gender_pref: row.gender_pref,
@@ -119,6 +135,13 @@ function PublishForm() {
           deposit: row.deposit,
           vacancies: row.vacancies ?? 1,
           available_from: row.available_from || new Date().toISOString().split("T")[0],
+          pg_sharing: row.pg_sharing || "double",
+          pg_occupant: row.pg_occupant || "any",
+          pg_food_included: Boolean(row.pg_food_included),
+          pg_meals: row.pg_meals || [],
+          pg_services: row.pg_services || [],
+          pg_rules: row.pg_rules || [],
+          pg_gate_closing: row.pg_gate_closing || "No Curfew",
           is_broker: row.is_broker,
           hide_contact: row.hide_contact,
           address_line1: row.address_line1,
@@ -139,6 +162,16 @@ function PublishForm() {
   }, [authReady, user, editId]);
 
   const totalPhotosCount = existingPhotos.length + photos.length;
+
+  function toggleArrayField(field: "pg_meals" | "pg_services" | "pg_rules", value: string) {
+    setForm((prev) => {
+      const current = prev[field];
+      const next = current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value];
+      return { ...prev, [field]: next };
+    });
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(e.target.files || []);
@@ -183,22 +216,34 @@ function PublishForm() {
       return;
     }
 
+    const isPg = form.listing_category === "pg";
+    const payload = {
+      ...form,
+      room_type: isPg ? (form.pg_sharing === "single" ? "private" : "shared") : form.room_type,
+      furnishing: isPg ? "fully_furnished" : form.furnishing,
+      pg_sharing: isPg ? form.pg_sharing : null,
+      pg_occupant: isPg ? form.pg_occupant : null,
+      pg_food_included: isPg ? form.pg_food_included : false,
+      pg_meals: isPg && form.pg_food_included ? form.pg_meals : [],
+      pg_services: isPg ? form.pg_services : [],
+      pg_rules: isPg ? form.pg_rules : [],
+      pg_gate_closing: isPg ? form.pg_gate_closing.trim() || null : null,
+      address_line2: form.address_line2 || null,
+      phone: form.phone || null,
+      whatsapp: form.whatsapp || null,
+      email: form.email || null,
+      rent: Number(form.rent),
+      deposit: Number(form.deposit),
+      vacancies: Math.max(1, Number(form.vacancies) || 1),
+      status: "pending_review",
+    };
+
     let listingId = editId;
 
     if (editId) {
       const { error: updateError } = await supabase
         .from("listings")
-        .update({
-          ...form,
-          address_line2: form.address_line2 || null,
-          phone: form.phone || null,
-          whatsapp: form.whatsapp || null,
-          email: form.email || null,
-          rent: Number(form.rent),
-          deposit: Number(form.deposit),
-          vacancies: Math.max(1, Number(form.vacancies) || 1),
-          status: "pending_review",
-        })
+        .update(payload)
         .eq("id", editId)
         .eq("owner_id", user.id);
 
@@ -220,16 +265,8 @@ function PublishForm() {
       const { data: inserted, error } = await supabase
         .from("listings")
         .insert({
-          ...form,
-          address_line2: form.address_line2 || null,
-          phone: form.phone || null,
-          whatsapp: form.whatsapp || null,
-          email: form.email || null,
+          ...payload,
           owner_id: user.id,
-          rent: Number(form.rent),
-          deposit: Number(form.deposit),
-          vacancies: Math.max(1, Number(form.vacancies) || 1),
-          status: "pending_review",
         })
         .select("id")
         .single();
@@ -323,18 +360,68 @@ function PublishForm() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
-        <h1 className="text-lg font-bold mb-1">
-          {editId ? `Edit Listing #${editId}` : "Post a Room / Flatmate"}
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          {editId
-            ? "Updating a listing resets its status to Pending Review so Admin can re-verify changes."
-            : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h1 className="text-lg font-bold">
+              {editId
+                ? `Edit Listing #${editId}`
+                : form.listing_category === "pg"
+                  ? "Post a PG / Hostel"
+                  : "Post a Flat / Room"}
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {editId
+                ? "Updating a listing resets its status to Pending Review so Admin can re-verify changes."
+                : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}
+            </p>
+          </div>
+        </div>
+
+        {/* Listing Category Tabs: Flats vs PGs */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl mb-5 text-xs sm:text-sm font-bold">
+          <button
+            type="button"
+            onClick={() => setForm((prev) => ({ ...prev, listing_category: "flat" }))}
+            className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
+              form.listing_category === "flat"
+                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <span>🏢</span>
+            <span>Flat / Room</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setForm((prev) => ({ ...prev, listing_category: "pg" }))}
+            className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
+              form.listing_category === "pg"
+                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <span>🛏️</span>
+            <span>PG / Hostel</span>
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold mb-1">Title *</label>
-            <input required minLength={5} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Master Bedroom in 3BHK — Near Balewadi High St" />
+            <label className="block text-xs font-semibold mb-1">
+              {form.listing_category === "pg" ? "PG / Hostel Name & Headline *" : "Title *"}
+            </label>
+            <input
+              required
+              minLength={5}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder={
+                form.listing_category === "pg"
+                  ? "e.g., Greenwood Luxury PG — Near Wakad Chowk (Meals & Wi-Fi Included)"
+                  : "Master Bedroom in 3BHK — Near Balewadi High St"
+              }
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Locality / Area *</label>
@@ -342,15 +429,26 @@ function PublishForm() {
               {CHANNELS.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
             </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold mb-1">Room Type</label>
-            <select value={form.room_type} onChange={(e) => setForm({ ...form, room_type: e.target.value })} className="w-full border rounded-lg px-3 py-2">
-              <option value="private">Private Room</option>
-              <option value="master">Master Bedroom</option>
-              <option value="shared">Shared Room</option>
-              <option value="full_flat">Full Flat</option>
-            </select>
-          </div>
+          {form.listing_category === "flat" ? (
+            <div>
+              <label className="block text-xs font-semibold mb-1">Room Type</label>
+              <select value={form.room_type} onChange={(e) => setForm({ ...form, room_type: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                <option value="private">Private Room</option>
+                <option value="master">Master Bedroom</option>
+                <option value="shared">Shared Room</option>
+                <option value="full_flat">Full Flat</option>
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold mb-1">PG Sharing Type *</label>
+              <select value={form.pg_sharing} onChange={(e) => setForm({ ...form, pg_sharing: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                {PG_SHARING_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold mb-1">Rent (₹/mo) *</label>
             <input type="number" required min={1000} value={form.rent} onChange={(e) => setForm({ ...form, rent: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
@@ -375,14 +473,120 @@ function PublishForm() {
               <option value="female">Female Only</option>
             </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold mb-1">Furnishing</label>
-            <select value={form.furnishing} onChange={(e) => setForm({ ...form, furnishing: e.target.value })} className="w-full border rounded-lg px-3 py-2">
-              <option value="fully_furnished">Fully Furnished</option>
-              <option value="semi_furnished">Semi-Furnished</option>
-              <option value="unfurnished">Unfurnished</option>
-            </select>
-          </div>
+          {form.listing_category === "flat" ? (
+            <div>
+              <label className="block text-xs font-semibold mb-1">Furnishing</label>
+              <select value={form.furnishing} onChange={(e) => setForm({ ...form, furnishing: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                <option value="fully_furnished">Fully Furnished</option>
+                <option value="semi_furnished">Semi-Furnished</option>
+                <option value="unfurnished">Unfurnished</option>
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold mb-1">Suitable For</label>
+              <select value={form.pg_occupant} onChange={(e) => setForm({ ...form, pg_occupant: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                {PG_OCCUPANT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {form.listing_category === "pg" && (
+            <div className="sm:col-span-2 rounded-xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/50 dark:bg-teal-950/20 p-4 space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Gate Closing / Curfew Time</label>
+                  <input
+                    value={form.pg_gate_closing}
+                    onChange={(e) => setForm({ ...form, pg_gate_closing: e.target.value })}
+                    className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-slate-900"
+                    placeholder="e.g., No Curfew, 10:30 PM, 11:00 PM"
+                  />
+                </div>
+                <div className="flex flex-col justify-center">
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.pg_food_included}
+                      onChange={(e) => setForm({ ...form, pg_food_included: e.target.checked })}
+                      className="accent-teal-600"
+                    />
+                    <span>🍽️ Food / Meals Included in Rent</span>
+                  </label>
+                  {form.pg_food_included && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {PG_MEAL_OPTIONS.map((meal) => {
+                        const active = form.pg_meals.includes(meal.id);
+                        return (
+                          <button
+                            key={meal.id}
+                            type="button"
+                            onClick={() => toggleArrayField("pg_meals", meal.id)}
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                              active
+                                ? "bg-teal-600 text-white border-teal-600"
+                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                            }`}
+                          >
+                            {meal.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">PG Services &amp; Amenities</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PG_SERVICES_LIST.map((srv) => {
+                    const active = form.pg_services.includes(srv.id);
+                    return (
+                      <button
+                        key={srv.id}
+                        type="button"
+                        onClick={() => toggleArrayField("pg_services", srv.id)}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                          active
+                            ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        <span>{srv.icon}</span>
+                        <span>{srv.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">PG House Rules</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PG_RULES_LIST.map((rule) => {
+                    const active = form.pg_rules.includes(rule.id);
+                    return (
+                      <button
+                        key={rule.id}
+                        type="button"
+                        onClick={() => toggleArrayField("pg_rules", rule.id)}
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                          active
+                            ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100"
+                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {rule.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold mb-1">Address Line 1 *</label>
             <input required value={form.address_line1} onChange={(e) => setForm({ ...form, address_line1: e.target.value })} className="w-full border rounded-lg px-3 py-2" placeholder="Flat / Society / Building" />
