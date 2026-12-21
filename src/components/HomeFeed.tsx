@@ -153,36 +153,48 @@ export function HomeFeed({
             return (
               <article
                 key={l.id}
-                className="group bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col gap-3"
+                className="min-w-0 group bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col gap-3"
               >
-                <div className="relative overflow-hidden rounded-xl">
-                  {cover ? (
-                    <img
-                      src={cover}
-                      alt={l.title}
-                      className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <RoomGraphicPlaceholder />
-                  )}
-                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white backdrop-blur-sm">
-                      #{l.channel_slug}
-                    </span>
-                    {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
+                {mapListing?.id === l.id ? (
+                  <LocationMap
+                    title={l.title}
+                    address={formatPublicAddress(l)}
+                    channelSlug={l.channel_slug}
+                    latitude={l.latitude}
+                    longitude={l.longitude}
+                    compact
+                    onClose={() => setMapListing(null)}
+                  />
+                ) : (
+                  <div className="relative overflow-hidden rounded-xl">
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt={l.title}
+                        className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <RoomGraphicPlaceholder />
+                    )}
+                    <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white backdrop-blur-sm">
+                        #{l.channel_slug}
+                      </span>
+                      {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
+                    </div>
+                    <div className="absolute top-2.5 right-2.5">
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm ${
+                          l.is_broker
+                            ? "bg-amber-100/95 text-amber-900"
+                            : "bg-emerald-100/95 text-emerald-900"
+                        }`}
+                      >
+                        {l.is_broker ? "Broker" : "No Broker"}
+                      </span>
+                    </div>
                   </div>
-                  <div className="absolute top-2.5 right-2.5">
-                    <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm ${
-                        l.is_broker
-                          ? "bg-amber-100/95 text-amber-900"
-                          : "bg-emerald-100/95 text-emerald-900"
-                      }`}
-                    >
-                      {l.is_broker ? "Broker" : "No Broker"}
-                    </span>
-                  </div>
-                </div>
+                )}
 
                 <div className="px-0.5 space-y-1.5 flex-1 flex flex-col">
                   <div className="flex items-baseline justify-between gap-2">
@@ -238,20 +250,6 @@ export function HomeFeed({
                       View Details
                     </Link>
                   </div>
-
-                  {mapListing?.id === l.id && (
-                    <div className="pt-2">
-                      <LocationMap
-                        title={l.title}
-                        address={formatPublicAddress(l)}
-                        channelSlug={l.channel_slug}
-                        latitude={l.latitude}
-                        longitude={l.longitude}
-                        compact
-                        onClose={() => setMapListing(null)}
-                      />
-                    </div>
-                  )}
                 </div>
               </article>
             );
