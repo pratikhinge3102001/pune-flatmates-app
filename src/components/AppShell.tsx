@@ -134,6 +134,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState<boolean>(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get("error_description") || params.get("error");
+      if (authError && pathname === "/") {
+        const isOtpExpired = params.get("error_code") === "otp_expired";
+        router.replace(
+          `/login?${isOtpExpired ? "mode=forgot&" : ""}error=${encodeURIComponent(authError)}`
+        );
+        return;
+      }
+    }
+  }, [pathname, router]);
+
+  useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {
         // Ignore service worker registration errors

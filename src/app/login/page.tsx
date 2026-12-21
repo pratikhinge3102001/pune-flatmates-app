@@ -27,6 +27,8 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [resetSent, setResetSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -56,6 +58,8 @@ function LoginForm() {
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
+    setResetSent(false);
+    setOtpCode("");
     setErr("");
     setMsg("");
   }
@@ -132,9 +136,50 @@ function LoginForm() {
       return;
     }
 
+    setResetSent(true);
     setMsg(
-      "If an account exists for that email, a password reset link has been sent. Please check your inbox and spam folder."
+      "Reset code sent! Enter the 6-digit code from your email below to set a new password."
     );
+  }
+
+  async function handleVerifyResetOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    if (password.length < 6) {
+      setErr("Password must be at least 6 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErr("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    const supabase = createClient();
+    const { error: verifyErr } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: otpCode.trim(),
+      type: "recovery",
+    });
+
+    if (verifyErr) {
+      setLoading(false);
+      setErr(verifyErr.message);
+      return;
+    }
+
+    const { error: updateErr } = await supabase.auth.updateUser({ password });
+    setLoading(false);
+
+    if (updateErr) {
+      setErr(updateErr.message);
+      return;
+    }
+
+    setMsg("Password updated! Signing you in...");
+    router.push(nextPath);
+    router.refresh();
   }
 
   async function handleSignUp(e: React.FormEvent) {
@@ -262,7 +307,9 @@ function LoginForm() {
               ? handleSignIn
               : mode === "signup"
                 ? handleSignUp
-                : handleForgotPassword
+                : resetSent
+                  ? handleVerifyResetOtp
+                  : handleForgotPassword
           }
           className="space-y-3"
         >
@@ -307,6 +354,66 @@ function LoginForm() {
               className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
+
+          {mode === "forgot" && resetSent && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  6-Digit Code from Email *
+                </label>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="Enter 6-digit code"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    New Password *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="text-[11px] font-medium text-teal-700 hover:underline"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Confirm New Password *
+                </label>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your new password"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+            </>
+          )}
 
           {mode !== "forgot" && (
             <div>
@@ -370,12 +477,16 @@ function LoginForm() {
                 ? "Signing in..."
                 : mode === "signup"
                   ? "Creating account..."
-                  : "Sending reset link..."
+                  : resetSent
+                    ? "Resetting password..."
+                    : "Sending reset code..."
               : mode === "signin"
                 ? "Sign In"
                 : mode === "signup"
                   ? "Create Account"
-                  : "Send Reset Link"}
+                  : resetSent
+                    ? "Verify Code & Reset Password"
+                    : "Send Reset Code"}
           </button>
         </form>
 
