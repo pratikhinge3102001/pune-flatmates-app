@@ -66,16 +66,17 @@ export default function ResetPasswordPage() {
     setLoading(true);
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-
     if (error) {
+      setLoading(false);
       setErr(error.message);
       return;
     }
 
-    setMsg("Password updated successfully! Redirecting to home...");
+    await supabase.auth.signOut();
+    setLoading(false);
+    setMsg("Password updated successfully! Redirecting to sign in...");
     setTimeout(() => {
-      router.push("/");
+      router.push("/login");
       router.refresh();
     }, 1500);
   }

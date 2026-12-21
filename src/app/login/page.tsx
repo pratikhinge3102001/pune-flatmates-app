@@ -170,16 +170,20 @@ function LoginForm() {
     }
 
     const { error: updateErr } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-
     if (updateErr) {
+      setLoading(false);
       setErr(updateErr.message);
       return;
     }
 
-    setMsg("Password updated! Signing you in...");
-    router.push(nextPath);
-    router.refresh();
+    await supabase.auth.signOut();
+    setLoading(false);
+    setMode("signin");
+    setResetSent(false);
+    setOtpCode("");
+    setPassword("");
+    setConfirmPassword("");
+    setMsg("Password updated successfully! Please sign in with your new password.");
   }
 
   async function handleSignUp(e: React.FormEvent) {
