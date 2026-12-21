@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { resolveChannelSlug } from "@/lib/format";
 import { broadcastListingToTelegram } from "@/lib/telegram";
 import { parseTelegramPost, type ParsedTelegramDraft } from "@/lib/telegram-parser";
 import type { Listing } from "@/lib/types";
@@ -150,19 +151,35 @@ export async function POST(req: Request) {
     const whatsapp = draft.whatsapp?.trim() || null;
     const fallbackEmail = !phone && !whatsapp ? user.email || "admin@puneflatmates.local" : null;
 
+    const isPg = draft.listing_category === "pg";
+    const areaName = draft.area_name?.trim() || draft.city?.trim() || "Pune";
+    const channelSlug = draft.area_name?.trim()
+      ? resolveChannelSlug(draft.area_name)
+      : draft.channel_slug || "wakad";
+
     const { data: inserted, error } = await supabase
       .from("listings")
       .insert({
         owner_id: user.id,
-        channel_slug: draft.channel_slug || "wakad",
+        channel_slug: channelSlug,
+        area_name: areaName,
+        listing_category: isPg ? "pg" : "flat",
         title: draft.title.trim(),
         description: draft.description.trim(),
-        room_type: draft.room_type || "private",
+        room_type: draft.room_type || (isPg ? "shared" : "private"),
         gender_pref: draft.gender_pref || "any",
-        furnishing: draft.furnishing || "semi_furnished",
+        furnishing: draft.furnishing || (isPg ? "fully_furnished" : "semi_furnished"),
         rent: Math.max(1000, Number(draft.rent) || 1000),
         deposit: Math.max(0, Number(draft.deposit) || 0),
         vacancies: Math.max(1, Number(draft.vacancies) || 1),
+        pg_sharing: isPg ? draft.pg_sharing || "double" : null,
+        pg_occupant: isPg ? draft.pg_occupant || "any" : null,
+        pg_food_included: isPg ? Boolean(draft.pg_food_included) : false,
+        pg_meals: isPg && draft.pg_food_included ? draft.pg_meals || [] : [],
+        pg_services: isPg ? draft.pg_services || [] : [],
+        pg_rules: isPg ? draft.pg_rules || [] : [],
+        pg_gate_closing: isPg ? draft.pg_gate_closing || null : null,
+        pg_room_options: isPg ? draft.pg_room_options || [] : [],
         is_broker: Boolean(draft.is_broker),
         hide_contact: true,
         address_line1: draft.address_line1?.trim() || draft.landmark?.trim() || draft.city?.trim() || "Pune",

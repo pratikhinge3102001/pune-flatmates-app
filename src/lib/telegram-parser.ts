@@ -1,17 +1,28 @@
 import { CHANNELS } from "./constants";
-import type { FurnishingType, GenderPref, RoomType } from "./types";
+import { resolveChannelSlug } from "./format";
+import type { FurnishingType, GenderPref, ListingCategory, PgRoomOption, RoomType } from "./types";
 
 export interface ParsedTelegramDraft {
   sourceId?: string;
   sourceUrl?: string;
   title: string;
+  listing_category: ListingCategory;
   channel_slug: string;
+  area_name: string;
   room_type: RoomType;
   gender_pref: GenderPref;
   furnishing: FurnishingType;
   rent: number;
   deposit: number;
   vacancies: number;
+  pg_sharing: string | null;
+  pg_occupant: string | null;
+  pg_food_included: boolean;
+  pg_meals: string[];
+  pg_services: string[];
+  pg_rules: string[];
+  pg_gate_closing: string | null;
+  pg_room_options?: PgRoomOption[];
   is_broker: boolean;
   address_line1: string;
   landmark: string;
@@ -28,31 +39,6 @@ function parseAmount(raw: string, hasK: boolean): number {
   return hasK && num < 500 ? Math.round(num * 1000) : Math.round(num);
 }
 
-function detectChannelSlug(lower: string): string {
-  // Check longer/more specific names first (e.g. hinjewadi ph 2 before hinjewadi)
-  const ordered = [...CHANNELS].sort((a, b) => b.name.length - a.name.length);
-  for (const c of ordered) {
-    const slugWords = c.slug.replace(/-/g, " ");
-    if (
-      lower.includes(c.name.toLowerCase()) ||
-      lower.includes(c.slug) ||
-      lower.includes(slugWords)
-    ) {
-      return c.slug;
-    }
-  }
-  if (lower.includes("hinjewadi") || lower.includes("hinjawadi")) return "hinjewadi-ph-1";
-  if (lower.includes("magarpatta") || lower.includes("hadapsar") || lower.includes("amanora")) return "magarpatta-city";
-  if (lower.includes("viman") || lower.includes("koregaon") || lower.includes("kalyani") || lower.includes("wadgaon")) return "viman-nagar";
-  if (lower.includes("bavdhan") || lower.includes("pashan") || lower.includes("sus")) return "baner";
-  if (lower.includes("karve") || lower.includes("warje") || lower.includes("shivajinagar") || lower.includes("deccan")) return "kothrud";
-  if (lower.includes("punawale") || lower.includes("tathawade") || lower.includes("marunji")) return "wakad";
-  if (lower.includes("akurdi") || lower.includes("nigdi") || lower.includes("pradhikaran")) return "chinchwad";
-  if (lower.includes("saudagar")) return "pimple-saudagar";
-  if (lower.includes("nilakh")) return "pimple-nilakh";
-  return "baner";
-}
-
 export function parseTelegramPost(
   rawText: string,
   opts?: { sourceId?: string; sourceUrl?: string }
@@ -60,9 +46,10 @@ export function parseTelegramPost(
   const text = rawText.replace(/\r/g, "").trim();
   const lower = text.toLowerCase();
 
-  const channel_slug = detectChannelSlug(lower);
+  const channel_slug = resolveChannelSlug(lower);
   const channelObj = CHANNELS.find((c) => c.slug === channel_slug);
-  const areaName = channelObj?.name || "Pune";
+  const explicitAreaMatch = text.match(/(?:area|locality|location)\s*[:\-–]\s*([^\n,]{3,45})/i);
+  const areaName = explicitAreaMatch?.[1]?.trim() || channelObj?.name || "Pune";
   const city = channelObj?.city === "pcmc" ? "PCMC" : "Pune";
 
   // Rent extraction
@@ -94,11 +81,73 @@ export function parseTelegramPost(
     if (v >= 1 && v <= 20) vacancies = v;
   }
 
+  // Detect PG / Hostel vs Flat / Room
+  const isPg = /\b(?:pg|p\.g\.|paying\s*guest|hostel|co-?living|coliving|dormitory|dorm|bunk\s*bed)\b/i.test(
+    lower
+  );
+  const listing_category: ListingCategory = isPg ? "pg" : "flat";
+
   // Room type
   let room_type: RoomType = "private";
   if (/master\s*bed/i.test(lower)) room_type = "master";
   else if (/\b(?:shared|sharing|twin|double\s*sharing|triple)\b/i.test(lower)) room_type = "shared";
   else if (/\b(?:full\s*flat|entire\s*flat)\b/i.test(lower)) room_type = "full_flat";
+
+  // PG-specific fields
+  let pg_sharing: string | null = null;
+  let pg_occupant: string | null = null;
+  let pg_food_included = false;
+  const pg_meals: string[] = [];
+  const pg_services: string[] = [];
+  const pg_rules: string[] = [];
+  let pg_gate_closing: string | null = null;
+
+  if (isPg) {
+    if (/\b(?:4\s*\+|four\s*sharing|4\s*sharing|dormitory|dorm)\b/i.test(lower)) pg_sharing = "four_plus";
+    else if (/\b(?:triple|3\s*sharing)\b/i.test(lower)) pg_sharing = "triple";
+    else if (/\b(?:double|twin|2\s*sharing)\b/i.test(lower)) pg_sharing = "double";
+    else if (/\b(?:single|private|1\s*sharing)\b/i.test(lower)) pg_sharing = "single";
+    else pg_sharing = "double";
+
+    room_type = pg_sharing === "single" ? "private" : "shared";
+
+    if (/\b(?:student|students|college)\b/i.test(lower) && !/\bworking\b/i.test(lower)) pg_occupant = "student";
+    else if (/\b(?:working|professional|corporate|it\s*prof)\b/i.test(lower) && !/\bstudent\b/i.test(lower)) pg_occupant = "working";
+    else pg_occupant = "any";
+
+    if (
+      /\b(?:food|meals?|mess|tiffin|breakfast|lunch|dinner)\b/i.test(lower) &&
+      !/\bno\s*food|without\s*food\b/i.test(lower)
+    ) {
+      pg_food_included = true;
+      if (/\bbreakfast\b/i.test(lower)) pg_meals.push("breakfast");
+      if (/\blunch\b/i.test(lower)) pg_meals.push("lunch");
+      if (/\bdinner\b/i.test(lower)) pg_meals.push("dinner");
+      if (pg_meals.length === 0) pg_meals.push("breakfast", "dinner");
+    }
+
+    if (/wi-?fi|internet|broadband/i.test(lower)) pg_services.push("wifi");
+    if (/\bac\b|air\s*condition/i.test(lower) && !/non[\s-]*ac/i.test(lower)) pg_services.push("ac");
+    if (/housekeeping|cleaning|maid/i.test(lower)) pg_services.push("housekeeping");
+    if (/laundry/i.test(lower)) pg_services.push("laundry");
+    if (/washing\s*machine/i.test(lower)) pg_services.push("washing_machine");
+    if (/fridge|refrigerator/i.test(lower)) pg_services.push("fridge");
+    if (/geyser|hot\s*water/i.test(lower)) pg_services.push("geyser");
+    if (/attached\s*(?:bath|washroom|toilet)/i.test(lower)) pg_services.push("attached_bath");
+    if (/power\s*backup|inverter|\bdg\b/i.test(lower)) pg_services.push("power_backup");
+    if (/cctv|security|guard|biometric/i.test(lower)) pg_services.push("cctv");
+    if (/parking|two[\s-]*wheeler|four[\s-]*wheeler/i.test(lower)) pg_services.push("parking");
+    if (/study\s*table|desk/i.test(lower)) pg_services.push("study_table");
+
+    if (/no\s*curfew|no\s*restriction|24x7|24\s*hours/i.test(lower)) {
+      pg_rules.push("no_curfew");
+      pg_gate_closing = "No Curfew";
+    }
+    if (/visitors?\s*allowed|guests?\s*allowed/i.test(lower)) pg_rules.push("visitors_allowed");
+    if (/no\s*smoking|non[\s-]*smoker/i.test(lower)) pg_rules.push("no_smoking");
+    if (/no\s*(?:alcohol|drinking|drinks)/i.test(lower)) pg_rules.push("no_alcohol");
+    if (/veg\s*only|pure\s*veg|vegetarian\s*only/i.test(lower)) pg_rules.push("veg_only");
+  }
 
   // Gender preference
   let gender_pref: GenderPref = "any";
@@ -109,7 +158,7 @@ export function parseTelegramPost(
   }
 
   // Furnishing
-  let furnishing: FurnishingType = "semi_furnished";
+  let furnishing: FurnishingType = isPg ? "fully_furnished" : "semi_furnished";
   if (/fully\s*furnished|full\s*furnished/i.test(lower)) furnishing = "fully_furnished";
   else if (/unfurnished|un-furnished/i.test(lower)) furnishing = "unfurnished";
 
@@ -164,14 +213,24 @@ export function parseTelegramPost(
   return {
     sourceId: opts?.sourceId,
     sourceUrl: opts?.sourceUrl,
-    title: title.length >= 5 ? title : `Room in ${areaName}`,
+    title: title.length >= 5 ? title : `${isPg ? "PG" : "Room"} in ${areaName}`,
+    listing_category,
     channel_slug,
+    area_name: areaName,
     room_type,
     gender_pref,
     furnishing,
     rent,
     deposit,
     vacancies,
+    pg_sharing,
+    pg_occupant,
+    pg_food_included,
+    pg_meals,
+    pg_services,
+    pg_rules,
+    pg_gate_closing,
+    pg_room_options: isPg ? [{ sharing: pg_sharing || "double", rent, deposit }] : [],
     is_broker,
     address_line1,
     landmark,

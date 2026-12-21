@@ -74,6 +74,31 @@ export function resolveCoords(l: { latitude?: number | null; longitude?: number 
   return ch ? [ch.lat, ch.lng] : [18.5204, 73.8567];
 }
 
+export function resolveChannelSlug(areaText: string): string {
+  const lower = areaText.toLowerCase().trim();
+  const ordered = [...CHANNELS].sort((a, b) => b.name.length - a.name.length);
+  for (const c of ordered) {
+    const slugWords = c.slug.replace(/-/g, " ");
+    if (
+      lower.includes(c.name.toLowerCase()) ||
+      lower.includes(c.slug) ||
+      lower.includes(slugWords)
+    ) {
+      return c.slug;
+    }
+  }
+  if (lower.includes("hinjewadi") || lower.includes("hinjawadi")) return "hinjewadi-ph-1";
+  if (lower.includes("magarpatta") || lower.includes("hadapsar") || lower.includes("amanora")) return "magarpatta-city";
+  if (lower.includes("viman") || lower.includes("koregaon") || lower.includes("kalyani") || lower.includes("wadgaon")) return "viman-nagar";
+  if (lower.includes("bavdhan") || lower.includes("pashan") || lower.includes("sus")) return "baner";
+  if (lower.includes("karve") || lower.includes("warje") || lower.includes("shivajinagar") || lower.includes("deccan")) return "kothrud";
+  if (lower.includes("punawale") || lower.includes("tathawade") || lower.includes("marunji")) return "wakad";
+  if (lower.includes("akurdi") || lower.includes("nigdi") || lower.includes("pradhikaran")) return "chinchwad";
+  if (lower.includes("saudagar")) return "pimple-saudagar";
+  if (lower.includes("nilakh")) return "pimple-nilakh";
+  return "baner";
+}
+
 export function osmEmbedUrl(lat: number, lng: number): string {
   const d = 0.009;
   const bbox = `${(lng - d).toFixed(5)},${(lat - d).toFixed(5)},${(lng + d).toFixed(5)},${(lat + d).toFixed(5)}`;

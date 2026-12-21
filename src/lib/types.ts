@@ -5,6 +5,12 @@ export type RoomType = "private" | "shared" | "master" | "full_flat";
 export type FurnishingType = "unfurnished" | "semi_furnished" | "fully_furnished";
 export type GenderPref = "any" | "male" | "female";
 
+export interface PgRoomOption {
+  sharing: string;
+  rent: number;
+  deposit: number;
+}
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -26,6 +32,7 @@ export interface Listing {
   id: number;
   owner_id: string;
   channel_slug: string;
+  area_name?: string | null;
   title: string;
   description: string;
   room_type: RoomType;
@@ -60,6 +67,7 @@ export interface Listing {
   pg_services?: string[];
   pg_rules?: string[];
   pg_gate_closing?: string | null;
+  pg_room_options?: PgRoomOption[];
   created_at: string;
   listing_photos?: ListingPhoto[];
   profiles?: { full_name?: string; verified: boolean } | null;

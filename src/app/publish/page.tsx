@@ -12,8 +12,9 @@ import {
   PG_SERVICES_LIST,
   PG_SHARING_OPTIONS,
 } from "@/lib/constants";
+import { resolveChannelSlug } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { Listing, ListingCategory, ListingPhoto } from "@/lib/types";
+import type { Listing, ListingCategory, ListingPhoto, PgRoomOption } from "@/lib/types";
 
 const MAX_PHOTOS = 5;
 
@@ -63,6 +64,7 @@ function PublishForm() {
   const [form, setForm] = useState({
     title: "",
     listing_category: "flat" as ListingCategory,
+    area_name: "",
     channel_slug: "wakad",
     room_type: "private",
     gender_pref: "any",
@@ -78,6 +80,7 @@ function PublishForm() {
     pg_services: ["wifi", "housekeeping", "geyser"] as string[],
     pg_rules: ["no_smoking"] as string[],
     pg_gate_closing: "No Curfew",
+    pg_room_options: [{ sharing: "double", rent: 9000, deposit: 15000 }] as PgRoomOption[],
     is_broker: false,
     hide_contact: true,
     address_line1: "",
@@ -127,6 +130,10 @@ function PublishForm() {
         setForm({
           title: row.title,
           listing_category: row.listing_category || "flat",
+          area_name:
+            row.area_name ||
+            CHANNELS.find((c) => c.slug === row.channel_slug)?.name ||
+            row.channel_slug,
           channel_slug: row.channel_slug,
           room_type: row.room_type,
           gender_pref: row.gender_pref,
@@ -142,6 +149,10 @@ function PublishForm() {
           pg_services: row.pg_services || [],
           pg_rules: row.pg_rules || [],
           pg_gate_closing: row.pg_gate_closing || "No Curfew",
+          pg_room_options:
+            row.pg_room_options && row.pg_room_options.length > 0
+              ? row.pg_room_options
+              : [{ sharing: row.pg_sharing || "double", rent: row.rent, deposit: row.deposit }],
           is_broker: row.is_broker,
           hide_contact: row.hide_contact,
           address_line1: row.address_line1,
@@ -171,6 +182,29 @@ function PublishForm() {
         : [...current, value];
       return { ...prev, [field]: next };
     });
+  }
+
+  function addPgOption() {
+    setForm((prev) => ({
+      ...prev,
+      pg_room_options: [...prev.pg_room_options, { sharing: "triple", rent: 7500, deposit: 12000 }],
+    }));
+  }
+
+  function updatePgOption(index: number, patch: Partial<PgRoomOption>) {
+    setForm((prev) => ({
+      ...prev,
+      pg_room_options: prev.pg_room_options.map((opt, idx) =>
+        idx === index ? { ...opt, ...patch } : opt
+      ),
+    }));
+  }
+
+  function removePgOption(index: number) {
+    setForm((prev) => ({
+      ...prev,
+      pg_room_options: prev.pg_room_options.filter((_, idx) => idx !== index),
+    }));
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -217,23 +251,41 @@ function PublishForm() {
     }
 
     const isPg = form.listing_category === "pg";
+    const areaName = form.area_name.trim() || "Pune";
+    const sanitizedPgOptions = isPg
+      ? form.pg_room_options.map((opt) => ({
+          sharing: opt.sharing || "double",
+          rent: Math.max(1000, Number(opt.rent) || 1000),
+          deposit: Math.max(0, Number(opt.deposit) || 0),
+        }))
+      : [];
+    const primaryPgOption =
+      sanitizedPgOptions.length > 0
+        ? [...sanitizedPgOptions].sort((a, b) => a.rent - b.rent)[0]
+        : null;
+
     const payload = {
       ...form,
-      room_type: isPg ? (form.pg_sharing === "single" ? "private" : "shared") : form.room_type,
+      area_name: areaName,
+      channel_slug: resolveChannelSlug(areaName),
+      room_type: isPg
+        ? (primaryPgOption?.sharing === "single" ? "private" : "shared")
+        : form.room_type,
       furnishing: isPg ? "fully_furnished" : form.furnishing,
-      pg_sharing: isPg ? form.pg_sharing : null,
+      pg_sharing: isPg ? (primaryPgOption?.sharing || form.pg_sharing) : null,
       pg_occupant: isPg ? form.pg_occupant : null,
       pg_food_included: isPg ? form.pg_food_included : false,
       pg_meals: isPg && form.pg_food_included ? form.pg_meals : [],
       pg_services: isPg ? form.pg_services : [],
       pg_rules: isPg ? form.pg_rules : [],
       pg_gate_closing: isPg ? form.pg_gate_closing.trim() || null : null,
+      pg_room_options: sanitizedPgOptions,
       address_line2: form.address_line2 || null,
       phone: form.phone || null,
       whatsapp: form.whatsapp || null,
       email: form.email || null,
-      rent: Number(form.rent),
-      deposit: Number(form.deposit),
+      rent: isPg && primaryPgOption ? primaryPgOption.rent : Number(form.rent),
+      deposit: isPg && primaryPgOption ? primaryPgOption.deposit : Number(form.deposit),
       vacancies: Math.max(1, Number(form.vacancies) || 1),
       status: "pending_review",
     };
@@ -425,9 +477,13 @@ function PublishForm() {
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Locality / Area *</label>
-            <select value={form.channel_slug} onChange={(e) => setForm({ ...form, channel_slug: e.target.value })} className="w-full border rounded-lg px-3 py-2">
-              {CHANNELS.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </select>
+            <input
+              required
+              value={form.area_name}
+              onChange={(e) => setForm({ ...form, area_name: e.target.value })}
+              className="w-full border rounded-lg px-3 py-2"
+              placeholder="e.g., Wakad, Koregaon Park, Bavdhan"
+            />
           </div>
           {form.listing_category === "flat" ? (
             <div>
@@ -441,22 +497,95 @@ function PublishForm() {
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-semibold mb-1">PG Sharing Type *</label>
-              <select value={form.pg_sharing} onChange={(e) => setForm({ ...form, pg_sharing: e.target.value })} className="w-full border rounded-lg px-3 py-2">
-                {PG_SHARING_OPTIONS.map((opt) => (
+              <label className="block text-xs font-semibold mb-1">Suitable For</label>
+              <select value={form.pg_occupant} onChange={(e) => setForm({ ...form, pg_occupant: e.target.value })} className="w-full border rounded-lg px-3 py-2">
+                {PG_OCCUPANT_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>
             </div>
           )}
-          <div>
-            <label className="block text-xs font-semibold mb-1">Rent (₹/mo) *</label>
-            <input type="number" required min={1000} value={form.rent} onChange={(e) => setForm({ ...form, rent: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold mb-1">Deposit (₹)</label>
-            <input type="number" min={0} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
-          </div>
+          {form.listing_category === "flat" ? (
+            <>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Rent (₹/mo) *</label>
+                <input type="number" required min={1000} value={form.rent} onChange={(e) => setForm({ ...form, rent: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Deposit (₹)</label>
+                <input type="number" min={0} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
+              </div>
+            </>
+          ) : (
+            <div className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div className="text-xs font-bold">Sharing, Rent &amp; Deposit Combinations *</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Add all available sharing plans (e.g., Single, Double, Triple) with their rent &amp; deposit.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={addPgOption}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition"
+                >
+                  + Add Sharing Option
+                </button>
+              </div>
+              <div className="space-y-2">
+                {form.pg_room_options.map((opt, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                    <div className="sm:col-span-4">
+                      <label className="block text-[11px] font-semibold mb-1">Sharing Type</label>
+                      <select
+                        value={opt.sharing}
+                        onChange={(e) => updatePgOption(idx, { sharing: e.target.value })}
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      >
+                        {PG_SHARING_OPTIONS.map((s) => (
+                          <option key={s.id} value={s.id}>{s.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block text-[11px] font-semibold mb-1">Rent (₹/mo) *</label>
+                      <input
+                        type="number"
+                        required
+                        min={1000}
+                        value={opt.rent}
+                        onChange={(e) => updatePgOption(idx, { rent: Number(e.target.value) })}
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block text-[11px] font-semibold mb-1">Deposit (₹) *</label>
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        value={opt.deposit}
+                        onChange={(e) => updatePgOption(idx, { deposit: Number(e.target.value) })}
+                        className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 flex justify-end">
+                      {form.pg_room_options.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removePgOption(idx)}
+                          className="text-xs font-semibold text-red-600 hover:underline px-2 py-1.5"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold mb-1">Vacancies *</label>
             <input type="number" required min={1} max={20} value={form.vacancies} onChange={(e) => setForm({ ...form, vacancies: Number(e.target.value) })} className="w-full border rounded-lg px-3 py-2" />
@@ -473,22 +602,13 @@ function PublishForm() {
               <option value="female">Female Only</option>
             </select>
           </div>
-          {form.listing_category === "flat" ? (
+          {form.listing_category === "flat" && (
             <div>
               <label className="block text-xs font-semibold mb-1">Furnishing</label>
               <select value={form.furnishing} onChange={(e) => setForm({ ...form, furnishing: e.target.value })} className="w-full border rounded-lg px-3 py-2">
                 <option value="fully_furnished">Fully Furnished</option>
                 <option value="semi_furnished">Semi-Furnished</option>
                 <option value="unfurnished">Unfurnished</option>
-              </select>
-            </div>
-          ) : (
-            <div>
-              <label className="block text-xs font-semibold mb-1">Suitable For</label>
-              <select value={form.pg_occupant} onChange={(e) => setForm({ ...form, pg_occupant: e.target.value })} className="w-full border rounded-lg px-3 py-2">
-                {PG_OCCUPANT_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>{opt.label}</option>
-                ))}
               </select>
             </div>
           )}
@@ -676,10 +796,16 @@ function PublishForm() {
             <input type="checkbox" checked={form.is_broker} onChange={(e) => setForm({ ...form, is_broker: e.target.checked })} />
             Brokerage applicable
           </label>
-          <label className="sm:col-span-2 flex items-center gap-2 text-xs font-semibold text-teal-800">
-            <input type="checkbox" checked={form.hide_contact} onChange={(e) => setForm({ ...form, hide_contact: e.target.checked })} />
-            🔒 Keep my phone, WhatsApp &amp; exact flat number private until I approve seekers (Recommended)
-          </label>
+          {form.listing_category === "flat" ? (
+            <label className="sm:col-span-2 flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300">
+              <input type="checkbox" checked={form.hide_contact} onChange={(e) => setForm({ ...form, hide_contact: e.target.checked })} />
+              🔒 Keep my phone, WhatsApp &amp; exact flat number private until I approve seekers (Recommended)
+            </label>
+          ) : (
+            <p className="sm:col-span-2 text-xs text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl px-3 py-2">
+              ℹ️ For PG listings, phone, WhatsApp, email &amp; full address are shown directly to all logged-in users.
+            </p>
+          )}
           {err && <p className="sm:col-span-2 text-xs text-red-700 bg-red-50 p-2 rounded">{err}</p>}
           <div className="sm:col-span-2 pt-2 flex gap-2">
             <button disabled={loading} type="submit" className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-5 py-2.5 rounded-lg disabled:opacity-60">

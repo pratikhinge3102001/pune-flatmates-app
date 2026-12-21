@@ -372,16 +372,24 @@ export default function AdminPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold mb-0.5">Area</label>
+                    <label className="block text-[11px] font-semibold mb-0.5">Category</label>
                     <select
-                      value={d.channel_slug}
-                      onChange={(e) => updateDraft(idx, { channel_slug: e.target.value })}
+                      value={d.listing_category}
+                      onChange={(e) => updateDraft(idx, { listing_category: e.target.value as "flat" | "pg" })}
                       className="w-full border rounded-lg px-2.5 py-1.5"
                     >
-                      {CHANNELS.map((c) => (
-                        <option key={c.slug} value={c.slug}>{c.name}</option>
-                      ))}
+                      <option value="flat">🏢 Flat / Room</option>
+                      <option value="pg">🛏️ PG / Hostel</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-0.5">Area / Locality</label>
+                    <input
+                      value={d.area_name}
+                      onChange={(e) => updateDraft(idx, { area_name: e.target.value })}
+                      placeholder="e.g., Wakad, Koregaon Park"
+                      className="w-full border rounded-lg px-2.5 py-1.5"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold mb-0.5">Rent (₹)</label>

@@ -29,7 +29,8 @@ export default function ListingDetailPage() {
       setListing(row);
       if (!user) return;
       const isOwner = row.owner_id === user.id;
-      if (isOwner || isAdmin || (!row.hide_contact && row.status !== "filled")) {
+      const isOpenPg = row.listing_category === "pg" && row.status !== "filled";
+      if (isOwner || isAdmin || isOpenPg || (!row.hide_contact && row.status !== "filled")) {
         setCanSee(true);
       }
       const { data: rq } = await supabase
@@ -137,6 +138,34 @@ export default function ListingDetailPage() {
 
           {listing.listing_category === "pg" && (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-3">
+              {listing.pg_room_options && listing.pg_room_options.length > 0 && (
+                <div>
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                    🛏️ Sharing, Rent &amp; Deposit Options
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {listing.pg_room_options.map((opt, idx) => (
+                      <div
+                        key={`${opt.sharing}-${idx}`}
+                        className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-bold text-purple-800 dark:text-purple-300">
+                          {pgSharingLabel(opt.sharing)}
+                        </span>
+                        <div className="text-right">
+                          <div className="font-extrabold text-slate-900 dark:text-white">
+                            {fmtINR(opt.rent)}/mo
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Deposit: {fmtINR(opt.deposit)}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                   🍽️ Food &amp; Meals
@@ -223,6 +252,18 @@ export default function ListingDetailPage() {
                   ✉️ {listing.email}
                 </a>
               )}
+            </div>
+          ) : listing.listing_category === "pg" && !user ? (
+            <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">
+                Sign in to view this PG&apos;s phone number, email &amp; full address.
+              </span>
+              <a
+                href={`/login?next=/listings/${id}`}
+                className="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white transition"
+              >
+                Sign In
+              </a>
             </div>
           ) : myReq?.status === "pending" ? (
             <div className="text-xs bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 p-3 rounded-xl">Your contact request is waiting for approval.</div>

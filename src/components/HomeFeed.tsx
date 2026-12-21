@@ -30,7 +30,7 @@ export function HomeFeed({
   supabaseConfigured: boolean;
 }) {
   const [category, setCategory] = useState<"all" | "flat" | "pg">("all");
-  const [area, setArea] = useState("all");
+  const [areaQuery, setAreaQuery] = useState("");
   const [gender, setGender] = useState("all");
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
   const [maxRent, setMaxRent] = useState(40000);
@@ -39,7 +39,15 @@ export function HomeFeed({
   const filtered = initialListings.filter((l) => {
     const cat = l.listing_category || "flat";
     if (category !== "all" && cat !== category) return false;
-    if (area !== "all" && l.channel_slug !== area) return false;
+    const q = areaQuery.trim().toLowerCase();
+    if (q) {
+      const chName = CHANNELS.find((c) => c.slug === l.channel_slug)?.name || "";
+      const haystack = [l.area_name, l.channel_slug, chName, l.landmark, l.address_line1, l.city]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     if (gender !== "all" && l.gender_pref !== gender && l.gender_pref !== "any") return false;
     if (noBrokerOnly && l.is_broker) return false;
     if (l.rent > maxRent) return false;
@@ -124,16 +132,13 @@ export function HomeFeed({
             </button>
           ))}
         </div>
-        <select
-          value={area}
-          onChange={(e) => setArea(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        >
-          <option value="all">All Pune &amp; PCMC Areas</option>
-          {CHANNELS.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
+        <input
+          type="text"
+          value={areaQuery}
+          onChange={(e) => setAreaQuery(e.target.value)}
+          placeholder="Search area (e.g. Wakad, Koregaon Park)..."
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[190px] flex-1 sm:flex-initial focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
         <select
           value={gender}
           onChange={(e) => setGender(e.target.value)}
@@ -203,7 +208,7 @@ export function HomeFeed({
                     )}
                     <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5">
                       <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold leading-none bg-slate-900/85 text-white backdrop-blur-sm truncate min-w-0">
-                        #{l.channel_slug}
+                        #{l.area_name || l.channel_slug}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {l.profiles?.verified && <VerifiedBadge className="shadow-sm backdrop-blur-sm" />}
@@ -224,6 +229,9 @@ export function HomeFeed({
                 <div className="px-0.5 space-y-1.5 flex-1 flex flex-col">
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                      {l.listing_category === "pg" && (l.pg_room_options?.length || 0) > 1 && (
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">From</span>
+                      )}
                       {fmtINR(l.rent)}
                       <span className="text-xs font-medium text-slate-500 dark:text-slate-400"> / mo</span>
                     </div>
@@ -247,9 +255,17 @@ export function HomeFeed({
                   <div className="flex flex-wrap gap-1.5 text-[11px] pt-1">
                     {l.listing_category === "pg" ? (
                       <>
-                        <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-semibold">
-                          🛏️ PG &bull; {pgSharingLabel(l.pg_sharing)}
-                        </span>
+                        {l.pg_room_options && l.pg_room_options.length > 0 ? (
+                          l.pg_room_options.map((opt, idx) => (
+                            <span key={`${opt.sharing}-${idx}`} className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-semibold">
+                              🛏️ {pgSharingLabel(opt.sharing)} &bull; {fmtINR(opt.rent)}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-semibold">
+                            🛏️ PG &bull; {pgSharingLabel(l.pg_sharing)}
+                          </span>
+                        )}
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {genderLabel(l.gender_pref)}
                         </span>
