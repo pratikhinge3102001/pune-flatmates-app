@@ -359,18 +359,18 @@ export function ServiceSeekersTab({
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search service, custom request, or area..."
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[190px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full sm:flex-1 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-0 sm:min-w-[190px] focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
         <select
           value={filterCategory}
           onChange={(e) => setFilterCategory(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
         >
           <option value="all">All Services</option>
           <option value="custom">✨ Custom / Unlisted Requests</option>
@@ -417,7 +417,7 @@ export function ServiceSeekersTab({
             return (
               <article
                 key={s.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all flex flex-col gap-3"
+                className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

@@ -158,11 +158,11 @@ export default function MyListingsPage() {
       </div>
 
       {/* Clean 2-Tab Switcher: Flats & PGs vs Services */}
-      <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+      <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
         <button
           type="button"
           onClick={() => setActiveTab("stays")}
-          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
             activeTab === "stays"
               ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
               : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -179,7 +179,7 @@ export default function MyListingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab("services")}
-          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
             activeTab === "services"
               ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
               : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"

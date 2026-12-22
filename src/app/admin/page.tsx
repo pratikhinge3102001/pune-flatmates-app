@@ -309,11 +309,11 @@ export default function AdminPage() {
           <h1 className="text-xl font-bold">Admin Moderation</h1>
           <p className="text-xs text-slate-500">Approve rooms/PGs, local services, contact requests, and user accounts.</p>
         </div>
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs font-bold">
+        <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs font-bold">
           <button
             type="button"
             onClick={() => setAdminTab("rooms")}
-            className={`px-3.5 py-2 rounded-lg transition ${
+            className={`px-3 py-2 rounded-lg transition text-center ${
               adminTab === "rooms"
                 ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
                 : "text-slate-600 dark:text-slate-400"
@@ -324,13 +324,13 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={() => setAdminTab("services")}
-            className={`px-3.5 py-2 rounded-lg transition ${
+            className={`px-3 py-2 rounded-lg transition text-center ${
               adminTab === "services"
                 ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
-            🛠️ Services Moderation ({pendingServicesCount})
+            🛠️ Services ({pendingServicesCount})
           </button>
         </div>
       </div>

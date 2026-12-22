@@ -61,18 +61,18 @@ export function HomeFeed({
   return (
     <div className="space-y-4">
       {/* Top Section Switcher: Stays vs Local Services */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
           <Link
             href="/"
-            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2 rounded-xl bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm flex items-center justify-center gap-1.5"
           >
             <span>🏠</span>
             <span>Flats &amp; PGs</span>
           </Link>
           <Link
             href="/services"
-            className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5"
+            className="px-3 sm:px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1.5"
           >
             <span>🛠️</span>
             <span>Local Services</span>
@@ -80,7 +80,7 @@ export function HomeFeed({
         </div>
         <Link
           href="/publish"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold text-xs shadow-sm hover:brightness-110 transition"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold text-xs shadow-sm hover:brightness-110 transition"
         >
           <span>+ Post Flat / PG</span>
         </Link>
@@ -143,18 +143,18 @@ export function HomeFeed({
       </div>
 
       {/* Clean Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
         <input
           type="text"
           value={areaQuery}
           onChange={(e) => setAreaQuery(e.target.value)}
           placeholder="Search area (Wakad, Baner, Hinjewadi)..."
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[190px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="col-span-2 sm:flex-1 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-0 sm:min-w-[190px] focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
         <select
           value={gender}
           onChange={(e) => setGender(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
         >
           <option value="all">Any Gender</option>
           <option value="male">Male Only</option>
@@ -163,7 +163,7 @@ export function HomeFeed({
         <select
           value={maxRent}
           onChange={(e) => setMaxRent(Number(e.target.value))}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
         >
           <option value={40000}>Any Rent</option>
           <option value={12000}>Up to ₹12,000</option>
@@ -171,7 +171,7 @@ export function HomeFeed({
           <option value={20000}>Up to ₹20,000</option>
           <option value={30000}>Up to ₹30,000</option>
         </select>
-        <label className="flex items-center gap-2 text-xs md:text-sm font-medium px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+        <label className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2 text-xs md:text-sm font-medium px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           <input
             type="checkbox"
             checked={noBrokerOnly}
@@ -189,7 +189,7 @@ export function HomeFeed({
               setMaxRent(40000);
               setNoBrokerOnly(false);
             }}
-            className="text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+            className="col-span-2 sm:col-span-1 text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
           >
             Clear
           </button>

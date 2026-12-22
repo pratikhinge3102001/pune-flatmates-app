@@ -375,24 +375,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="md:hidden sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
-            <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
-              <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center">
+          <header className="md:hidden sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+            <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white min-w-0 shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0">
                 PS
               </span>
-              <span>PuneSettle</span>
+              <span className="truncate">PuneSettle</span>
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               <InstallPwaButton compact />
               <ThemeToggle compact />
               {!authReady ? (
                 <span className="text-xs text-slate-400">...</span>
               ) : userEmail ? (
                 <>
-                  {isVerified && <VerifiedBadge />}
+                  {isVerified && <VerifiedBadge className="hidden sm:inline-flex" />}
                   <button
                     onClick={handleLogout}
-                    className="text-xs font-semibold px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                    className="text-xs font-semibold px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
                   >
                     Log Out
                   </button>
@@ -400,7 +400,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <Link
                   href="/login"
-                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-600 text-white"
+                  className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-teal-600 text-white whitespace-nowrap"
                 >
                   Login
                 </Link>
@@ -408,7 +408,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 p-4 md:p-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
+          <main className="flex-1 p-3 sm:p-4 md:p-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto min-w-0 overflow-x-hidden">
             {!isSupabaseConfigured() && (
               <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
                 <strong>Setup needed:</strong> Add your Supabase URL &amp; Publishable Key in <code>.env.local</code>, run <code>supabase/schema.sql</code>, and restart <code>npm run dev</code>.

@@ -420,14 +420,14 @@ function PublishForm() {
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
         {/* Single Clean 3-Way Post Type Selector */}
         {!editId && !editServiceId && (
-          <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-5 text-xs sm:text-sm font-bold">
+          <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-5 text-[11px] sm:text-sm font-bold">
             <button
               type="button"
               onClick={() => {
                 setPostKind("room_pg");
                 setForm((prev) => ({ ...prev, listing_category: "flat" }));
               }}
-              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-1.5 sm:py-2.5 sm:px-2 rounded-xl transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center ${
                 postKind === "room_pg" && form.listing_category === "flat"
                   ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -442,7 +442,7 @@ function PublishForm() {
                 setPostKind("room_pg");
                 setForm((prev) => ({ ...prev, listing_category: "pg" }));
               }}
-              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-1.5 sm:py-2.5 sm:px-2 rounded-xl transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center ${
                 postKind === "room_pg" && form.listing_category === "pg"
                   ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -454,7 +454,7 @@ function PublishForm() {
             <button
               type="button"
               onClick={() => setPostKind("service")}
-              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-1.5 sm:py-2.5 sm:px-2 rounded-xl transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center ${
                 postKind === "service"
                   ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"

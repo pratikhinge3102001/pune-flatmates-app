@@ -206,11 +206,11 @@ export default function SeekersPage() {
   return (
     <div className="space-y-5">
       {/* Clean 2-Tab Switcher: Room Seekers vs Service Seekers */}
-      <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+      <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
         <button
           type="button"
           onClick={() => setSeekerTab("rooms")}
-          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
             seekerTab === "rooms"
               ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
               : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -222,7 +222,7 @@ export default function SeekersPage() {
         <button
           type="button"
           onClick={() => setSeekerTab("services")}
-          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
             seekerTab === "services"
               ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
               : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -437,11 +437,11 @@ export default function SeekersPage() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
         <select
           value={filterArea}
           onChange={(e) => setFilterArea(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
         >
           <option value="all">All Preferred Areas</option>
           {CHANNELS.map((c) => (
@@ -451,7 +451,7 @@ export default function SeekersPage() {
         <select
           value={filterRoom}
           onChange={(e) => setFilterRoom(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
         >
           <option value="all">Any Room Type</option>
           <option value="private">Private Room</option>
@@ -462,7 +462,7 @@ export default function SeekersPage() {
         <select
           value={minBudgetFilter}
           onChange={(e) => setMinBudgetFilter(Number(e.target.value))}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
         >
           <option value={0}>Any Budget</option>
           <option value={10000}>Budget ₹10,000+</option>
