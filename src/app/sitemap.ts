@@ -5,7 +5,7 @@ export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://pune-flatmates-app.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
   ).replace(/\/+$/, "");
 
   const staticRoutes: MetadataRoute.Sitemap = [

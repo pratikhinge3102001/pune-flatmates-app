@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Pune & PCMC Flatmates",
-  "short_name": "PuneFlatmates",
-  "description": "Moderated Pune & PCMC flatmates platform with privacy-first contact sharing and Telegram broadcasts.",
+  "name": "PuneSettle — Rooms, PGs & Local Services",
+  "short_name": "PuneSettle",
+  "description": "Moderated Pune & PCMC rooms, PGs, flatmates, and hyperlocal day-to-day services with privacy-first contact sharing.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

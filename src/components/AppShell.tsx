@@ -280,10 +280,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 dark:bg-slate-950 dark:border-r dark:border-slate-800/80 text-white shrink-0 sticky top-0 h-screen">
           <div className="p-4 border-b border-slate-800/80 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-teal-500/20">
-              PF
+              PS
             </div>
             <div>
-              <div className="font-bold text-sm tracking-tight">Pune Flatmates</div>
+              <div className="font-bold text-sm tracking-tight">PuneSettle</div>
               <div className="text-[11px] text-slate-400">Rooms, Seekers &amp; Local Services</div>
             </div>
           </div>
@@ -343,9 +343,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <header className="md:hidden sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
               <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center">
-                PF
+                PS
               </span>
-              <span>Pune &amp; PCMC</span>
+              <span>PuneSettle</span>
             </Link>
             <div className="flex items-center gap-2">
               <InstallPwaButton compact />

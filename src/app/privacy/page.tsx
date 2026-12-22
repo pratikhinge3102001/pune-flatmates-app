@@ -5,7 +5,7 @@ export default function PrivacyPolicyPage() {
     <div className="max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-8 shadow-sm space-y-4 text-sm text-slate-700 dark:text-slate-300">
       <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Privacy Policy</h1>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Last updated: December 2026 &bull; Pune &amp; PCMC Flatmates
+        Last updated: December 2026 &bull; PuneSettle
       </p>
 
       <section className="space-y-2">

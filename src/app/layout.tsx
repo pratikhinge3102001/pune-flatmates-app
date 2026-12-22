@@ -15,40 +15,42 @@ const googleVerificationToken = rawGoogleVerification
   : undefined;
 
 const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://pune-flatmates-app.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
 ).replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Pune & PCMC Flatmates — Verified Rooms, Shared Flats & Co-living",
-    template: "%s | Pune & PCMC Flatmates",
+    default: "PuneSettle — Verified Rooms, PGs, Flatmates & Local Services in Pune & PCMC",
+    template: "%s | PuneSettle",
   },
   description:
-    "Find admin-verified rooms, shared flats, and flatmates across Pune & PCMC (Wakad, Baner, Hinjewadi, Kothrud, Viman Nagar, Kharadi) with privacy-first contact sharing.",
+    "Find admin-verified rooms, PGs, shared flats, flatmates, and trusted local services (maids, cooks, plumbers, electricians) across Pune & PCMC.",
   keywords: [
+    "PuneSettle",
     "Pune flatmates",
     "PCMC flatmates",
+    "PG in Pune",
     "rooms for rent in Pune",
     "flatmate in Wakad",
     "flatmate in Hinjewadi",
     "flatmate in Baner",
     "no broker rooms Pune",
-    "shared flat Pune",
+    "local services Pune",
   ],
   openGraph: {
     type: "website",
     url: siteUrl,
-    siteName: "Pune & PCMC Flatmates",
-    title: "Pune & PCMC Flatmates — Verified Rooms & Flatmates",
+    siteName: "PuneSettle",
+    title: "PuneSettle — Verified Rooms, PGs & Local Services in Pune & PCMC",
     description:
-      "Admin-moderated rooms & flatmates across Pune and PCMC with privacy-first contact sharing and real-time Telegram alerts.",
+      "Admin-moderated rooms, PGs, flatmates & hyperlocal day-to-day services across Pune and PCMC with privacy-first contact sharing.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pune & PCMC Flatmates",
+    title: "PuneSettle",
     description:
-      "Find verified rooms & flatmates across Pune & PCMC with privacy-first contact sharing.",
+      "Find verified rooms, PGs, flatmates & local services across Pune & PCMC with privacy-first contact sharing.",
   },
   robots: {
     index: true,
