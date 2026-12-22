@@ -264,11 +264,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
   }
 
-  const navItems: { href: string; label: string; icon: "browse" | "seekers" | "services" | "tg" | "post" | "mine" | "admin" }[] = [
-    { href: "/", label: "Browse", icon: "browse" },
-    { href: "/seekers", label: "Seekers", icon: "seekers" },
+  const sidebarGroups: {
+    heading: string;
+    items: { href: string; label: string; icon: "browse" | "seekers" | "services" | "tg" | "post" | "mine" | "admin" }[];
+  }[] = [
+    {
+      heading: "Stays (Flats & PGs)",
+      items: [
+        { href: "/", label: "Flats & PGs", icon: "browse" },
+        { href: "/seekers", label: "Room Seekers", icon: "seekers" },
+        { href: "/telegram", label: "TG Feed", icon: "tg" },
+      ],
+    },
+    {
+      heading: "Local Services",
+      items: [{ href: "/services", label: "Services", icon: "services" }],
+    },
+    {
+      heading: "Manage",
+      items: [
+        { href: "/publish", label: "Post", icon: "post" },
+        { href: "/my-listings", label: "My Posts", icon: "mine" },
+        ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "admin" as const }] : []),
+      ],
+    },
+  ];
+
+  const mobileNavItems: { href: string; label: string; icon: "browse" | "seekers" | "services" | "post" | "mine" | "admin" }[] = [
+    { href: "/", label: "Stays", icon: "browse" },
     { href: "/services", label: "Services", icon: "services" },
-    { href: "/telegram", label: "TG Feed", icon: "tg" },
+    { href: "/seekers", label: "Seekers", icon: "seekers" },
     { href: "/publish", label: "Post", icon: "post" },
     { href: "/my-listings", label: "My Posts", icon: "mine" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "admin" as const }] : []),
@@ -288,24 +313,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1">
-            {navItems.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                    active
-                      ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-900/40"
-                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
-                  }`}
-                >
-                  <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+          <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+            {sidebarGroups.map((group) => (
+              <div key={group.heading} className="space-y-1">
+                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  {group.heading}
+                </div>
+                {group.items.map((item) => {
+                  const active =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                        active
+                          ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-900/40"
+                          : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                      }`}
+                    >
+                      <NavIcon name={item.icon} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           <div className="p-3 border-t border-slate-800/80 space-y-2.5">
@@ -391,9 +426,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex justify-around py-1.5 px-1 shadow-lg">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 flex justify-around py-1.5 px-1 shadow-lg">
+          {mobileNavItems.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

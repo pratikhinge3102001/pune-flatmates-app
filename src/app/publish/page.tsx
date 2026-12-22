@@ -418,32 +418,50 @@ function PublishForm() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
-        {/* Top-level choice: Post a Room / PG vs List a Local Service */}
+        {/* Single Clean 3-Way Post Type Selector */}
         {!editId && !editServiceId && (
-          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/5 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl mb-5 text-xs sm:text-sm font-bold">
+          <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-5 text-xs sm:text-sm font-bold">
             <button
               type="button"
-              onClick={() => setPostKind("room_pg")}
-              className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
-                postKind === "room_pg"
-                  ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60"
+              onClick={() => {
+                setPostKind("room_pg");
+                setForm((prev) => ({ ...prev, listing_category: "flat" }));
+              }}
+              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+                postKind === "room_pg" && form.listing_category === "flat"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <span>🏠</span>
-              <span>Post a Room / PG</span>
+              <span>🏢</span>
+              <span>Flat / Room</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPostKind("room_pg");
+                setForm((prev) => ({ ...prev, listing_category: "pg" }));
+              }}
+              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+                postKind === "room_pg" && form.listing_category === "pg"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <span>🛏️</span>
+              <span>PG / Hostel</span>
             </button>
             <button
               type="button"
               onClick={() => setPostKind("service")}
-              className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
+              className={`py-2.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
                 postKind === "service"
-                  ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               <span>🛠️</span>
-              <span>List a Local Service</span>
+              <span>Local Service</span>
             </button>
           </div>
         )}
@@ -477,34 +495,6 @@ function PublishForm() {
                 : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}
             </p>
           </div>
-        </div>
-
-        {/* Listing Category Tabs: Flats vs PGs */}
-        <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl mb-5 text-xs sm:text-sm font-bold">
-          <button
-            type="button"
-            onClick={() => setForm((prev) => ({ ...prev, listing_category: "flat" }))}
-            className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
-              form.listing_category === "flat"
-                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            <span>🏢</span>
-            <span>Flat / Room</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setForm((prev) => ({ ...prev, listing_category: "pg" }))}
-            className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
-              form.listing_category === "pg"
-                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            <span>🛏️</span>
-            <span>PG / Hostel</span>
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">

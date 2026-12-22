@@ -54,90 +54,102 @@ export function HomeFeed({
     return true;
   });
 
+  const flatCount = initialListings.filter((l) => (l.listing_category || "flat") === "flat").length;
+  const pgCount = initialListings.filter((l) => l.listing_category === "pg").length;
+  const hasFilters = Boolean(areaQuery.trim() || gender !== "all" || noBrokerOnly || maxRent !== 40000);
+
   return (
-    <div className="space-y-5">
-      {/* Modern Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-6 md:p-8 shadow-lg">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="max-w-xl space-y-2.5">
+    <div className="space-y-4">
+      {/* Top Section Switcher: Stays vs Local Services */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm flex items-center gap-1.5"
+          >
+            <span>🏠</span>
+            <span>Flats &amp; PGs</span>
+          </Link>
+          <Link
+            href="/services"
+            className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5"
+          >
+            <span>🛠️</span>
+            <span>Local Services</span>
+          </Link>
+        </div>
+        <Link
+          href="/publish"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold text-xs shadow-sm hover:brightness-110 transition"
+        >
+          <span>+ Post Flat / PG</span>
+        </Link>
+      </div>
+
+      {/* Compact Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-5 md:p-6 shadow-md">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="max-w-xl space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] font-semibold tracking-wide">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>#pune-pcmc-flatmates &bull; {initialListings.length} verified listings</span>
+              <span>PuneSettle Stays &bull; {initialListings.length} verified listings</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight">
-              Find verified rooms &amp; flatmates across Pune &amp; PCMC
+            <h1 className="text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
+              Verified Flats, Rooms &amp; PGs in Pune &amp; PCMC
             </h1>
             <p className="text-xs md:text-sm text-teal-100/85">
-              Admin-moderated posts with privacy-first contact sharing and real-time Telegram alerts.
+              Admin-moderated stays with privacy-first contact sharing and Telegram alerts.
             </p>
-            <div className="pt-1 flex flex-wrap gap-2.5">
-              <Link
-                href="/publish"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs shadow hover:bg-teal-50 transition"
-              >
-                <span>+ Post a Room</span>
-              </Link>
-              <Link
-                href="/telegram"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs transition"
-              >
-                <span>Telegram Mirror →</span>
-              </Link>
-            </div>
           </div>
-
-          {/* Floating Hero SVG Illustration */}
-          <div className="hidden md:block shrink-0 animate-float-slow">
-            <svg className="w-44 h-36 text-teal-300/80" viewBox="0 0 200 160" fill="none">
-              <rect x="20" y="50" width="52" height="90" rx="6" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="2" />
-              <rect x="80" y="26" width="60" height="114" rx="6" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2" />
-              <rect x="148" y="64" width="36" height="76" rx="6" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="2" />
-              <rect x="32" y="66" width="10" height="12" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="50" y="66" width="10" height="12" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="32" y="88" width="10" height="12" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="50" y="88" width="10" height="12" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="94" y="44" width="12" height="14" rx="2" fill="#34d399" />
-              <rect x="114" y="44" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="94" y="68" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="114" y="68" width="12" height="14" rx="2" fill="#34d399" />
-              <rect x="94" y="92" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <rect x="114" y="92" width="12" height="14" rx="2" fill="currentColor" fillOpacity="0.6" />
-              <circle cx="166" cy="34" r="14" fill="#fbbf24" fillOpacity="0.85" />
-            </svg>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              href="/seekers"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs transition"
+            >
+              <span>Room Seekers →</span>
+            </Link>
+            <Link
+              href="/telegram"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs transition"
+            >
+              <span>TG Feed →</span>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Category Tabs + Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
-        <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "flat", label: "🏢 Flats" },
-              { id: "pg", label: "🛏️ PGs" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setCategory(tab.id)}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                category === tab.id
-                  ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Dedicated Stays Sub-Tabs: All / Flats / PGs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        {(
+          [
+            { id: "all", label: `All Stays (${initialListings.length})` },
+            { id: "flat", label: `🏢 Flats & Rooms (${flatCount})` },
+            { id: "pg", label: `🛏️ PGs & Hostels (${pgCount})` },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setCategory(tab.id)}
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+              category === tab.id
+                ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Clean Filter Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
         <input
           type="text"
           value={areaQuery}
           onChange={(e) => setAreaQuery(e.target.value)}
-          placeholder="Search area (e.g. Wakad, Koregaon Park)..."
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[190px] flex-1 sm:flex-initial focus:outline-none focus:ring-2 focus:ring-teal-500"
+          placeholder="Search area (Wakad, Baner, Hinjewadi)..."
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[190px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
         <select
           value={gender}
@@ -168,6 +180,20 @@ export function HomeFeed({
           />
           <span>No Broker</span>
         </label>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setAreaQuery("");
+              setGender("all");
+              setMaxRent(40000);
+              setNoBrokerOnly(false);
+            }}
+            className="text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {filtered.length === 0 ? (

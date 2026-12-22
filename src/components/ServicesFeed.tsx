@@ -57,30 +57,52 @@ export function ServicesFeed({
     return true;
   });
 
+  const hasFilters = Boolean(
+    area !== "all" || category !== "all" || mode !== "all" || gender !== "all" || verifiedOnly || query.trim()
+  );
+
   return (
-    <div className="space-y-5">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-6 md:p-7 shadow-lg">
+    <div className="space-y-4">
+      {/* Top Section Switcher: Stays vs Local Services */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5"
+          >
+            <span>🏠</span>
+            <span>Flats &amp; PGs</span>
+          </Link>
+          <Link
+            href="/services"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm flex items-center gap-1.5"
+          >
+            <span>🛠️</span>
+            <span>Local Services</span>
+          </Link>
+        </div>
+        <Link
+          href="/publish?type=service"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold text-xs shadow-sm hover:brightness-110 transition"
+        >
+          <span>+ List a Service</span>
+        </Link>
+      </div>
+
+      {/* Compact Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-5 md:p-6 shadow-md">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="max-w-xl space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] font-semibold tracking-wide">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Pune &amp; PCMC Hyperlocal &bull; {initialServices.length} live services</span>
+              <span>PuneSettle Services &bull; {initialServices.length} live providers</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight">
+            <h1 className="text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
               Trusted Day-to-Day Local Services
             </h1>
             <p className="text-xs md:text-sm text-teal-100/85">
-              Find admin-moderated maids, cooks, plumbers, electricians, RO repair, salons &amp; more in your society and neighbourhood.
+              Maids, cooks, plumbers, electricians, RO repair, salons &amp; more across Pune &amp; PCMC.
             </p>
-          </div>
-          <div className="shrink-0">
-            <Link
-              href="/publish?type=service"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs shadow hover:bg-teal-50 transition"
-            >
-              <span>+ List a Local Service</span>
-            </Link>
           </div>
         </div>
       </section>
@@ -115,8 +137,16 @@ export function ServicesFeed({
         ))}
       </div>
 
-      {/* Filters Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
+      {/* Clean Filter Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search plumber, maid, AC, salon..."
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[180px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
+
         <select
           value={area}
           onChange={(e) => setArea(e.target.value)}
@@ -126,19 +156,6 @@ export function ServicesFeed({
           {CHANNELS.map((c) => (
             <option key={c.slug} value={c.slug}>
               {c.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        >
-          <option value="all">All Categories</option>
-          {SERVICE_CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.icon} {c.label}
             </option>
           ))}
         </select>
@@ -173,13 +190,22 @@ export function ServicesFeed({
           <span>Verified Only</span>
         </label>
 
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search plumber, maid, AC, salon..."
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[180px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
-        />
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setArea("all");
+              setCategory("all");
+              setMode("all");
+              setGender("all");
+              setVerifiedOnly(false);
+              setQuery("");
+            }}
+            className="text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {/* Results Grid or Empty State */}

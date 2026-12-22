@@ -20,6 +20,7 @@ interface OwnerContactRequest extends ContactRequest {
 
 export default function MyListingsPage() {
   const { user, isVerified, authReady } = useAuth();
+  const [activeTab, setActiveTab] = useState<"stays" | "services">("stays");
   const [listings, setListings] = useState<Listing[]>([]);
   const [requests, setRequests] = useState<OwnerContactRequest[]>([]);
   const [myServices, setMyServices] = useState<ServiceProvider[]>([]);
@@ -138,13 +139,64 @@ export default function MyListingsPage() {
     );
   }
 
+  const pendingStayReqs = requests.filter((r) => r.status === "pending").length;
+  const pendingSvcReqs = serviceRequests.filter((r) => r.status === "pending").length;
+
   return (
-    <>
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <h1 className="text-xl font-bold">My Listings &amp; Contact Requests</h1>
-        {isVerified && <VerifiedBadge />}
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-xl font-bold">My Posts &amp; Requests</h1>
+          {isVerified && <VerifiedBadge />}
+        </div>
+        <Link
+          href={activeTab === "services" ? "/publish?type=service" : "/publish"}
+          className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition"
+        >
+          {activeTab === "services" ? "+ List a Service" : "+ Post Flat / PG"}
+        </Link>
       </div>
 
+      {/* Clean 2-Tab Switcher: Flats & PGs vs Services */}
+      <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+        <button
+          type="button"
+          onClick={() => setActiveTab("stays")}
+          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            activeTab === "stays"
+              ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <span>🏠</span>
+          <span>Flats &amp; PGs ({listings.length})</span>
+          {pendingStayReqs > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500 text-white">
+              {pendingStayReqs}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("services")}
+          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            activeTab === "services"
+              ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <span>🛠️</span>
+          <span>My Services ({myServices.length})</span>
+          {pendingSvcReqs > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500 text-white">
+              {pendingSvcReqs}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === "stays" ? (
+      <div className="space-y-4">
       {requests.length > 0 && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-5 shadow-sm">
           <h2 className="font-bold text-sm mb-2">Incoming Contact Requests</h2>
@@ -206,20 +258,12 @@ export default function MyListingsPage() {
             </div>
           </div>
         ))}
-        {listings.length === 0 && <p className="text-sm text-slate-500">No listings submitted yet.</p>}
+        {listings.length === 0 && <p className="text-sm text-slate-500">No flats or PGs submitted yet.</p>}
       </div>
-
-      {/* My Services Section */}
-      <section className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-lg font-bold">My Services</h2>
-          <Link
-            href="/publish?type=service"
-            className="text-xs font-semibold px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition"
-          >
-            + List a Local Service
-          </Link>
-        </div>
+      </div>
+      ) : (
+      /* My Services Tab */
+      <section className="space-y-4">
 
         {serviceRequests.length > 0 && (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
@@ -323,6 +367,7 @@ export default function MyListingsPage() {
           )}
         </div>
       </section>
-    </>
+      )}
+    </div>
   );
 }
