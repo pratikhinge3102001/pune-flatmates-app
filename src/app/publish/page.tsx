@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
+import { ServicePostForm } from "@/components/ServicePostForm";
 import {
   CHANNELS,
   PG_MEAL_OPTIONS,
@@ -58,6 +59,11 @@ function PublishForm() {
   const searchParams = useSearchParams();
   const editIdParam = searchParams.get("edit");
   const editId = editIdParam ? Number(editIdParam) : null;
+  const editServiceId = searchParams.get("editService");
+  const typeParam = searchParams.get("type");
+  const [postKind, setPostKind] = useState<"room_pg" | "service">(
+    typeParam === "service" || editServiceId ? "service" : "room_pg"
+  );
 
   const { user, isBanned, authReady } = useAuth();
   const [loadingListing, setLoadingListing] = useState(Boolean(editId));
@@ -412,6 +418,50 @@ function PublishForm() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
+        {/* Top-level choice: Post a Room / PG vs List a Local Service */}
+        {!editId && !editServiceId && (
+          <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-900/5 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl mb-5 text-xs sm:text-sm font-bold">
+            <button
+              type="button"
+              onClick={() => setPostKind("room_pg")}
+              className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
+                postKind === "room_pg"
+                  ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60"
+              }`}
+            >
+              <span>🏠</span>
+              <span>Post a Room / PG</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPostKind("service")}
+              className={`py-2.5 px-3 rounded-lg transition flex items-center justify-center gap-2 ${
+                postKind === "service"
+                  ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60"
+              }`}
+            >
+              <span>🛠️</span>
+              <span>List a Local Service</span>
+            </button>
+          </div>
+        )}
+
+        {postKind === "service" ? (
+          <div>
+            <h1 className="text-lg font-bold mb-1">
+              {editServiceId ? "Edit Local Service" : "List a Local Service"}
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              {editServiceId
+                ? "Updating a live service resets its status to Pending Review so Admin can re-verify changes."
+                : "Submit a hyperlocal service (maid, cook, plumber, electrician, salon, etc.). Enters Pending Review before going live."}
+            </p>
+            <ServicePostForm editServiceId={editServiceId} />
+          </div>
+        ) : (
+        <>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h1 className="text-lg font-bold">
@@ -818,6 +868,8 @@ function PublishForm() {
             )}
           </div>
         </form>
+        </>
+        )}
       </div>
   );
 }

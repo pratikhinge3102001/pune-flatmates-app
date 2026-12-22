@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtINR, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
+import {
+  areaSlugToName,
+  formatServicePrice,
+  getServiceCategory,
+  serviceModeLabel,
+  type ServiceProvider,
+  type ServiceReport,
+} from "@/lib/services";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { parseTelegramPost, type ParsedTelegramDraft } from "@/lib/telegram-parser";
 import type { ContactRequest, FurnishingType, GenderPref, Listing, Profile, RoomType } from "@/lib/types";
@@ -20,9 +29,12 @@ interface AdminContactRequest extends ContactRequest {
 
 export default function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
+  const [adminTab, setAdminTab] = useState<"rooms" | "services">("rooms");
   const [pending, setPending] = useState<Listing[]>([]);
   const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
+  const [servicesList, setServicesList] = useState<ServiceProvider[]>([]);
+  const [serviceReports, setServiceReports] = useState<ServiceReport[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
@@ -41,24 +53,35 @@ export default function AdminPage() {
       return;
     }
     const supabase = createClient();
-    const [{ data }, { data: reqs }, { data: usersData }] = await Promise.all([
-      supabase
-        .from("listings")
-        .select("*, listing_photos(*)")
-        .eq("status", "pending_review")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("contact_requests")
-        .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("profiles")
-        .select("id, full_name, email, role, verified, is_banned, created_at")
-        .order("created_at", { ascending: false }),
-    ]);
+    const [{ data }, { data: reqs }, { data: usersData }, { data: svcData }, { data: svcRepData }] =
+      await Promise.all([
+        supabase
+          .from("listings")
+          .select("*, listing_photos(*)")
+          .eq("status", "pending_review")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("contact_requests")
+          .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("profiles")
+          .select("id, full_name, email, role, verified, is_banned, created_at")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("service_providers")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("service_reports")
+          .select("*, profiles(full_name, email), service_providers(id, business_name, status)")
+          .order("created_at", { ascending: false }),
+      ]);
     setPending((data || []) as Listing[]);
     setContactRequests((reqs || []) as AdminContactRequest[]);
     setUsersList((usersData || []) as AdminUserRow[]);
+    setServicesList((svcData || []) as ServiceProvider[]);
+    setServiceReports((svcRepData || []) as ServiceReport[]);
     setLoading(false);
   }
 
@@ -94,6 +117,35 @@ export default function AdminPage() {
     });
     const json = await res.json();
     setMsg(res.ok ? `Rejected #${id}` : json.error);
+    load();
+  }
+
+  async function moderateService(
+    serviceId: string,
+    action: "approve" | "reject" | "hide" | "toggle_verify",
+    isVerified?: boolean
+  ) {
+    setMsg("Updating service...");
+    const res = await fetch("/api/admin/services", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ serviceId, action, isVerified }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setMsg(json.error || "Service moderation failed.");
+    } else if (action === "approve") {
+      const tgNote = json.telegram?.skipped
+        ? "Telegram skipped (TELEGRAM_SERVICES_CHAT_ID not set)"
+        : json.telegram?.ok
+          ? `Telegram posted (#${json.telegram.messageId})`
+          : json.telegram?.error || "Telegram skipped";
+      setMsg(`Service approved & live! ${tgNote}`);
+    } else if (action === "toggle_verify") {
+      setMsg(`Service is now ${isVerified ? "verified" : "unverified"}.`);
+    } else {
+      setMsg(`Service marked hidden (${action}).`);
+    }
     load();
   }
 
@@ -248,12 +300,172 @@ export default function AdminPage() {
     );
   }
 
+  const pendingServicesCount = servicesList.filter((s) => s.status === "pending_review").length;
+
   return (
     <>
-      <h1 className="text-xl font-bold mb-1">Admin Approval Queue</h1>
-      <p className="text-xs text-slate-500 mb-4">Approving publishes to the web feed &amp; auto-posts to Telegram (without phone or exact flat number).</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-xl font-bold">Admin Moderation</h1>
+          <p className="text-xs text-slate-500">Approve rooms/PGs, local services, contact requests, and user accounts.</p>
+        </div>
+        <div className="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setAdminTab("rooms")}
+            className={`px-3.5 py-2 rounded-lg transition ${
+              adminTab === "rooms"
+                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
+                : "text-slate-600 dark:text-slate-400"
+            }`}
+          >
+            🏠 Rooms &amp; Users ({pending.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab("services")}
+            className={`px-3.5 py-2 rounded-lg transition ${
+              adminTab === "services"
+                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
+                : "text-slate-600 dark:text-slate-400"
+            }`}
+          >
+            🛠️ Services Moderation ({pendingServicesCount})
+          </button>
+        </div>
+      </div>
       {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">{msg}</div>}
 
+      {adminTab === "services" ? (
+        <div className="space-y-8">
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">Services Queue &amp; Directory ({servicesList.length})</h2>
+            {servicesList.length === 0 ? (
+              <p className="text-sm text-slate-500">No local services submitted yet.</p>
+            ) : (
+              servicesList.map((s) => {
+                const cat = getServiceCategory(s.category);
+                return (
+                  <div
+                    key={s.id}
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap"
+                  >
+                    <div className="space-y-1.5 min-w-0 flex-1 text-xs">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${
+                            s.status === "live"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : s.status === "hidden"
+                                ? "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">
+                          {s.business_name}
+                        </span>
+                        {s.is_verified && <VerifiedBadge />}
+                        {s.report_count > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 font-bold text-[10px]">
+                            ⚑ {s.report_count} report{s.report_count > 1 ? "s" : ""}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-slate-600 dark:text-slate-300">
+                        <span>{cat.icon} {cat.label}</span>
+                        <span>&bull; {formatServicePrice(s.starting_price, s.pricing_unit)}</span>
+                        <span>&bull; {serviceModeLabel(s.service_mode)}</span>
+                        <span>&bull; Areas: {(s.areas_served || []).map(areaSlugToName).join(", ") || s.city}</span>
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-400">{s.description}</p>
+                      <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 flex flex-wrap gap-x-4 gap-y-1">
+                        {s.phone && <span><strong>Phone:</strong> {s.phone}</span>}
+                        {s.whatsapp && <span><strong>WhatsApp:</strong> {s.whatsapp}</span>}
+                        {s.address_line1 && <span><strong>Address:</strong> {s.address_line1}</span>}
+                        <span><strong>Contact Privacy:</strong> {s.hide_contact ? "Hidden until approved" : "Public shop"}</span>
+                      </div>
+                      <div>
+                        <Link href={`/services/${s.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+                          View service page →
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 items-start shrink-0">
+                      {s.status !== "live" && (
+                        <button
+                          type="button"
+                          onClick={() => moderateService(s.id, "approve")}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition"
+                        >
+                          ✓ Approve
+                        </button>
+                      )}
+                      {s.status === "pending_review" && (
+                        <button
+                          type="button"
+                          onClick={() => moderateService(s.id, "reject")}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition"
+                        >
+                          Reject
+                        </button>
+                      )}
+                      {s.status === "live" && (
+                        <button
+                          type="button"
+                          onClick={() => moderateService(s.id, "hide")}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition"
+                        >
+                          Hide
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => moderateService(s.id, "toggle_verify", !s.is_verified)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                      >
+                        {s.is_verified ? "Unverify" : "Verify"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">Service Reports Queue ({serviceReports.length})</h2>
+            {serviceReports.length === 0 ? (
+              <p className="text-sm text-slate-500">No service reports yet.</p>
+            ) : (
+              serviceReports.map((rep) => (
+                <div
+                  key={rep.id}
+                  className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 rounded-2xl p-4 shadow-sm text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-bold text-sm">
+                      ⚑ {rep.service_providers?.business_name || rep.service_id}
+                    </span>
+                    <span className="text-slate-400">
+                      {new Date(rep.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="text-red-700 dark:text-red-300 font-semibold">
+                    Reason: {rep.reason}
+                  </div>
+                  <div className="text-slate-500">
+                    Reported by: {rep.profiles?.full_name || "Member"} ({rep.profiles?.email || rep.reporter_id})
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+        </div>
+      ) : (
+      <>
       {/* Free Telegram Importer */}
       <section className="mb-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -708,6 +920,8 @@ export default function AdminPage() {
           })}
         {usersList.length === 0 && <p className="text-sm text-slate-500">No users found.</p>}
       </div>
+      </>
+      )}
     </>
   );
 }

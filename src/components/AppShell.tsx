@@ -30,7 +30,7 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-function NavIcon({ name }: { name: "browse" | "seekers" | "tg" | "post" | "mine" | "admin" }) {
+function NavIcon({ name }: { name: "browse" | "seekers" | "services" | "tg" | "post" | "mine" | "admin" }) {
   const cls = "w-4 h-4 shrink-0 pointer-events-none";
   switch (name) {
     case "browse":
@@ -47,6 +47,12 @@ function NavIcon({ name }: { name: "browse" | "seekers" | "tg" | "post" | "mine"
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "services":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
         </svg>
       );
     case "tg":
@@ -258,9 +264,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
   }
 
-  const navItems: { href: string; label: string; icon: "browse" | "seekers" | "tg" | "post" | "mine" | "admin" }[] = [
+  const navItems: { href: string; label: string; icon: "browse" | "seekers" | "services" | "tg" | "post" | "mine" | "admin" }[] = [
     { href: "/", label: "Browse", icon: "browse" },
     { href: "/seekers", label: "Seekers", icon: "seekers" },
+    { href: "/services", label: "Services", icon: "services" },
     { href: "/telegram", label: "TG Feed", icon: "tg" },
     { href: "/publish", label: "Post", icon: "post" },
     { href: "/my-listings", label: "My Posts", icon: "mine" },
@@ -277,7 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <div className="font-bold text-sm tracking-tight">Pune Flatmates</div>
-              <div className="text-[11px] text-slate-400">Verified Rooms &amp; Co-living</div>
+              <div className="text-[11px] text-slate-400">Rooms, Seekers &amp; Local Services</div>
             </div>
           </div>
 

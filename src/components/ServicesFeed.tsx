@@ -1,0 +1,324 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { LocationMap } from "@/components/LocationMap";
+import { ServiceDetailView } from "@/components/ServiceDetailView";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { CHANNELS } from "@/lib/constants";
+import {
+  areaSlugToName,
+  formatServicePrice,
+  formatServicePublicAddress,
+  getServiceCategory,
+  SERVICE_CATEGORIES,
+  serviceModeLabel,
+  type ServiceProvider,
+} from "@/lib/services";
+
+export function ServicesFeed({
+  initialServices,
+  supabaseConfigured,
+}: {
+  initialServices: ServiceProvider[];
+  supabaseConfigured: boolean;
+}) {
+  const [area, setArea] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [mode, setMode] = useState("all");
+  const [gender, setGender] = useState("all");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [query, setQuery] = useState("");
+  const [mapServiceId, setMapServiceId] = useState<string | null>(null);
+  const [activeService, setActiveService] = useState<ServiceProvider | null>(null);
+
+  const filtered = initialServices.filter((s) => {
+    if (area !== "all" && !(s.areas_served || []).includes(area)) return false;
+    if (category !== "all" && s.category !== category) return false;
+    if (mode !== "all" && s.service_mode !== mode && s.service_mode !== "both") return false;
+    if (gender !== "all" && s.gender_tag !== gender && s.gender_tag !== "any") return false;
+    if (verifiedOnly && !s.is_verified) return false;
+    const q = query.trim().toLowerCase();
+    if (q) {
+      const cat = getServiceCategory(s.category);
+      const haystack = [
+        s.business_name,
+        s.description,
+        cat.label,
+        ...(s.areas_served || []).map(areaSlugToName),
+        s.landmark,
+        s.city,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-5">
+      {/* Hero Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-6 md:p-7 shadow-lg">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="max-w-xl space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] font-semibold tracking-wide">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Pune &amp; PCMC Hyperlocal &bull; {initialServices.length} live services</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight">
+              Trusted Day-to-Day Local Services
+            </h1>
+            <p className="text-xs md:text-sm text-teal-100/85">
+              Find admin-moderated maids, cooks, plumbers, electricians, RO repair, salons &amp; more in your society and neighbourhood.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <Link
+              href="/publish?type=service"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs shadow hover:bg-teal-50 transition"
+            >
+              <span>+ List a Local Service</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Quick Category Pills */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setCategory("all")}
+          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            category === "all"
+              ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          }`}
+        >
+          All Categories
+        </button>
+        {SERVICE_CATEGORIES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => setCategory(c.id)}
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1 ${
+              category === c.id
+                ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            <span>{c.icon}</span>
+            <span>{c.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Filters Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap gap-2.5 items-center shadow-sm">
+        <select
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <option value="all">All Pune &amp; PCMC Areas</option>
+          {CHANNELS.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <option value="all">All Categories</option>
+          {SERVICE_CATEGORIES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.icon} {c.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <option value="all">All Modes</option>
+          <option value="home_visit">Home Visit</option>
+          <option value="shop">Shop</option>
+        </select>
+
+        <select
+          value={gender}
+          onChange={(e) => setGender(e.target.value)}
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <option value="all">Any Gender</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select>
+
+        <label className="flex items-center gap-2 text-xs md:text-sm font-medium px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(e) => setVerifiedOnly(e.target.checked)}
+            className="accent-teal-600"
+          />
+          <span>Verified Only</span>
+        </label>
+
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search plumber, maid, AC, salon..."
+          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-[180px] flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
+      </div>
+
+      {/* Results Grid or Empty State */}
+      {filtered.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center space-y-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {supabaseConfigured
+              ? "No local services match these filters yet. Know a reliable provider or run a local service?"
+              : "Connect Supabase in .env.local to load live local services."}
+          </p>
+          <Link
+            href="/publish?type=service"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-semibold text-xs shadow hover:brightness-110 transition"
+          >
+            + List a Local Service
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((s) => {
+            const cat = getServiceCategory(s.category);
+            const hasShopMap = Boolean(s.lat && s.lng);
+            const showMap = mapServiceId === s.id;
+            const ratingNum = Number(s.avg_rating || 0);
+            const revCount = s.review_count || 0;
+
+            return (
+              <article
+                key={s.id}
+                className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col gap-3"
+              >
+                {showMap && hasShopMap ? (
+                  <LocationMap
+                    title={s.business_name}
+                    address={formatServicePublicAddress(s)}
+                    channelSlug={s.areas_served?.[0] || "baner"}
+                    latitude={s.lat}
+                    longitude={s.lng}
+                    compact
+                    onClose={() => setMapServiceId(null)}
+                  />
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[11px] font-bold leading-none bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70">
+                        <span>{cat.icon}</span>
+                        <span>{cat.label}</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {s.is_verified && <VerifiedBadge />}
+                        <span className="inline-flex items-center h-6 px-2 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {serviceModeLabel(s.service_mode)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="font-bold text-base text-slate-900 dark:text-white line-clamp-1">
+                          {s.business_name}
+                        </h2>
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
+                          {ratingNum > 0 ? `★ ${ratingNum.toFixed(1)} (${revCount})` : "New"}
+                        </span>
+                      </div>
+                      <div className="text-sm font-extrabold text-teal-700 dark:text-teal-300">
+                        {formatServicePrice(s.starting_price, s.pricing_unit)}
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {s.description}
+                    </p>
+
+                    {s.areas_served && s.areas_served.length > 0 && (
+                      <div className="flex flex-wrap gap-1 text-[11px]">
+                        {s.areas_served.slice(0, 3).map((slug) => (
+                          <span
+                            key={slug}
+                            className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
+                          >
+                            📍 {areaSlugToName(slug)}
+                          </span>
+                        ))}
+                        {s.areas_served.length > 3 && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            +{s.areas_served.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+                  {hasShopMap && (
+                    <button
+                      type="button"
+                      onClick={() => setMapServiceId(showMap ? null : s.id)}
+                      className={`flex-1 text-xs font-semibold py-2 rounded-xl border transition ${
+                        showMap
+                          ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200"
+                          : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {showMap ? "Hide Map" : "📍 Map"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveService(s)}
+                    className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition shadow-sm"
+                  >
+                    View Details
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      {activeService && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveService(null);
+          }}
+        >
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl">
+            <ServiceDetailView
+              initialService={activeService}
+              isModal
+              onClose={() => setActiveService(null)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

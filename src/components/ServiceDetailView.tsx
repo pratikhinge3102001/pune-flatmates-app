@@ -1,0 +1,510 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AppShell";
+import { LocationMap } from "@/components/LocationMap";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { resolveCoords } from "@/lib/format";
+import {
+  areaSlugToName,
+  formatServiceFullAddress,
+  formatServicePrice,
+  formatServicePublicAddress,
+  getServiceCategory,
+  googleMapsUrl,
+  SERVICE_SAFETY_WARNING,
+  serviceGenderLabel,
+  serviceModeLabel,
+  type ServiceContactRequest,
+  type ServiceProvider,
+  type ServiceReview,
+} from "@/lib/services";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+
+export function ServiceDetailView({
+  initialService,
+  isModal = false,
+  onClose,
+}: {
+  initialService: ServiceProvider;
+  isModal?: boolean;
+  onClose?: () => void;
+}) {
+  const { user, isAdmin, authReady } = useAuth();
+  const [service, setService] = useState<ServiceProvider>(initialService);
+  const [myReq, setMyReq] = useState<ServiceContactRequest | null>(null);
+  const [reviews, setReviews] = useState<ServiceReview[]>([]);
+  const [canSee, setCanSee] = useState<boolean>(!initialService.hide_contact);
+  const [reqMsg, setReqMsg] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [hasReviewed, setHasReviewed] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const cat = getServiceCategory(service.category);
+  const primaryChannelSlug = service.areas_served?.[0] || "baner";
+  const hasCoords = Boolean(service.lat && service.lng) || Boolean(service.areas_served?.length);
+  const [resolvedLat, resolvedLng] = resolveCoords({
+    latitude: service.lat,
+    longitude: service.lng,
+    channel_slug: primaryChannelSlug,
+  });
+
+  async function loadExtras() {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+
+    const [{ data: fresh }, { data: revData }] = await Promise.all([
+      supabase
+        .from("service_providers_public")
+        .select("*")
+        .eq("id", initialService.id)
+        .maybeSingle(),
+      supabase
+        .from("service_reviews")
+        .select("*, profiles(full_name, verified)")
+        .eq("service_id", initialService.id)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    const current = (fresh as ServiceProvider | null) || initialService;
+    setService(current);
+    const revRows = (revData || []) as ServiceReview[];
+    setReviews(revRows);
+
+    if (!user) {
+      setCanSee(!current.hide_contact);
+      return;
+    }
+
+    const isOwner = current.owner_id === user.id;
+    const mineRev = revRows.find((r) => r.reviewer_id === user.id);
+    if (mineRev) {
+      setHasReviewed(true);
+      setRating(mineRev.rating);
+      setComment(mineRev.comment || "");
+    }
+
+    if (isOwner || isAdmin || !current.hide_contact) {
+      setCanSee(true);
+      return;
+    }
+
+    const { data: rq } = await supabase
+      .from("service_contact_requests")
+      .select("*")
+      .eq("service_id", initialService.id)
+      .eq("requester_id", user.id)
+      .maybeSingle();
+
+    if (rq) {
+      const reqRow = rq as ServiceContactRequest;
+      setMyReq(reqRow);
+      if (reqRow.status === "approved") {
+        setCanSee(true);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!authReady) return;
+    loadExtras();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialService.id, authReady, user, isAdmin]);
+
+  async function sendContactRequest(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setFeedback("");
+    setBusy(true);
+    const res = await fetch(`/api/services/${service.id}/request-contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: reqMsg }),
+    });
+    const json = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setErr(json.error || "Could not send request.");
+      return;
+    }
+    setFeedback("Contact request sent! The provider will approve before sharing their number.");
+    setMyReq({
+      id: "pending",
+      service_id: service.id,
+      requester_id: user?.id || "",
+      message: reqMsg.trim(),
+      status: "pending",
+      created_at: new Date().toISOString(),
+    });
+    setReqMsg("");
+  }
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setFeedback("");
+    setBusy(true);
+    const res = await fetch(`/api/services/${service.id}/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rating, comment }),
+    });
+    const json = await res.json();
+    setBusy(false);
+    if (!res.ok) {
+      setErr(json.error || "Could not save review.");
+      return;
+    }
+    setFeedback(hasReviewed ? "Your review was updated!" : "Thank you for your review!");
+    setHasReviewed(true);
+    loadExtras();
+  }
+
+  async function reportService() {
+    setErr("");
+    setFeedback("");
+    const reason = window.prompt(
+      "Why are you reporting this service? (e.g., Fake number, Overcharging, No response)"
+    );
+    if (!reason || reason.trim().length < 3) return;
+    const res = await fetch(`/api/services/${service.id}/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: reason.trim() }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setErr(json.error || "Could not submit report.");
+    } else {
+      setFeedback("Report logged. 2+ reports automatically pause the listing for Admin review.");
+    }
+  }
+
+  const avgRating =
+    reviews.length > 0
+      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+      : service.avg_rating && Number(service.avg_rating) > 0
+        ? Number(service.avg_rating).toFixed(1)
+        : null;
+  const reviewCount = reviews.length || service.review_count || 0;
+  const isOwner = Boolean(user && user.id === service.owner_id);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70">
+                <span>{cat.icon}</span>
+                <span>{cat.label}</span>
+              </span>
+              {service.is_verified && <VerifiedBadge />}
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                {serviceModeLabel(service.service_mode)}
+              </span>
+            </div>
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white leading-snug">
+              {service.business_name}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="text-right">
+              <div className="text-lg font-extrabold text-teal-700 dark:text-teal-300">
+                {formatServicePrice(service.starting_price, service.pricing_unit)}
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {avgRating ? `★ ${avgRating} (${reviewCount} reviews)` : "No reviews yet"}
+              </div>
+            </div>
+            {isModal && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {service.timings && (
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              🕒 {service.timings}
+            </span>
+          )}
+          {service.experience_years != null && service.experience_years > 0 && (
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              🏅 {service.experience_years}+ yrs exp
+            </span>
+          )}
+          {service.gender_tag !== "any" && (
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              👤 {serviceGenderLabel(service.gender_tag)}
+            </span>
+          )}
+          {service.languages && service.languages.length > 0 && (
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              🗣️ {service.languages.join(", ")}
+            </span>
+          )}
+        </div>
+
+        {service.areas_served && service.areas_served.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-[11px]">
+            {service.areas_served.map((slug) => (
+              <span
+                key={slug}
+                className="px-2.5 py-0.5 rounded-full bg-slate-900 dark:bg-slate-700 text-white font-semibold"
+              >
+                #{areaSlugToName(slug)}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line">
+          {service.description}
+        </p>
+
+        <div className="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl">
+          <strong>Location / Area:</strong>{" "}
+          {canSee && service.address_line1
+            ? formatServiceFullAddress(service)
+            : formatServicePublicAddress(service)}
+          {!canSee && service.hide_contact && (
+            <span className="ml-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">
+              🔒 Exact address protected
+            </span>
+          )}
+        </div>
+
+        <div className="text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 p-2.5 rounded-xl">
+          ⚠️ {SERVICE_SAFETY_WARNING}
+        </div>
+
+        {/* Contact Section */}
+        {canSee ? (
+          <div className="grid sm:grid-cols-2 gap-2 pt-1">
+            {service.phone && (
+              <a
+                href={`tel:${service.phone}`}
+                className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              >
+                📞 Call: {service.phone}
+              </a>
+            )}
+            {service.whatsapp && (
+              <a
+                href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-green-600 text-white hover:bg-green-700 transition"
+              >
+                💬 WhatsApp: {service.whatsapp}
+              </a>
+            )}
+          </div>
+        ) : !user ? (
+          <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">
+              Sign in to request this provider&apos;s phone number &amp; WhatsApp.
+            </span>
+            <Link
+              href={`/login?next=/services/${service.id}`}
+              className="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white transition"
+            >
+              Sign In
+            </Link>
+          </div>
+        ) : myReq?.status === "pending" ? (
+          <div className="text-xs bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 p-3 rounded-xl font-medium">
+            Your contact request is pending approval by the provider.
+          </div>
+        ) : myReq?.status === "declined" ? (
+          <div className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 p-3 rounded-xl">
+            Your previous contact request was declined by the provider.
+          </div>
+        ) : (
+          <form onSubmit={sendContactRequest} className="space-y-2 pt-1">
+            <textarea
+              required
+              minLength={5}
+              value={reqMsg}
+              onChange={(e) => setReqMsg(e.target.value)}
+              rows={2}
+              placeholder="Briefly describe what you need & your locality (e.g., 2BHK daily cleaning in Wakad, morning slot)..."
+              className="w-full border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white font-semibold py-2.5 rounded-xl text-sm disabled:opacity-60 transition"
+            >
+              {busy ? "Sending..." : "🔒 Request Contact Details"}
+            </button>
+          </form>
+        )}
+
+        <div className="pt-1 flex items-center justify-between gap-2 flex-wrap text-xs">
+          {isModal ? (
+            <Link
+              href={`/services/${service.id}`}
+              className="font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+            >
+              Open full page →
+            </Link>
+          ) : (
+            <Link
+              href="/services"
+              className="font-semibold text-slate-600 dark:text-slate-400 hover:underline"
+            >
+              ← Back to Services
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={reportService}
+            className="text-red-700 dark:text-red-400 hover:underline font-medium"
+          >
+            ⚑ Report Listing
+          </button>
+        </div>
+
+        {feedback && (
+          <p className="text-xs text-teal-800 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/50 p-2.5 rounded-xl">
+            {feedback}
+          </p>
+        )}
+        {err && (
+          <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 p-2.5 rounded-xl">
+            {err}
+          </p>
+        )}
+      </div>
+
+      {/* Inline OpenStreetMap + Google Maps Deep Link */}
+      {hasCoords && (
+        <div className="space-y-2">
+          <LocationMap
+            title={service.business_name}
+            address={
+              canSee && service.address_line1
+                ? formatServiceFullAddress(service)
+                : formatServicePublicAddress(service)
+            }
+            channelSlug={primaryChannelSlug}
+            latitude={service.lat}
+            longitude={service.lng}
+            compact={isModal}
+          />
+          <div className="flex justify-end">
+            <a
+              href={googleMapsUrl(resolvedLat, resolvedLng)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+            >
+              Open in Google Maps ↗
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Reviews Section */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold text-sm">
+            Reviews {reviewCount > 0 ? `(${reviewCount})` : ""}
+          </h2>
+          {avgRating && (
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300">
+              ★ {avgRating} / 5
+            </span>
+          )}
+        </div>
+
+        {user && !isOwner && service.status === "live" && (
+          <form
+            onSubmit={submitReview}
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-semibold">
+                {hasReviewed ? "Update your review" : "Rate this provider"}
+              </span>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating(star)}
+                    className={`text-lg leading-none transition ${
+                      star <= rating ? "text-amber-400" : "text-slate-300 dark:text-slate-600"
+                    }`}
+                    aria-label={`Rate ${star} stars`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              rows={2}
+              placeholder="Share punctuality, quality of work, pricing transparency (optional)..."
+              className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs bg-white dark:bg-slate-900"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="text-xs font-semibold px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60 transition"
+            >
+              {hasReviewed ? "Update Review" : "Submit Review"}
+            </button>
+          </form>
+        )}
+
+        {reviews.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            No reviews yet. Be the first resident to review!
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {reviews.map((rev) => (
+              <div key={rev.id} className="py-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                    <span>{rev.profiles?.full_name || "Resident"}</span>
+                    {rev.profiles?.verified && <VerifiedBadge />}
+                  </div>
+                  <span className="text-xs font-bold text-amber-500">
+                    {"★".repeat(rev.rating)}
+                    <span className="text-slate-300 dark:text-slate-700">
+                      {"★".repeat(5 - rev.rating)}
+                    </span>
+                  </span>
+                </div>
+                {rev.comment && (
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{rev.comment}</p>
+                )}
+                <div className="text-[10px] text-slate-400">
+                  {new Date(rev.created_at).toLocaleDateString()}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
