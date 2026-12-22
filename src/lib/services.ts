@@ -112,6 +112,26 @@ export interface ServiceReport {
   service_providers?: { id: string; business_name: string; status: ServiceStatus } | null;
 }
 
+export interface ServiceSeeker {
+  id: string;
+  user_id: string;
+  full_name: string;
+  service_category: string;
+  custom_service_name: string | null;
+  area: string;
+  budget: number | null;
+  pricing_unit: PricingUnit;
+  needed_by: string | null;
+  details: string;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  profiles?: { verified: boolean } | null;
+}
+
 export function getServiceCategory(id: string): ServiceCategoryDef {
   return (
     SERVICE_CATEGORIES.find((c) => c.id === id) || {

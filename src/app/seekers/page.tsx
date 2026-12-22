@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
+import { ServiceSeekersTab } from "@/components/ServiceSeekersTab";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtINR, genderLabel, roomLabel } from "@/lib/format";
@@ -11,6 +12,8 @@ import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
 
 export default function SeekersPage() {
   const { user, userEmail, isBanned, authReady } = useAuth();
+  const [seekerTab, setSeekerTab] = useState<"rooms" | "services">("rooms");
+  const [serviceSeekersCount, setServiceSeekersCount] = useState<number | null>(null);
   const [seekers, setSeekers] = useState<SeekerProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -202,6 +205,38 @@ export default function SeekersPage() {
 
   return (
     <div className="space-y-5">
+      {/* Clean 2-Tab Switcher: Room Seekers vs Service Seekers */}
+      <div className="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-slate-800/90 text-xs sm:text-sm font-bold">
+        <button
+          type="button"
+          onClick={() => setSeekerTab("rooms")}
+          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            seekerTab === "rooms"
+              ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <span>🏠</span>
+          <span>Room Seekers ({seekers.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setSeekerTab("services")}
+          className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            seekerTab === "services"
+              ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <span>🛠️</span>
+          <span>Service Seekers{serviceSeekersCount != null ? ` (${serviceSeekersCount})` : ""}</span>
+        </button>
+      </div>
+
+      {seekerTab === "services" ? (
+        <ServiceSeekersTab onCountChange={setServiceSeekersCount} />
+      ) : (
+      <>
       {/* Header */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white rounded-2xl p-5 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
         <div>
@@ -506,6 +541,8 @@ export default function SeekersPage() {
             </article>
           ))}
         </div>
+      )}
+      </>
       )}
     </div>
   );
