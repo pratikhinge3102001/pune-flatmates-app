@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { CHANNELS } from "@/lib/constants";
+import { geocodeAddress } from "@/lib/geocode";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -105,12 +106,22 @@ export async function POST(req: Request) {
     if (ch) {
       lat = ch.lat;
       lon = ch.lng;
+    } else if (locality.length >= 2) {
+      const geo = await geocodeAddress(`${locality}, Pune, Maharashtra, India`);
+      if (geo) {
+        lat = geo.lat;
+        lon = geo.lng;
+      } else {
+        return NextResponse.json(
+          {
+            error: `Could not locate "${locality}" in Pune/PCMC. Try a nearby landmark or pass lat/lon.`,
+          },
+          { status: 400 }
+        );
+      }
     } else {
       return NextResponse.json(
-        {
-          error:
-            "Provide lat/lon or a known Pune/PCMC locality (e.g. Wakad, Baner, Hinjewadi Ph 1, Kothrud, Viman Nagar, Kharadi).",
-        },
+        { error: "Please enter any Pune/PCMC locality name (or lat/lon)." },
         { status: 400 }
       );
     }

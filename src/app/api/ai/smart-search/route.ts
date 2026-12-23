@@ -4,15 +4,22 @@ import { CHANNELS } from "@/lib/constants";
 import { SERVICE_CATEGORIES } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 
-function deterministicStaysSearch(q: string) {
+function extractFreeformArea(q: string): string {
   const lower = q.toLowerCase();
-  let area = "";
   for (const c of [...CHANNELS].sort((a, b) => b.name.length - a.name.length)) {
     if (lower.includes(c.name.toLowerCase()) || lower.includes(c.slug.replace(/-/g, " "))) {
-      area = c.name;
-      break;
+      return c.name;
     }
   }
+  const inMatch = q.match(
+    /\b(?:in|near|at)\s+([A-Za-z][A-Za-z\s]{2,28}?)(?=\s+(?:under|below|upto|up\s+to|max|for|with|no|without|male|female|boys|girls|pg|flat|room|verified|home|shop)\b|$)/i
+  );
+  return inMatch ? inMatch[1].trim() : "";
+}
+
+function deterministicStaysSearch(q: string) {
+  const lower = q.toLowerCase();
+  const area = extractFreeformArea(q);
   let category: "all" | "flat" | "pg" = "all";
   if (/\b(?:pg|hostel|co-?living)\b/i.test(lower)) category = "pg";
   else if (/\b(?:flat|room|bhk|flatmate)\b/i.test(lower)) category = "flat";
@@ -36,13 +43,7 @@ function deterministicStaysSearch(q: string) {
 
 function deterministicServicesSearch(q: string) {
   const lower = q.toLowerCase();
-  let area = "";
-  for (const c of [...CHANNELS].sort((a, b) => b.name.length - a.name.length)) {
-    if (lower.includes(c.name.toLowerCase()) || lower.includes(c.slug.replace(/-/g, " "))) {
-      area = c.name;
-      break;
-    }
-  }
+  const area = extractFreeformArea(q);
   let category = "all";
   for (const c of SERVICE_CATEGORIES) {
     const words = c.label.toLowerCase().split(/[\s/]+/).filter((w) => w.length > 2);
