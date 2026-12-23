@@ -45,25 +45,91 @@ const server = new McpServer({
 
 server.tool(
   "import_osm_businesses",
-  "Fetch public local shops/crafts from OpenStreetMap Overpass API for a Pune/PCMC locality and insert them as pending_review drafts (never live).",
+  "Fetch public local shops/banks/hospitals/services from OpenStreetMap Overpass API for any Pune/PCMC locality and insert them as pending_review drafts (never live).",
   {
     locality: z.string().describe("Pune/PCMC locality name (e.g., Wakad, Baner, Kothrud, Hinjewadi Ph 1)"),
     category: z
       .string()
       .describe(
-        "App service category (salon_barber, beauty_parlour, tailor, laundry_ironing, carpenter, plumber, electrician, ac_appliance_repair, shop)"
+        "App service category (hospital_clinic, pharmacy, bank_atm, grocery_supermarket, restaurant_cafe, bakery_dairy, gym_fitness, school_coaching, hardware_electronics, auto_bike_repair, courier_print, clothing_footwear, pet_care, salon_barber, beauty_parlour, tailor, laundry_ironing, carpenter, plumber, electrician, ac_appliance_repair, shop, all_places, custom)"
       ),
+    custom_query: z.string().optional().describe("Custom keyword when category='custom' (e.g., 'dentist', 'HDFC bank', 'petrol pump')"),
     radius_meters: z.number().int().min(200).max(5000).optional().default(2000),
     limit: z.number().int().min(1).max(100).optional().default(30),
     reverse_geocode: z.boolean().optional().default(false),
   },
-  async ({ locality, category, radius_meters, limit, reverse_geocode }) => {
+  async ({ locality, category, custom_query, radius_meters, limit, reverse_geocode }) => {
     const result = await callAdminApi("/api/admin/import/osm", "POST", {
       locality,
       category,
+      custom_query,
       radius_meters,
       limit,
       reverse_geocode,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "import_osm_pgs",
+  "Fetch public PGs, Hostels, and Dormitories from OpenStreetMap (Overpass/Nominatim) for any Pune/PCMC locality and save as pending_review PG drafts.",
+  {
+    locality: z.string().describe("Pune/PCMC locality name (e.g., Wakad, Hinjewadi, Baner, Viman Nagar, Kharadi)"),
+    custom_query: z.string().optional().describe("Optional custom keyword (e.g., 'girls hostel', 'Zolo', 'Stanza')"),
+    radius_meters: z.number().int().min(300).max(5000).optional().default(3000),
+    limit: z.number().int().min(1).max(100).optional().default(25),
+  },
+  async ({ locality, custom_query, radius_meters, limit }) => {
+    const result = await callAdminApi("/api/admin/import/osm-pgs", "POST", {
+      locality,
+      custom_query,
+      radius_meters,
+      limit,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "import_telegram_rooms",
+  "Fetch recent Flat, PG, and Flatmate posts from a public Telegram channel (t.me/s/<channel>), run AI scam pre-moderation, deduplicate, and save as pending_review drafts.",
+  {
+    channel: z.string().describe("Public Telegram channel username or URL (e.g., pune_flatmates or https://t.me/s/pune_flatmates)"),
+    limit: z.number().int().min(1).max(30).optional().default(15),
+  },
+  async ({ channel, limit }) => {
+    const result = await callAdminApi("/api/admin/import/telegram-rooms", "POST", {
+      channel,
+      limit,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "import_reddit_rooms",
+  "Fetch recent Flat, PG, and Flatmate posts across all Pune & PCMC Reddit communities (r/PuneClassifieds, r/pune, r/PCMC, r/PuneFlatmates, r/PuneRentals, r/PuneRealEstate + global Pune/PCMC search), parse & AI pre-moderate them, and save as pending_review drafts.",
+  {
+    subreddit: z
+      .string()
+      .optional()
+      .default("all")
+      .describe("Use 'all' to search all Pune & PCMC communities, or comma-separated subreddit names"),
+    query: z.string().optional().default("flatmate OR PG OR room OR BHK").describe("Search query"),
+    limit: z.number().int().min(1).max(40).optional().default(20),
+  },
+  async ({ subreddit, query, limit }) => {
+    const result = await callAdminApi("/api/admin/import/reddit-rooms", "POST", {
+      subreddit,
+      query,
+      limit,
     });
     return {
       content: [{ type: "text", text: JSON.stringify(result, null, 2) }],

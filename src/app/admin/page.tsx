@@ -51,6 +51,65 @@ export default function AdminPage() {
   const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
   const [detailModal, setDetailModal] = useState<AdminDetailItem | null>(null);
 
+  // Admin Rooms/PGs/Flatmates Auto-Drafter state
+  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "tg_draft" | "reddit">("osm_pgs");
+  const [pgLocality, setPgLocality] = useState("Wakad");
+  const [pgCustomQuery, setPgCustomQuery] = useState("");
+  const [pgRadius, setPgRadius] = useState(3000);
+  const [pgLimit, setPgLimit] = useState(25);
+  const [tgDraftChannel, setTgDraftChannel] = useState("");
+  const [tgDraftLimit, setTgDraftLimit] = useState(15);
+  const [redditSub, setRedditSub] = useState("all");
+  const [redditQuery, setRedditQuery] = useState("flatmate OR PG OR room OR BHK");
+  const [redditLimit, setRedditLimit] = useState(20);
+  const [roomImportBusy, setRoomImportBusy] = useState(false);
+
+  async function handleRoomAutoImport(e: React.FormEvent) {
+    e.preventDefault();
+    setRoomImportBusy(true);
+    try {
+      let endpoint = "/api/admin/import/osm-pgs";
+      let payload: Record<string, unknown> = {};
+      if (roomImportMode === "osm_pgs") {
+        setMsg(`Fetching OpenStreetMap PGs & Hostels in ${pgLocality}...`);
+        endpoint = "/api/admin/import/osm-pgs";
+        payload = {
+          locality: pgLocality,
+          custom_query: pgCustomQuery.trim() || undefined,
+          radius_meters: pgRadius,
+          limit: pgLimit,
+        };
+      } else if (roomImportMode === "tg_draft") {
+        setMsg(`Fetching & drafting posts from Telegram @${tgDraftChannel}...`);
+        endpoint = "/api/admin/import/telegram-rooms";
+        payload = { channel: tgDraftChannel, limit: tgDraftLimit };
+      } else {
+        setMsg(`Fetching & drafting room/PG posts from r/${redditSub}...`);
+        endpoint = "/api/admin/import/reddit-rooms";
+        payload = { subreddit: redditSub, query: redditQuery, limit: redditLimit };
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setMsg(json.error || "Import failed.");
+      } else {
+        setMsg(
+          `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s).`
+        );
+        load();
+      }
+    } catch {
+      setMsg("Room/PG import request failed.");
+    } finally {
+      setRoomImportBusy(false);
+    }
+  }
+
   // Admin OSM Importer state
   const [osmLocality, setOsmLocality] = useState("Wakad");
   const [osmCategory, setOsmCategory] = useState("hospital_clinic");
@@ -759,6 +818,158 @@ export default function AdminPage() {
         </div>
       ) : (
       <>
+      {/* Admin-Only PGs, Flats & Flatmates Auto-Drafter (OSM + Telegram + Reddit) */}
+      <section className="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
+        <div>
+          <h2 className="text-base font-bold">🏠 Import PGs, Flats &amp; Flatmates (Admin Only)</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Pulls public PGs/Hostels (OpenStreetMap), public Telegram channels, or public Reddit feeds strictly into <strong>Pending Review</strong> with AI scam checks &amp; deduplication.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold w-fit">
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("osm_pgs")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "osm_pgs" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            🗺️ OSM PGs &amp; Hostels
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("tg_draft")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "tg_draft" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            ✈️ Telegram Auto-Draft
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("reddit")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "reddit" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            🟠 Reddit (All Pune &amp; PCMC)
+          </button>
+        </div>
+
+        <form onSubmit={handleRoomAutoImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+          {roomImportMode === "osm_pgs" && (
+            <>
+              <div>
+                <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
+                <input
+                  required
+                  value={pgLocality}
+                  onChange={(e) => setPgLocality(e.target.value)}
+                  placeholder="e.g., Wakad, Hinjewadi, Baner"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Keyword (Optional)</label>
+                <input
+                  value={pgCustomQuery}
+                  onChange={(e) => setPgCustomQuery(e.target.value)}
+                  placeholder="Blank = all PGs/Hostels (or e.g. girls hostel)"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Radius (m)</label>
+                <input
+                  type="number"
+                  min={300}
+                  max={5000}
+                  value={pgRadius}
+                  onChange={(e) => setPgRadius(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Max Results</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={pgLimit}
+                  onChange={(e) => setPgLimit(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+            </>
+          )}
+
+          {roomImportMode === "tg_draft" && (
+            <>
+              <div className="sm:col-span-3">
+                <label className="block font-semibold mb-1">Public Telegram Channel</label>
+                <input
+                  required
+                  value={tgDraftChannel}
+                  onChange={(e) => setTgDraftChannel(e.target.value)}
+                  placeholder="e.g., pune_flatmates or https://t.me/s/pune_flatmates"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Max Posts</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={tgDraftLimit}
+                  onChange={(e) => setTgDraftLimit(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+            </>
+          )}
+
+          {roomImportMode === "reddit" && (
+            <>
+              <div>
+                <label className="block font-semibold mb-1">Communities (or &quot;all&quot;)</label>
+                <input
+                  value={redditSub}
+                  onChange={(e) => setRedditSub(e.target.value)}
+                  placeholder="all (or PuneClassifieds, pune, PCMC)"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">Search Query</label>
+                <input
+                  value={redditQuery}
+                  onChange={(e) => setRedditQuery(e.target.value)}
+                  placeholder="flatmate OR PG OR room OR BHK"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Max Posts</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={40}
+                  value={redditLimit}
+                  onChange={(e) => setRedditLimit(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+            </>
+          )}
+
+          <div className="sm:col-span-4 flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={roomImportBusy}
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
+            >
+              {roomImportBusy ? "Importing..." : "Fetch & Save Pending Drafts"}
+            </button>
+          </div>
+        </form>
+      </section>
+
       {/* Free Telegram Importer */}
       <section className="mb-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
