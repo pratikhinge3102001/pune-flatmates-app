@@ -99,7 +99,9 @@ export default function AdminPage() {
         setMsg(json.error || "Import failed.");
       } else {
         setMsg(
-          `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s).`
+          `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
+            json.failed ? `, failed ${json.failed}` : ""
+          }${json.first_error ? ` (${json.first_error})` : ""}.`
         );
         load();
       }

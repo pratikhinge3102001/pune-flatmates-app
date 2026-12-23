@@ -211,6 +211,8 @@ out center tags ${limit};`;
 
   let inserted = 0;
   let skippedDuplicates = 0;
+  let failed = 0;
+  let firstError: string | null = null;
 
   for (const el of elements) {
     const tags = el.tags || {};
@@ -221,7 +223,8 @@ out center tags ${limit};`;
     const elLon = el.lon ?? el.center?.lon ?? null;
     const sourceRef = `https://www.openstreetmap.org/${el.type}/${el.id}`;
     const suburb = (tags["addr:suburb"] || tags["addr:neighbourhood"] || locality || "Pune").trim();
-    const titleKey = `${name.toLowerCase()}|${suburb.toLowerCase()}`;
+    const safeTitle = (name.length < 5 ? `${name} PG` : name).slice(0, 120);
+    const titleKey = `${safeTitle.toLowerCase()}|${suburb.toLowerCase()}`;
 
     if (existingRefs.has(sourceRef) || existingTitles.has(titleKey)) {
       skippedDuplicates++;
@@ -241,11 +244,11 @@ out center tags ${limit};`;
       channel_slug: resolveChannelSlug(suburb),
       area_name: suburb,
       listing_category: "pg",
-      title: name.slice(0, 120),
-      description: `${name} — PG / Hostel located in ${suburb}, ${city}. Please confirm current rent, sharing options, and availability directly.`,
+      title: safeTitle,
+      description: `${safeTitle} — PG / Hostel located in ${suburb}, ${city}. Please confirm current rent, sharing options, and availability directly.`,
       room_type: "shared",
       gender_pref: genderPref,
-      furnishing: "semi",
+      furnishing: "semi_furnished",
       rent: 8000,
       deposit: 8000,
       vacancies: 1,
@@ -258,7 +261,7 @@ out center tags ${limit};`;
       pg_room_options: [],
       is_broker: false,
       hide_contact: false,
-      address_line1: (street || `${name}, ${suburb}`).slice(0, 160),
+      address_line1: (street || `${safeTitle}, ${suburb}`).slice(0, 160),
       landmark: suburb.slice(0, 100),
       pincode: postcode,
       city,
@@ -283,7 +286,8 @@ out center tags ${limit};`;
       existingRefs.add(sourceRef);
       existingTitles.add(titleKey);
     } else {
-      skippedDuplicates++;
+      failed++;
+      if (!firstError) firstError = error.message;
     }
   }
 
@@ -294,5 +298,7 @@ out center tags ${limit};`;
     fetched: elements.length,
     inserted,
     skipped_duplicates: skippedDuplicates,
+    failed,
+    ...(firstError ? { first_error: firstError } : {}),
   });
 }

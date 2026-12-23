@@ -32,23 +32,54 @@ const ROOM_KEYWORDS =
 const PUNE_LOCATION_HINT =
   /\b(pune|pcmc|wakad|hinjewadi|baner|balewadi|kothrud|viman\s?nagar|kharadi|hadapsar|magarpatta|aundh|pimpri|chinchwad|akurdi|nigdi|ravet|punawale|tathawade|chakan|bavdhan|pashan|sus|bhumkar|shivajinagar|fc\s?road|jm\s?road|deccan|koregaon|kalyani|yerwada|lohegaon|wagholi|undri|kondhwa|katraj|sinhagad|warje|karve|kalewadi|rahatani|pimple\s?saudagar|pimple\s?nilakh|pimple\s?gurav|sangvi|bhosari|moshi|talegaon|dhanori|tingre|mundhwa|keshav\s?nagar|fursungi|manjari|narhe|ambegaon|dhankawadi|bibwewadi|camp|swargate|sb\s?road|senapati|model\s?colony|prabhat|erandwane|law\s?college)\b/i;
 
-async function fetchRedditJson(url: string): Promise<RedditChild[]> {
+const REDDIT_UA = "web:punesettle:v1.0.0 (by /u/punesettle_app)";
+
+async function getRedditOAuthToken(): Promise<string | null> {
+  const clientId = process.env.REDDIT_CLIENT_ID?.trim();
+  const clientSecret = process.env.REDDIT_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) return null;
+
+  try {
+    const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+    const res = await fetch("https://www.reddit.com/api/v1/access_token", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${basic}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": REDDIT_UA,
+      },
+      body: "grant_type=client_credentials",
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { access_token?: string };
+    return json.access_token || null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchRedditJson(
+  url: string,
+  oauthToken: string | null
+): Promise<{ children: RedditChild[]; status: number }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8_000);
   try {
     const res = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        "User-Agent": REDDIT_UA,
+        ...(oauthToken ? { Authorization: `Bearer ${oauthToken}` } : {}),
       },
       cache: "no-store",
       signal: controller.signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { children: [], status: res.status };
     const json = (await res.json()) as { data?: { children?: RedditChild[] } };
-    return json.data?.children || [];
+    return { children: json.data?.children || [], status: res.status };
   } catch {
-    return [];
+    return { children: [], status: 0 };
   } finally {
     clearTimeout(timer);
   }
@@ -80,33 +111,48 @@ export async function POST(req: Request) {
     );
   }
 
+  const oauthToken = await getRedditOAuthToken();
+  const baseHost = oauthToken ? "https://oauth.reddit.com" : "https://www.reddit.com";
+
   const perSourceLimit = Math.min(20, Math.max(8, Math.ceil(limit / 2)));
   const urls: string[] = subreddits.map((sub) =>
     query
-      ? `https://www.reddit.com/r/${sub}/search.json?q=${encodeURIComponent(query)}&restrict_sr=1&sort=new&limit=${perSourceLimit}`
-      : `https://www.reddit.com/r/${sub}/new.json?limit=${perSourceLimit}`
+      ? `${baseHost}/r/${sub}/search.json?q=${encodeURIComponent(query)}&restrict_sr=1&sort=new&limit=${perSourceLimit}`
+      : `${baseHost}/r/${sub}/new.json?limit=${perSourceLimit}`
   );
 
   // When searching all Pune & PCMC communities, also include a global Reddit search for Pune/PCMC room/PG posts
   if (isAll) {
     const globalQ = `(Pune OR PCMC OR Wakad OR Hinjewadi OR Baner OR Kharadi OR Kothrud) (${query || "flatmate OR PG OR room OR BHK"})`;
     urls.push(
-      `https://www.reddit.com/search.json?q=${encodeURIComponent(globalQ)}&sort=new&limit=${perSourceLimit}`
+      `${baseHost}/search.json?q=${encodeURIComponent(globalQ)}&sort=new&limit=${perSourceLimit}`
     );
   }
 
-  const settled = await Promise.allSettled(urls.map((u) => fetchRedditJson(u)));
+  const settled = await Promise.allSettled(urls.map((u) => fetchRedditJson(u, oauthToken)));
   const seenIds = new Set<string>();
   const combinedChildren: RedditChild[] = [];
+  let blockedCount = 0;
 
   for (const r of settled) {
     if (r.status !== "fulfilled") continue;
-    for (const child of r.value) {
+    if (r.value.status === 403 || r.value.status === 429) blockedCount++;
+    for (const child of r.value.children) {
       const id = child.data?.id || child.data?.permalink;
       if (!id || seenIds.has(id)) continue;
       seenIds.add(id);
       combinedChildren.push(child);
     }
+  }
+
+  if (combinedChildren.length === 0 && blockedCount > 0 && !oauthToken) {
+    return NextResponse.json(
+      {
+        error:
+          "Reddit blocked unauthenticated server requests (HTTP 403). Add free REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (from reddit.com/prefs/apps) in Vercel & .env.local to enable OAuth access.",
+      },
+      { status: 502 }
+    );
   }
 
   // Sort newest first across all communities
