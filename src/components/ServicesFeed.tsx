@@ -424,12 +424,12 @@ export function ServicesFeed({
       {/* Detail Modal */}
       {activeService && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveService(null);
           }}
         >
-          <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl">
+          <div className="w-full max-w-2xl max-h-[88dvh] overflow-y-auto rounded-2xl shadow-2xl">
             <ServiceDetailView
               initialService={activeService}
               isModal

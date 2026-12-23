@@ -535,7 +535,7 @@ export default function AdminPage() {
             {servicesList.length === 0 ? (
               <p className="text-sm text-slate-500">No local services submitted yet.</p>
             ) : (
-              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+              <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                     <tr>
@@ -665,7 +665,7 @@ export default function AdminPage() {
             {serviceReports.length === 0 ? (
               <p className="text-sm text-slate-500">No service reports yet.</p>
             ) : (
-              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+              <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                     <tr>
@@ -998,7 +998,7 @@ export default function AdminPage() {
       {pending.length === 0 ? (
         <p className="text-sm text-slate-500">Approval queue is empty.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1068,7 +1068,7 @@ export default function AdminPage() {
       {allListings.length === 0 ? (
         <p className="text-sm text-slate-500">No published or archived listings yet.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1126,7 +1126,7 @@ export default function AdminPage() {
       {contactRequests.length === 0 ? (
         <p className="text-sm text-slate-500">No contact requests yet.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1209,7 +1209,7 @@ export default function AdminPage() {
       {usersList.length === 0 ? (
         <p className="text-sm text-slate-500">No users found.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1302,14 +1302,14 @@ export default function AdminPage() {
       {/* Admin View Details Modal */}
       {detailModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDetailModal(null);
           }}
         >
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-slate-900 dark:text-white">
+          <div className="w-full max-w-2xl max-h-[88dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-xs">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-5 sm:py-3.5">
+              <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white min-w-0 break-words leading-snug">
                 {detailModal.kind === "listing"
                   ? `Listing #${detailModal.data.id} — ${detailModal.data.title}`
                   : detailModal.kind === "service"
@@ -1323,11 +1323,14 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={() => setDetailModal(null)}
-                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="Close details"
+                className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 ×
               </button>
             </div>
+
+            <div className="overflow-y-auto p-4 sm:p-5 space-y-4 break-words">
 
             {detailModal.kind === "listing" && (
               <div className="space-y-3">
@@ -1454,14 +1457,25 @@ export default function AdminPage() {
             {detailModal.kind === "user" && (
               <div className="space-y-2">
                 <div><strong>Name:</strong> {detailModal.data.full_name}</div>
-                <div><strong>Email:</strong> {detailModal.data.email}</div>
-                <div><strong>User ID:</strong> <code>{detailModal.data.id}</code></div>
+                <div className="break-all"><strong>Email:</strong> {detailModal.data.email}</div>
+                <div className="break-all"><strong>User ID:</strong> <code>{detailModal.data.id}</code></div>
                 <div><strong>Role:</strong> {detailModal.data.role}</div>
                 <div><strong>Verified:</strong> {detailModal.data.verified ? "Yes" : "No"}</div>
                 <div><strong>Account Status:</strong> {detailModal.data.is_banned ? "Disabled" : "Active"}</div>
                 <div><strong>Joined:</strong> {new Date(detailModal.data.created_at).toLocaleString()}</div>
               </div>
             )}
+            </div>
+
+            <div className="border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 sm:px-5 flex justify-end bg-slate-50 dark:bg-slate-900/90">
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-semibold text-xs hover:opacity-90 transition"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

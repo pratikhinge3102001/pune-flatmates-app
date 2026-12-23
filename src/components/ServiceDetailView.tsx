@@ -214,10 +214,10 @@ export function ServiceDetailView({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 break-words">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70">
                 <span>{cat.icon}</span>
                 <span>{cat.label}</span>
@@ -227,31 +227,29 @@ export function ServiceDetailView({
                 {serviceModeLabel(service.service_mode)}
               </span>
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white leading-snug">
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug break-words">
               {service.business_name}
             </h1>
+            <div className="flex items-center gap-3 flex-wrap pt-0.5">
+              <span className="text-base sm:text-lg font-extrabold text-teal-700 dark:text-teal-300">
+                {formatServicePrice(service.starting_price, service.pricing_unit)}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {avgRating ? `★ ${avgRating} (${reviewCount} reviews)` : "No reviews yet"}
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="text-right">
-              <div className="text-lg font-extrabold text-teal-700 dark:text-teal-300">
-                {formatServicePrice(service.starting_price, service.pricing_unit)}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                {avgRating ? `★ ${avgRating} (${reviewCount} reviews)` : "No reviews yet"}
-              </div>
-            </div>
-            {isModal && onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close modal"
-                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
-              >
-                ×
-              </button>
-            )}
-          </div>
+          {isModal && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
+            >
+              ×
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-1.5 text-xs">
