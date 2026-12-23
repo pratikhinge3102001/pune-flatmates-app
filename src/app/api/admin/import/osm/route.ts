@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { CHANNELS } from "@/lib/constants";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
+export const maxDuration = 60;
+
 const OSM_CATEGORY_MAP: Record<string, { categoryId: string; osmFilter: string }> = {
   salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"' },
   "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"' },
@@ -114,12 +116,17 @@ export async function POST(req: Request) {
     }
   }
 
-  const overpassQuery = `[out:json][timeout:25];
+  // Use a fast indexed bounding box instead of slow `around:` radius scan
+  const latDelta = radiusMeters / 111_320;
+  const lonDelta = radiusMeters / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const bbox = `${(lat - latDelta).toFixed(5)},${(lon - lonDelta).toFixed(5)},${(lat + latDelta).toFixed(5)},${(lon + lonDelta).toFixed(5)}`;
+
+  const overpassQuery = `[out:json][timeout:12];
 (
-  node[${mappedCat.osmFilter}](around:${radiusMeters}, ${lat}, ${lon});
-  way[${mappedCat.osmFilter}](around:${radiusMeters}, ${lat}, ${lon});
+  node[${mappedCat.osmFilter}]["name"](${bbox});
+  way[${mappedCat.osmFilter}]["name"](${bbox});
 );
-out center tags;`;
+out center tags ${limit};`;
 
   const OVERPASS_ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
@@ -133,7 +140,7 @@ out center tags;`;
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25_000);
+    const timer = setTimeout(() => controller.abort(), 14_000);
     try {
       const res = await fetch(endpoint, {
         method: "POST",
