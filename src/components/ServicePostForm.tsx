@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AppShell";
 import {
   areaSlugToName,
   SERVICE_CATEGORIES,
+  SERVICE_CATEGORY_GROUPS,
   SERVICE_LANGUAGES,
   type PricingUnit,
   type ServiceGenderTag,
@@ -320,7 +321,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
           onChange={(e) => setForm({ ...form, category: e.target.value })}
           className="w-full border rounded-lg px-3 py-2"
         >
-          {(["Daily Help", "Repairs & Home", "Personal Care & Local"] as const).map((grp) => (
+          {SERVICE_CATEGORY_GROUPS.map((grp) => (
             <optgroup key={grp} label={grp}>
               {SERVICE_CATEGORIES.filter((c) => c.group === grp).map((c) => (
                 <option key={c.id} value={c.id}>

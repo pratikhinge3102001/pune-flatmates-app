@@ -7,6 +7,7 @@ import {
   formatServicePrice,
   getServiceCategory,
   SERVICE_CATEGORIES,
+  SERVICE_CATEGORY_GROUPS,
   type PricingUnit,
   type ServiceSeeker,
 } from "@/lib/services";
@@ -221,7 +222,7 @@ export function ServiceSeekersTab({
               className="w-full border rounded-xl px-3 py-2"
             >
               <option value="custom">✨ Custom / Unlisted Service (Type your own)</option>
-              {(["Daily Help", "Repairs & Home", "Personal Care & Local"] as const).map((grp) => (
+              {SERVICE_CATEGORY_GROUPS.map((grp) => (
                 <optgroup key={grp} label={grp}>
                   {SERVICE_CATEGORIES.filter((c) => c.group === grp).map((c) => (
                     <option key={c.id} value={c.id}>

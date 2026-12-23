@@ -53,7 +53,8 @@ export default function AdminPage() {
 
   // Admin OSM Importer state
   const [osmLocality, setOsmLocality] = useState("Wakad");
-  const [osmCategory, setOsmCategory] = useState("salon_barber");
+  const [osmCategory, setOsmCategory] = useState("hospital_clinic");
+  const [osmCustomQuery, setOsmCustomQuery] = useState("");
   const [osmRadius, setOsmRadius] = useState(2000);
   const [osmLimit, setOsmLimit] = useState(20);
   const [osmReverseGeo, setOsmReverseGeo] = useState(false);
@@ -62,7 +63,7 @@ export default function AdminPage() {
   async function handleOsmImport(e: React.FormEvent) {
     e.preventDefault();
     setOsmBusy(true);
-    setMsg(`Fetching public OpenStreetMap shops for ${osmLocality}...`);
+    setMsg(`Fetching public OpenStreetMap places for ${osmLocality}...`);
     try {
       const res = await fetch("/api/admin/import/osm", {
         method: "POST",
@@ -70,6 +71,7 @@ export default function AdminPage() {
         body: JSON.stringify({
           locality: osmLocality,
           category: osmCategory,
+          custom_query: osmCategory === "custom" ? osmCustomQuery.trim() : undefined,
           radius_meters: osmRadius,
           limit: osmLimit,
           reverse_geocode: osmReverseGeo,
@@ -477,17 +479,54 @@ export default function AdminPage() {
                   onChange={(e) => setOsmCategory(e.target.value)}
                   className="w-full border rounded-lg px-2.5 py-2"
                 >
-                  <option value="salon_barber">💇 Salon / Barber</option>
-                  <option value="beauty_parlour">💅 Beauty Parlour</option>
-                  <option value="tailor">🧵 Tailor</option>
-                  <option value="laundry_ironing">🧺 Laundry / Ironing</option>
-                  <option value="carpenter">🪚 Carpenter</option>
-                  <option value="plumber">🔧 Plumber</option>
-                  <option value="electrician">⚡ Electrician</option>
-                  <option value="ac_appliance_repair">❄️ AC / Appliance Repair</option>
-                  <option value="shop">🛠️ General Local Shops</option>
+                  <optgroup label="Healthcare &amp; Banks">
+                    <option value="hospital_clinic">🏥 Hospital / Clinic</option>
+                    <option value="pharmacy">💊 Medical / Pharmacy</option>
+                    <option value="bank_atm">🏦 Bank / ATM</option>
+                  </optgroup>
+                  <optgroup label="Daily Essentials &amp; Food">
+                    <option value="grocery_supermarket">🛒 Grocery / Supermarket</option>
+                    <option value="restaurant_cafe">🍽️ Restaurant / Cafe / Mess</option>
+                    <option value="bakery_dairy">🥐 Bakery / Dairy / Sweets</option>
+                  </optgroup>
+                  <optgroup label="Fitness, Education &amp; Local Stores">
+                    <option value="gym_fitness">🏋️ Gym / Fitness</option>
+                    <option value="school_coaching">🎓 School / Coaching / Library</option>
+                    <option value="hardware_electronics">🔌 Hardware / Electronics</option>
+                    <option value="auto_bike_repair">🏍️ Bike / Car Repair &amp; Fuel</option>
+                    <option value="courier_print">📦 Courier / Print / Stationery</option>
+                    <option value="clothing_footwear">👕 Clothing / Footwear / Optical</option>
+                    <option value="pet_care">🐾 Pet Shop / Vet</option>
+                  </optgroup>
+                  <optgroup label="Personal Care &amp; Home Services">
+                    <option value="salon_barber">💇 Salon / Barber</option>
+                    <option value="beauty_parlour">💅 Beauty Parlour</option>
+                    <option value="tailor">🧵 Tailor</option>
+                    <option value="laundry_ironing">🧺 Laundry / Ironing</option>
+                    <option value="carpenter">🪚 Carpenter</option>
+                    <option value="plumber">🔧 Plumber</option>
+                    <option value="electrician">⚡ Electrician</option>
+                    <option value="ac_appliance_repair">❄️ AC / Appliance Repair</option>
+                  </optgroup>
+                  <optgroup label="Any Store / Custom Search">
+                    <option value="shop">🛍️ All Local Shops</option>
+                    <option value="all_places">📍 All Shops &amp; Amenities</option>
+                    <option value="custom">🔎 Custom Keyword (Search Anything)</option>
+                  </optgroup>
                 </select>
               </div>
+              {osmCategory === "custom" && (
+                <div className="sm:col-span-4">
+                  <label className="block font-semibold mb-1">Custom OSM Search Keyword *</label>
+                  <input
+                    required
+                    value={osmCustomQuery}
+                    onChange={(e) => setOsmCustomQuery(e.target.value)}
+                    placeholder="Type anything: e.g., HDFC bank, dentist, petrol pump, diagnostic, jewellery, mobile repair, temple..."
+                    className="w-full border rounded-lg px-2.5 py-2"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block font-semibold mb-1">Radius (meters)</label>
                 <input

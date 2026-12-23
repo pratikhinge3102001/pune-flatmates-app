@@ -5,29 +5,106 @@ import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
 
-const OSM_CATEGORY_MAP: Record<string, { categoryId: string; osmFilter: string; searchTerm: string }> = {
-  salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"~"hairdresser|barber"', searchTerm: "salon" },
-  "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"~"hairdresser|barber"', searchTerm: "salon" },
-  beauty_parlour: { categoryId: "beauty_parlour", osmFilter: '"shop"~"beauty|cosmetics"', searchTerm: "beauty parlour" },
-  "beauty parlour": { categoryId: "beauty_parlour", osmFilter: '"shop"~"beauty|cosmetics"', searchTerm: "beauty parlour" },
-  tailor: { categoryId: "tailor", osmFilter: '"shop"="tailor"', searchTerm: "tailor" },
-  laundry_ironing: { categoryId: "laundry_ironing", osmFilter: '"shop"~"laundry|dry_cleaning"', searchTerm: "laundry" },
-  "laundry / ironing": { categoryId: "laundry_ironing", osmFilter: '"shop"~"laundry|dry_cleaning"', searchTerm: "laundry" },
-  carpenter: { categoryId: "carpenter", osmFilter: '"craft"="carpenter"', searchTerm: "furniture" },
-  plumber: { categoryId: "plumber", osmFilter: '"craft"="plumber"', searchTerm: "hardware" },
-  electrician: { categoryId: "electrician", osmFilter: '"craft"~"electrician|electronics_repair"', searchTerm: "electrical" },
+interface OsmCategoryConfig {
+  categoryId: string;
+  osmFilters: string[];
+  searchTerm: string;
+}
+
+const OSM_CATEGORY_MAP: Record<string, OsmCategoryConfig> = {
+  // Healthcare & Banks
+  hospital_clinic: {
+    categoryId: "hospital_clinic",
+    osmFilters: ['"amenity"~"hospital|clinic|doctors|dentist"', '"healthcare"~"hospital|clinic|doctor|dentist|laboratory"'],
+    searchTerm: "hospital",
+  },
+  pharmacy: {
+    categoryId: "pharmacy",
+    osmFilters: ['"amenity"="pharmacy"', '"shop"="chemist"'],
+    searchTerm: "pharmacy",
+  },
+  bank_atm: {
+    categoryId: "bank_atm",
+    osmFilters: ['"amenity"~"bank|atm"'],
+    searchTerm: "bank",
+  },
+  // Daily Essentials & Food
+  grocery_supermarket: {
+    categoryId: "grocery_supermarket",
+    osmFilters: ['"shop"~"supermarket|convenience|greengrocer|department_store|general|grocery"'],
+    searchTerm: "supermarket",
+  },
+  restaurant_cafe: {
+    categoryId: "restaurant_cafe",
+    osmFilters: ['"amenity"~"restaurant|cafe|fast_food|food_court"'],
+    searchTerm: "restaurant",
+  },
+  bakery_dairy: {
+    categoryId: "bakery_dairy",
+    osmFilters: ['"shop"~"bakery|dairy|confectionery|pastry"'],
+    searchTerm: "bakery",
+  },
+  // Fitness, Education & Auto
+  gym_fitness: {
+    categoryId: "gym_fitness",
+    osmFilters: ['"leisure"~"fitness_centre|sports_centre"', '"sport"="fitness"'],
+    searchTerm: "gym",
+  },
+  school_coaching: {
+    categoryId: "school_coaching",
+    osmFilters: ['"amenity"~"school|college|university|library|kindergarten"'],
+    searchTerm: "school",
+  },
+  hardware_electronics: {
+    categoryId: "hardware_electronics",
+    osmFilters: ['"shop"~"hardware|doityourself|electronics|computer|mobile_phone|electrical"'],
+    searchTerm: "hardware",
+  },
+  auto_bike_repair: {
+    categoryId: "auto_bike_repair",
+    osmFilters: ['"shop"~"car_repair|motorcycle_repair|tyres|car|motorcycle"', '"amenity"="fuel"'],
+    searchTerm: "car repair",
+  },
+  courier_print: {
+    categoryId: "courier_print",
+    osmFilters: ['"shop"~"copyshop|stationery|books"', '"amenity"~"post_office|courier"'],
+    searchTerm: "stationery",
+  },
+  clothing_footwear: {
+    categoryId: "clothing_footwear",
+    osmFilters: ['"shop"~"clothes|shoes|boutique|jewelry|optician"'],
+    searchTerm: "clothes",
+  },
+  pet_care: {
+    categoryId: "pet_care",
+    osmFilters: ['"shop"="pet"', '"amenity"="veterinary"'],
+    searchTerm: "pet shop",
+  },
+  // Personal Care & Home Services
+  salon_barber: { categoryId: "salon_barber", osmFilters: ['"shop"~"hairdresser|barber"'], searchTerm: "salon" },
+  "salon / barber": { categoryId: "salon_barber", osmFilters: ['"shop"~"hairdresser|barber"'], searchTerm: "salon" },
+  beauty_parlour: { categoryId: "beauty_parlour", osmFilters: ['"shop"~"beauty|cosmetics"'], searchTerm: "beauty parlour" },
+  "beauty parlour": { categoryId: "beauty_parlour", osmFilters: ['"shop"~"beauty|cosmetics"'], searchTerm: "beauty parlour" },
+  tailor: { categoryId: "tailor", osmFilters: ['"shop"="tailor"'], searchTerm: "tailor" },
+  laundry_ironing: { categoryId: "laundry_ironing", osmFilters: ['"shop"~"laundry|dry_cleaning"'], searchTerm: "laundry" },
+  "laundry / ironing": { categoryId: "laundry_ironing", osmFilters: ['"shop"~"laundry|dry_cleaning"'], searchTerm: "laundry" },
+  carpenter: { categoryId: "carpenter", osmFilters: ['"craft"="carpenter"', '"shop"="furniture"'], searchTerm: "furniture" },
+  plumber: { categoryId: "plumber", osmFilters: ['"craft"="plumber"', '"shop"="hardware"'], searchTerm: "plumber" },
+  electrician: { categoryId: "electrician", osmFilters: ['"craft"~"electrician|electronics_repair"', '"shop"="electrical"'], searchTerm: "electrical" },
   ac_appliance_repair: {
     categoryId: "ac_appliance_repair",
-    osmFilter: '"shop"~"appliance|electronics|electrical|mobile_phone"',
+    osmFilters: ['"shop"~"appliance|electronics|electrical|mobile_phone"'],
     searchTerm: "electronics",
   },
   "ac / appliance repair": {
     categoryId: "ac_appliance_repair",
-    osmFilter: '"shop"~"appliance|electronics|electrical|mobile_phone"',
+    osmFilters: ['"shop"~"appliance|electronics|electrical|mobile_phone"'],
     searchTerm: "electronics",
   },
-  shop: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
-  other_service: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
+  // Broad catch-all
+  shop: { categoryId: "other_service", osmFilters: ['"shop"'], searchTerm: "shop" },
+  all_places: { categoryId: "other_service", osmFilters: ['"shop"', '"amenity"', '"craft"'], searchTerm: "shop" },
+  other_service: { categoryId: "other_service", osmFilters: ['"shop"'], searchTerm: "shop" },
 };
 
 interface OverpassElement {
@@ -89,11 +166,42 @@ export async function POST(req: Request) {
   const body = await req.json();
   const locality = String(body?.locality || "").trim();
   const rawCat = String(body?.category || "salon_barber").trim().toLowerCase();
+  const customQuery = String(body?.custom_query || "").trim();
+  const saveAsCategory = String(body?.save_category || "").trim().toLowerCase();
   const radiusMeters = Math.min(5000, Math.max(200, Number(body?.radius_meters) || 2000));
   const limit = Math.min(100, Math.max(1, Number(body?.limit) || 30));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
-  const mappedCat = OSM_CATEGORY_MAP[rawCat] || OSM_CATEGORY_MAP.shop;
+  let mappedCat: OsmCategoryConfig;
+  if (rawCat === "custom" || customQuery) {
+    const safeTerm = (customQuery || rawCat).replace(/["\\]/g, "").trim();
+    if (!safeTerm) {
+      return NextResponse.json(
+        { error: "Enter a custom keyword (e.g., bank, hospital, dentist, petrol pump, jewellery)." },
+        { status: 400 }
+      );
+    }
+    const escapedRegex = safeTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    mappedCat = {
+      categoryId: saveAsCategory || "other_service",
+      osmFilters: [`"name"~"${escapedRegex}",i`],
+      searchTerm: safeTerm,
+    };
+  } else if (OSM_CATEGORY_MAP[rawCat]) {
+    mappedCat = {
+      ...OSM_CATEGORY_MAP[rawCat],
+      categoryId: saveAsCategory || OSM_CATEGORY_MAP[rawCat].categoryId,
+    };
+  } else {
+    // Allow passing any arbitrary keyword directly in `category`
+    const safeTerm = rawCat.replace(/["\\]/g, "").trim();
+    const escapedRegex = safeTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    mappedCat = {
+      categoryId: saveAsCategory || "other_service",
+      osmFilters: [`"name"~"${escapedRegex}",i`],
+      searchTerm: safeTerm,
+    };
+  }
 
   let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
   let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
@@ -138,10 +246,16 @@ export async function POST(req: Request) {
   const east = (lon + lonDelta).toFixed(5);
   const bbox = `${south},${west},${north},${east}`;
 
+  const filterLines = mappedCat.osmFilters
+    .flatMap((f) => [
+      `  node[${f}]["name"](${bbox});`,
+      `  way[${f}]["name"](${bbox});`,
+    ])
+    .join("\n");
+
   const overpassQuery = `[out:json][timeout:6];
 (
-  node[${mappedCat.osmFilter}]["name"](${bbox});
-  way[${mappedCat.osmFilter}]["name"](${bbox});
+${filterLines}
 );
 out center tags ${limit};`;
 
@@ -304,7 +418,8 @@ out center tags ${limit};`;
     }
 
     const addressLine1 = street || `${name}, ${suburb}`;
-    const osmKind = tags.shop || tags.craft || "local shop";
+    const osmKind =
+      tags.amenity || tags.healthcare || tags.leisure || tags.shop || tags.craft || "local place";
     const brandNote = tags.brand ? ` (${tags.brand})` : "";
     const description = `${name}${brandNote} — ${osmKind} in ${suburb}, ${city}.`;
 

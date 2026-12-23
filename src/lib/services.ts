@@ -6,10 +6,19 @@ export type PricingUnit = "per_visit" | "per_hour" | "monthly" | "varies";
 export type ServiceGenderTag = "any" | "female" | "male";
 export type ServiceStatus = "pending_review" | "live" | "hidden";
 
+export const SERVICE_CATEGORY_GROUPS = [
+  "Daily Help",
+  "Repairs & Home",
+  "Personal Care & Local",
+  "Essentials & Nearby",
+] as const;
+
+export type ServiceCategoryGroup = (typeof SERVICE_CATEGORY_GROUPS)[number];
+
 export interface ServiceCategoryDef {
   id: string;
   label: string;
-  group: "Daily Help" | "Repairs & Home" | "Personal Care & Local";
+  group: ServiceCategoryGroup;
   icon: string;
 }
 
@@ -31,7 +40,21 @@ export const SERVICE_CATEGORIES: readonly ServiceCategoryDef[] = [
   { id: "salon_barber", label: "Salon / Barber", group: "Personal Care & Local", icon: "💇" },
   { id: "beauty_parlour", label: "Beauty Parlour", group: "Personal Care & Local", icon: "💅" },
   { id: "tailor", label: "Tailor", group: "Personal Care & Local", icon: "🧵" },
-  { id: "other_service", label: "Other Service", group: "Personal Care & Local", icon: "🛠️" },
+  // Essentials & Nearby
+  { id: "hospital_clinic", label: "Hospital / Clinic", group: "Essentials & Nearby", icon: "🏥" },
+  { id: "pharmacy", label: "Medical / Pharmacy", group: "Essentials & Nearby", icon: "💊" },
+  { id: "bank_atm", label: "Bank / ATM", group: "Essentials & Nearby", icon: "🏦" },
+  { id: "grocery_supermarket", label: "Grocery / Supermarket", group: "Essentials & Nearby", icon: "🛒" },
+  { id: "restaurant_cafe", label: "Restaurant / Cafe / Mess", group: "Essentials & Nearby", icon: "🍽️" },
+  { id: "bakery_dairy", label: "Bakery / Dairy / Sweets", group: "Essentials & Nearby", icon: "🥐" },
+  { id: "gym_fitness", label: "Gym / Fitness", group: "Essentials & Nearby", icon: "🏋️" },
+  { id: "school_coaching", label: "School / Coaching / Library", group: "Essentials & Nearby", icon: "🎓" },
+  { id: "hardware_electronics", label: "Hardware / Electronics", group: "Essentials & Nearby", icon: "🔌" },
+  { id: "auto_bike_repair", label: "Bike / Car Repair & Fuel", group: "Essentials & Nearby", icon: "🏍️" },
+  { id: "courier_print", label: "Courier / Print / Stationery", group: "Essentials & Nearby", icon: "📦" },
+  { id: "clothing_footwear", label: "Clothing / Footwear / Optical", group: "Essentials & Nearby", icon: "👕" },
+  { id: "pet_care", label: "Pet Shop / Vet", group: "Essentials & Nearby", icon: "🐾" },
+  { id: "other_service", label: "Other Service / Local Shop", group: "Essentials & Nearby", icon: "🛠️" },
 ] as const;
 
 export const SERVICE_LANGUAGES = [
