@@ -375,7 +375,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="md:hidden sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+          <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white min-w-0 shrink-0">
               <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0">
                 PS
@@ -408,7 +408,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 p-3 sm:p-4 md:p-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto min-w-0 overflow-x-hidden">
+          <main className="flex-1 p-3 sm:p-4 md:p-6 pt-[4.5rem] sm:pt-[4.75rem] md:pt-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto min-w-0 overflow-x-clip">
             {!isSupabaseConfigured() && (
               <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
                 <strong>Setup needed:</strong> Add your Supabase URL &amp; Publishable Key in <code>.env.local</code>, run <code>supabase/schema.sql</code>, and restart <code>npm run dev</code>.
@@ -426,7 +426,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 flex justify-around py-1.5 px-1 shadow-lg">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 flex justify-around pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] px-1 shadow-lg">
           {mobileNavItems.map((item) => {
             const active =
               item.href === "/"
