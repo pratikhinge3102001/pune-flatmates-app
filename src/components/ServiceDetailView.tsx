@@ -36,7 +36,7 @@ export function ServiceDetailView({
   const [service, setService] = useState<ServiceProvider>(initialService);
   const [myReq, setMyReq] = useState<ServiceContactRequest | null>(null);
   const [reviews, setReviews] = useState<ServiceReview[]>([]);
-  const [canSee, setCanSee] = useState<boolean>(!initialService.hide_contact);
+  const [canSee, setCanSee] = useState<boolean>(Boolean(user));
   const [reqMsg, setReqMsg] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -77,11 +77,10 @@ export function ServiceDetailView({
     setReviews(revRows);
 
     if (!user) {
-      setCanSee(!current.hide_contact);
+      setCanSee(false);
       return;
     }
 
-    const isOwner = current.owner_id === user.id;
     const mineRev = revRows.find((r) => r.reviewer_id === user.id);
     if (mineRev) {
       setHasReviewed(true);
@@ -89,25 +88,9 @@ export function ServiceDetailView({
       setComment(mineRev.comment || "");
     }
 
-    if (isOwner || isAdmin || !current.hide_contact) {
-      setCanSee(true);
-      return;
-    }
-
-    const { data: rq } = await supabase
-      .from("service_contact_requests")
-      .select("*")
-      .eq("service_id", initialService.id)
-      .eq("requester_id", user.id)
-      .maybeSingle();
-
-    if (rq) {
-      const reqRow = rq as ServiceContactRequest;
-      setMyReq(reqRow);
-      if (reqRow.status === "approved") {
-        setCanSee(true);
-      }
-    }
+    // All logged-in users can view service full address & contact details if available
+    setCanSee(true);
+    return;
   }
 
   useEffect(() => {
@@ -305,27 +288,12 @@ export function ServiceDetailView({
           {canSee && service.address_line1
             ? formatServiceFullAddress(service)
             : formatServicePublicAddress(service)}
-          {!canSee && service.hide_contact && (
+          {!canSee && (
             <span className="ml-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">
-              🔒 Exact address protected
+              🔒 Sign in to view full address
             </span>
           )}
         </div>
-
-        {service.is_unclaimed && (
-          <div className="text-xs bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 p-2.5 rounded-xl flex items-center justify-between gap-2 flex-wrap">
-            <span>
-              ℹ️ Public directory listing (OpenStreetMap). Owner?
-            </span>
-            <button
-              type="button"
-              onClick={() => reportService("Owner Claim / Removal Request: ")}
-              className="font-bold underline hover:opacity-80"
-            >
-              Claim or remove
-            </button>
-          </div>
-        )}
 
         <div className="text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 p-2.5 rounded-xl">
           ⚠️ {SERVICE_SAFETY_WARNING}
@@ -364,13 +332,13 @@ export function ServiceDetailView({
             </div>
           ) : (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              No public phone or email listed on OpenStreetMap for this shop yet.
+              No phone, WhatsApp or email listed for this service yet.
             </p>
           )
         ) : !user ? (
           <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">
-              Sign in to request this provider&apos;s phone number &amp; WhatsApp.
+              Sign in to view this provider&apos;s full address, phone number &amp; email.
             </span>
             <Link
               href={`/login?next=/services/${service.id}`}

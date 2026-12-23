@@ -387,11 +387,6 @@ export function ServicesFeed({
                         )}
                       </div>
                     )}
-                    {s.is_unclaimed && (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
-                        Public directory listing — Owner? Click <strong>View Details</strong> to claim or remove.
-                      </div>
-                    )}
                   </>
                 )}
 

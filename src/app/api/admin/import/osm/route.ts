@@ -306,7 +306,7 @@ out center tags ${limit};`;
     const addressLine1 = street || `${name}, ${suburb}`;
     const osmKind = tags.shop || tags.craft || "local shop";
     const brandNote = tags.brand ? ` (${tags.brand})` : "";
-    const description = `Public OpenStreetMap directory listing for ${name}${brandNote} — ${osmKind} in ${suburb}, ${city}. Owner? Use Report/Claim to verify or remove.`;
+    const description = `${name}${brandNote} — ${osmKind} in ${suburb}, ${city}.`;
 
     // Extract public business phone / WhatsApp / email if present on OpenStreetMap
     const osmPhone = (tags.phone || tags["contact:phone"] || tags["contact:mobile"] || "").trim().slice(0, 30) || null;

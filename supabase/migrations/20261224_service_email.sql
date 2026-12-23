@@ -22,15 +22,7 @@ select
   sp.languages,
   sp.gender_tag,
   case
-    when not sp.hide_contact
-      or sp.owner_id = auth.uid()
-      or current_user_role() = 'admin'
-      or exists (
-        select 1 from service_contact_requests scr
-        where scr.service_id = sp.id
-          and scr.requester_id = auth.uid()
-          and scr.status = 'approved'
-      )
+    when auth.uid() is not null
     then sp.address_line1
     else null
   end as address_line1,
@@ -41,41 +33,17 @@ select
   sp.lat,
   sp.lng,
   case
-    when not sp.hide_contact
-      or sp.owner_id = auth.uid()
-      or current_user_role() = 'admin'
-      or exists (
-        select 1 from service_contact_requests scr
-        where scr.service_id = sp.id
-          and scr.requester_id = auth.uid()
-          and scr.status = 'approved'
-      )
+    when auth.uid() is not null
     then sp.phone
     else null
   end as phone,
   case
-    when not sp.hide_contact
-      or sp.owner_id = auth.uid()
-      or current_user_role() = 'admin'
-      or exists (
-        select 1 from service_contact_requests scr
-        where scr.service_id = sp.id
-          and scr.requester_id = auth.uid()
-          and scr.status = 'approved'
-      )
+    when auth.uid() is not null
     then sp.whatsapp
     else null
   end as whatsapp,
   case
-    when not sp.hide_contact
-      or sp.owner_id = auth.uid()
-      or current_user_role() = 'admin'
-      or exists (
-        select 1 from service_contact_requests scr
-        where scr.service_id = sp.id
-          and scr.requester_id = auth.uid()
-          and scr.status = 'approved'
-      )
+    when auth.uid() is not null
     then sp.email
     else null
   end as email,
