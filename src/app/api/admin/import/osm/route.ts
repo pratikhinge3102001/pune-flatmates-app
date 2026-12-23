@@ -5,27 +5,29 @@ import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
 
-const OSM_CATEGORY_MAP: Record<string, { categoryId: string; osmFilter: string }> = {
-  salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"' },
-  "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"' },
-  beauty_parlour: { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"' },
-  "beauty parlour": { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"' },
-  tailor: { categoryId: "tailor", osmFilter: '"shop"="tailor"' },
-  laundry_ironing: { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"' },
-  "laundry / ironing": { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"' },
-  carpenter: { categoryId: "carpenter", osmFilter: '"craft"="carpenter"' },
-  plumber: { categoryId: "plumber", osmFilter: '"craft"="plumber"' },
-  electrician: { categoryId: "electrician", osmFilter: '"craft"="electrician"' },
+const OSM_CATEGORY_MAP: Record<string, { categoryId: string; osmFilter: string; searchTerm: string }> = {
+  salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"', searchTerm: "salon barber" },
+  "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"', searchTerm: "salon barber" },
+  beauty_parlour: { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"', searchTerm: "beauty parlour" },
+  "beauty parlour": { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"', searchTerm: "beauty parlour" },
+  tailor: { categoryId: "tailor", osmFilter: '"shop"="tailor"', searchTerm: "tailor" },
+  laundry_ironing: { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"', searchTerm: "laundry dry cleaner" },
+  "laundry / ironing": { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"', searchTerm: "laundry dry cleaner" },
+  carpenter: { categoryId: "carpenter", osmFilter: '"craft"="carpenter"', searchTerm: "carpenter furniture repair" },
+  plumber: { categoryId: "plumber", osmFilter: '"craft"="plumber"', searchTerm: "plumber hardware" },
+  electrician: { categoryId: "electrician", osmFilter: '"craft"="electrician"', searchTerm: "electrician electrical" },
   ac_appliance_repair: {
     categoryId: "ac_appliance_repair",
     osmFilter: '"shop"~"appliance|electronics"',
+    searchTerm: "appliance electronics repair",
   },
   "ac / appliance repair": {
     categoryId: "ac_appliance_repair",
     osmFilter: '"shop"~"appliance|electronics"',
+    searchTerm: "appliance electronics repair",
   },
-  shop: { categoryId: "other_service", osmFilter: '"shop"' },
-  other_service: { categoryId: "other_service", osmFilter: '"shop"' },
+  shop: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
+  other_service: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
 };
 
 interface OverpassElement {
@@ -130,9 +132,13 @@ export async function POST(req: Request) {
   // Use a fast indexed bounding box instead of slow `around:` radius scan
   const latDelta = radiusMeters / 111_320;
   const lonDelta = radiusMeters / (111_320 * Math.cos((lat * Math.PI) / 180));
-  const bbox = `${(lat - latDelta).toFixed(5)},${(lon - lonDelta).toFixed(5)},${(lat + latDelta).toFixed(5)},${(lon + lonDelta).toFixed(5)}`;
+  const south = (lat - latDelta).toFixed(5);
+  const west = (lon - lonDelta).toFixed(5);
+  const north = (lat + latDelta).toFixed(5);
+  const east = (lon + lonDelta).toFixed(5);
+  const bbox = `${south},${west},${north},${east}`;
 
-  const overpassQuery = `[out:json][timeout:12];
+  const overpassQuery = `[out:json][timeout:6];
 (
   node[${mappedCat.osmFilter}]["name"](${bbox});
   way[${mappedCat.osmFilter}]["name"](${bbox});
@@ -140,18 +146,14 @@ export async function POST(req: Request) {
 out center tags ${limit};`;
 
   const OVERPASS_ENDPOINTS = [
-    "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
   ];
 
-  let elements: OverpassElement[] = [];
-  let lastError = "Failed to query Overpass API";
-  let fetchedOk = false;
-
-  for (const endpoint of OVERPASS_ENDPOINTS) {
+  async function queryOverpass(endpoint: string): Promise<OverpassElement[]> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14_000);
+    const timer = setTimeout(() => controller.abort(), 6_500);
     try {
       const res = await fetch(endpoint, {
         method: "POST",
@@ -163,27 +165,81 @@ out center tags ${limit};`;
         body: `data=${encodeURIComponent(overpassQuery)}`,
         signal: controller.signal,
       });
-
-      if (!res.ok) {
-        lastError = `Overpass (${new URL(endpoint).hostname}) returned HTTP ${res.status}`;
-        continue;
-      }
-
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { elements?: OverpassElement[] };
-      elements = (json.elements || [])
+      return (json.elements || [])
         .filter((el) => Boolean(el.tags?.name?.trim()))
         .slice(0, limit);
-      fetchedOk = true;
-      break;
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : "Overpass request failed";
     } finally {
       clearTimeout(timer);
     }
   }
 
-  if (!fetchedOk) {
-    return NextResponse.json({ error: lastError }, { status: 502 });
+  let elements: OverpassElement[] = [];
+  let sourceUsed: "overpass" | "nominatim" = "overpass";
+
+  try {
+    // Race all 3 Overpass mirrors in parallel — fastest responder wins in ~1-2s
+    elements = await Promise.any(OVERPASS_ENDPOINTS.map((ep) => queryOverpass(ep)));
+  } catch {
+    // Fallback to official OpenStreetMap Nominatim search (fast <1s, never 504s)
+    sourceUsed = "nominatim";
+    try {
+      const nomUrl =
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1` +
+        `&q=${encodeURIComponent(`${mappedCat.searchTerm} ${locality || "Pune"} Pune Maharashtra`)}` +
+        `&viewbox=${west},${north},${east},${south}&bounded=1&limit=${Math.min(limit, 30)}`;
+      const nomRes = await fetch(nomUrl, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        },
+      });
+      if (!nomRes.ok) {
+        return NextResponse.json(
+          { error: `Overpass mirrors timed out and Nominatim returned HTTP ${nomRes.status}` },
+          { status: 502 }
+        );
+      }
+      const nomRows = (await nomRes.json()) as Array<{
+        osm_type?: string;
+        osm_id?: number;
+        lat?: string;
+        lon?: string;
+        name?: string;
+        display_name?: string;
+        type?: string;
+        address?: Record<string, string>;
+      }>;
+      elements = nomRows
+        .filter((r) => Boolean(r.osm_id && (r.name || r.display_name)))
+        .map((r) => {
+          const osmType: "node" | "way" | "relation" =
+            r.osm_type === "way" ? "way" : r.osm_type === "relation" ? "relation" : "node";
+          const name = (r.name || r.display_name?.split(",")[0] || "").trim();
+          const addr = r.address || {};
+          return {
+            type: osmType,
+            id: Number(r.osm_id),
+            lat: Number(r.lat),
+            lon: Number(r.lon),
+            tags: {
+              name,
+              shop: r.type || mappedCat.searchTerm,
+              "addr:street": addr.road || addr.neighbourhood || "",
+              "addr:suburb": addr.suburb || addr.neighbourhood || locality || "Pune",
+              "addr:city": addr.city || addr.town || "Pune",
+              "addr:postcode": addr.postcode || "",
+              "addr:state": addr.state || "Maharashtra",
+            },
+          };
+        });
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Both Overpass and Nominatim failed." },
+        { status: 502 }
+      );
+    }
   }
 
   // Load existing OSM source_refs & name+coords for deduplication
@@ -286,6 +342,7 @@ out center tags ${limit};`;
 
   return NextResponse.json({
     ok: true,
+    source: sourceUsed,
     fetched: elements.length,
     inserted,
     skipped_duplicates: skippedDuplicates,
