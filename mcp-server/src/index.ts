@@ -114,30 +114,6 @@ server.tool(
 );
 
 server.tool(
-  "import_reddit_rooms",
-  "Fetch recent Flat, PG, and Flatmate posts across all Pune & PCMC Reddit communities (r/PuneClassifieds, r/pune, r/PCMC, r/PuneFlatmates, r/PuneRentals, r/PuneRealEstate + global Pune/PCMC search), parse & AI pre-moderate them, and save as pending_review drafts.",
-  {
-    subreddit: z
-      .string()
-      .optional()
-      .default("all")
-      .describe("Use 'all' to search all Pune & PCMC communities, or comma-separated subreddit names"),
-    query: z.string().optional().default("flatmate OR PG OR room OR BHK").describe("Search query"),
-    limit: z.number().int().min(1).max(40).optional().default(20),
-  },
-  async ({ subreddit, query, limit }) => {
-    const result = await callAdminApi("/api/admin/import/reddit-rooms", "POST", {
-      subreddit,
-      query,
-      limit,
-    });
-    return {
-      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
-    };
-  }
-);
-
-server.tool(
   "parse_and_draft_post",
   "Parse permissioned WhatsApp/Telegram text into a privacy-stripped, AI-pre-moderated pending_review draft.",
   {

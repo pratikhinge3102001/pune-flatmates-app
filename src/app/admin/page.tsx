@@ -52,16 +52,13 @@ export default function AdminPage() {
   const [detailModal, setDetailModal] = useState<AdminDetailItem | null>(null);
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
-  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "tg_draft" | "reddit">("osm_pgs");
+  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "tg_draft">("osm_pgs");
   const [pgLocality, setPgLocality] = useState("Wakad");
   const [pgCustomQuery, setPgCustomQuery] = useState("");
   const [pgRadius, setPgRadius] = useState(3000);
   const [pgLimit, setPgLimit] = useState(25);
   const [tgDraftChannel, setTgDraftChannel] = useState("");
   const [tgDraftLimit, setTgDraftLimit] = useState(15);
-  const [redditSub, setRedditSub] = useState("all");
-  const [redditQuery, setRedditQuery] = useState("flatmate OR PG OR room OR BHK");
-  const [redditLimit, setRedditLimit] = useState(20);
   const [roomImportBusy, setRoomImportBusy] = useState(false);
 
   async function handleRoomAutoImport(e: React.FormEvent) {
@@ -79,14 +76,10 @@ export default function AdminPage() {
           radius_meters: pgRadius,
           limit: pgLimit,
         };
-      } else if (roomImportMode === "tg_draft") {
+      } else {
         setMsg(`Fetching & drafting posts from Telegram @${tgDraftChannel}...`);
         endpoint = "/api/admin/import/telegram-rooms";
         payload = { channel: tgDraftChannel, limit: tgDraftLimit };
-      } else {
-        setMsg(`Fetching & drafting room/PG posts from r/${redditSub}...`);
-        endpoint = "/api/admin/import/reddit-rooms";
-        payload = { subreddit: redditSub, query: redditQuery, limit: redditLimit };
       }
 
       const res = await fetch(endpoint, {
@@ -820,12 +813,12 @@ export default function AdminPage() {
         </div>
       ) : (
       <>
-      {/* Admin-Only PGs, Flats & Flatmates Auto-Drafter (OSM + Telegram + Reddit) */}
+      {/* Admin-Only PGs, Flats & Flatmates Auto-Drafter (OSM + Telegram) */}
       <section className="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
         <div>
           <h2 className="text-base font-bold">🏠 Import PGs, Flats &amp; Flatmates (Admin Only)</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pulls public PGs/Hostels (OpenStreetMap), public Telegram channels, or public Reddit feeds strictly into <strong>Pending Review</strong> with AI scam checks &amp; deduplication.
+            Pulls public PGs/Hostels (OpenStreetMap) or public Telegram channels strictly into <strong>Pending Review</strong> with AI scam checks &amp; deduplication.
           </p>
         </div>
 
@@ -843,13 +836,6 @@ export default function AdminPage() {
             className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "tg_draft" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
           >
             ✈️ Telegram Auto-Draft
-          </button>
-          <button
-            type="button"
-            onClick={() => setRoomImportMode("reddit")}
-            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "reddit" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
-          >
-            🟠 Reddit (All Pune &amp; PCMC)
           </button>
         </div>
 
@@ -920,40 +906,6 @@ export default function AdminPage() {
                   max={30}
                   value={tgDraftLimit}
                   onChange={(e) => setTgDraftLimit(Number(e.target.value))}
-                  className="w-full border rounded-lg px-2.5 py-2"
-                />
-              </div>
-            </>
-          )}
-
-          {roomImportMode === "reddit" && (
-            <>
-              <div>
-                <label className="block font-semibold mb-1">Communities (or &quot;all&quot;)</label>
-                <input
-                  value={redditSub}
-                  onChange={(e) => setRedditSub(e.target.value)}
-                  placeholder="all (or PuneClassifieds, pune, PCMC)"
-                  className="w-full border rounded-lg px-2.5 py-2"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block font-semibold mb-1">Search Query</label>
-                <input
-                  value={redditQuery}
-                  onChange={(e) => setRedditQuery(e.target.value)}
-                  placeholder="flatmate OR PG OR room OR BHK"
-                  className="w-full border rounded-lg px-2.5 py-2"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Max Posts</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={40}
-                  value={redditLimit}
-                  onChange={(e) => setRedditLimit(Number(e.target.value))}
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
