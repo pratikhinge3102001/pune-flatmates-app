@@ -179,6 +179,24 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
     router.push("/my-listings");
   }
 
+  async function handleDeleteService() {
+    if (!user || !editServiceId) return;
+    if (!window.confirm("Permanently delete this service listing? This cannot be undone.")) return;
+    setSaving(true);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("service_providers")
+      .delete()
+      .eq("id", editServiceId)
+      .eq("owner_id", user.id);
+    setSaving(false);
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    router.push("/my-listings");
+  }
+
   if (loadingExisting) {
     return <p className="text-sm text-slate-500">Loading service...</p>;
   }
@@ -424,7 +442,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
         </p>
       )}
 
-      <div className="sm:col-span-2 pt-2 flex gap-2">
+      <div className="sm:col-span-2 pt-2 flex flex-wrap gap-2 items-center">
         <button
           disabled={saving}
           type="submit"
@@ -437,12 +455,22 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
               : "Submit Service for Approval"}
         </button>
         {editServiceId && (
-          <Link
-            href="/my-listings"
-            className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-          >
-            Cancel
-          </Link>
+          <>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleDeleteService}
+              className="px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 transition disabled:opacity-60"
+            >
+              Delete Service
+            </button>
+            <Link
+              href="/my-listings"
+              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+            >
+              Cancel
+            </Link>
+          </>
         )}
       </div>
     </form>

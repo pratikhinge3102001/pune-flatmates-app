@@ -97,6 +97,22 @@ export default function MyListingsPage() {
     load(user.id);
   }
 
+  async function deleteListing(id: number, title: string) {
+    if (!user) return;
+    if (!window.confirm(`Permanently delete listing "${title}"? This cannot be undone.`)) return;
+    const supabase = createClient();
+    const { data: photos } = await supabase
+      .from("listing_photos")
+      .select("storage_path")
+      .eq("listing_id", id);
+    const paths = (photos || []).map((p: { storage_path: string }) => p.storage_path).filter(Boolean);
+    if (paths.length > 0) {
+      await supabase.storage.from("listing-photos").remove(paths);
+    }
+    await supabase.from("listings").delete().eq("id", id).eq("owner_id", user.id);
+    load(user.id);
+  }
+
   async function decide(reqId: number, status: "approved" | "declined") {
     if (!user) return;
     const supabase = createClient();
@@ -108,6 +124,18 @@ export default function MyListingsPage() {
     if (!user) return;
     const supabase = createClient();
     await supabase.from("service_providers").update({ status: "hidden" }).eq("id", serviceId);
+    load(user.id);
+  }
+
+  async function deleteService(serviceId: string, name: string) {
+    if (!user) return;
+    if (!window.confirm(`Permanently delete service "${name}"? This cannot be undone.`)) return;
+    const supabase = createClient();
+    await supabase
+      .from("service_providers")
+      .delete()
+      .eq("id", serviceId)
+      .eq("owner_id", user.id);
     load(user.id);
   }
 
@@ -243,7 +271,7 @@ export default function MyListingsPage() {
               </div>
               <div className="font-bold text-sm">{l.title}</div>
             </div>
-            <div className="flex gap-2 items-center">
+            <div className="flex flex-wrap gap-2 items-center">
               <Link
                 href={`/publish?edit=${l.id}`}
                 className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
@@ -255,6 +283,13 @@ export default function MyListingsPage() {
                   Mark Filled
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => deleteListing(l.id, l.title)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+              >
+                Delete
+              </button>
             </div>
           </div>
         ))}
@@ -340,7 +375,7 @@ export default function MyListingsPage() {
                   </div>
                   <div className="font-bold text-sm">{s.business_name}</div>
                 </div>
-                <div className="flex gap-2 items-center">
+                <div className="flex flex-wrap gap-2 items-center">
                   <Link
                     href={`/publish?type=service&editService=${s.id}`}
                     className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
@@ -356,6 +391,13 @@ export default function MyListingsPage() {
                       Hide
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => deleteService(s.id, s.business_name)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             );

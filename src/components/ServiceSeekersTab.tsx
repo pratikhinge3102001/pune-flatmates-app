@@ -132,6 +132,7 @@ export function ServiceSeekersTab({
 
   async function handleDelete(id: string) {
     if (!user || isBanned) return;
+    if (!window.confirm("Delete this service requirement? This cannot be undone.")) return;
     const supabase = createClient();
     const { error } = await supabase.from("service_seekers").delete().eq("id", id);
     if (error) {

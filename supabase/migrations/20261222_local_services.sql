@@ -391,5 +391,13 @@ create policy "Admin or reporter reads service reports" on service_reports
   for select to authenticated
   using (current_user_role() = 'admin' or auth.uid() = reporter_id);
 
+drop policy if exists "Admin deletes service requests" on service_contact_requests;
+create policy "Admin deletes service requests" on service_contact_requests
+  for delete to authenticated using (current_user_role() = 'admin');
+
+drop policy if exists "Admin deletes service reports" on service_reports;
+create policy "Admin deletes service reports" on service_reports
+  for delete to authenticated using (current_user_role() = 'admin');
+
 -- Grant read access on public view
 grant select on service_providers_public to anon, authenticated;

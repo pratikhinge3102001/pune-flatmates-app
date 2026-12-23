@@ -384,6 +384,28 @@ function PublishForm() {
     router.push("/my-listings");
   }
 
+  async function handleDeleteListing() {
+    if (!user || !editId) return;
+    if (!window.confirm(`Permanently delete listing #${editId}? This cannot be undone.`)) return;
+    setLoading(true);
+    const supabase = createClient();
+    const paths = existingPhotos.map((p) => p.storage_path).filter(Boolean);
+    if (paths.length > 0) {
+      await supabase.storage.from("listing-photos").remove(paths);
+    }
+    const { error } = await supabase
+      .from("listings")
+      .delete()
+      .eq("id", editId)
+      .eq("owner_id", user.id);
+    setLoading(false);
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    router.push("/my-listings");
+  }
+
   if (!authReady || loadingListing) {
     return <p className="text-sm text-slate-500">Loading...</p>;
   }
@@ -847,14 +869,24 @@ function PublishForm() {
             </p>
           )}
           {err && <p className="sm:col-span-2 text-xs text-red-700 bg-red-50 p-2 rounded">{err}</p>}
-          <div className="sm:col-span-2 pt-2 flex gap-2">
+          <div className="sm:col-span-2 pt-2 flex flex-wrap gap-2 items-center">
             <button disabled={loading} type="submit" className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-5 py-2.5 rounded-lg disabled:opacity-60">
               {loading ? "Saving..." : editId ? "Save & Resubmit for Approval" : "Submit for Admin Approval"}
             </button>
             {editId && (
-              <Link href="/my-listings" className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                Cancel
-              </Link>
+              <>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleDeleteListing}
+                  className="px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 transition disabled:opacity-60"
+                >
+                  Delete Listing
+                </button>
+                <Link href="/my-listings" className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  Cancel
+                </Link>
+              </>
             )}
           </div>
         </form>

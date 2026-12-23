@@ -164,6 +164,18 @@ export function ServiceDetailView({
     loadExtras();
   }
 
+  async function deleteReview(reviewId: string) {
+    if (!window.confirm("Delete this review?")) return;
+    const supabase = createClient();
+    const { error } = await supabase.from("service_reviews").delete().eq("id", reviewId);
+    if (error) {
+      setErr(error.message);
+      return;
+    }
+    setFeedback("Review deleted.");
+    loadExtras();
+  }
+
   async function reportService() {
     setErr("");
     setFeedback("");
@@ -497,8 +509,17 @@ export function ServiceDetailView({
                 {rev.comment && (
                   <p className="text-xs text-slate-600 dark:text-slate-300">{rev.comment}</p>
                 )}
-                <div className="text-[10px] text-slate-400">
-                  {new Date(rev.created_at).toLocaleDateString()}
+                <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <span>{new Date(rev.created_at).toLocaleDateString()}</span>
+                  {(isAdmin || (user && user.id === rev.reviewer_id)) && (
+                    <button
+                      type="button"
+                      onClick={() => deleteReview(rev.id)}
+                      className="text-red-600 dark:text-red-400 hover:underline font-semibold"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

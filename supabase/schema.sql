@@ -379,6 +379,10 @@ drop policy if exists "Owner or admin updates listings" on listings;
 create policy "Owner or admin updates listings" on listings
   for update to authenticated using (owner_id = auth.uid() or current_user_role() = 'admin');
 
+drop policy if exists "Owner or admin deletes listings" on listings;
+create policy "Owner or admin deletes listings" on listings
+  for delete to authenticated using (owner_id = auth.uid() or current_user_role() = 'admin');
+
 drop policy if exists "Read photos of visible listings" on listing_photos;
 create policy "Read photos of visible listings" on listing_photos
   for select using (
@@ -441,8 +445,16 @@ create policy "Authenticated read active seekers" on seeker_profiles
 drop policy if exists "Users manage own seeker profile" on seeker_profiles;
 create policy "Users manage own seeker profile" on seeker_profiles
   for all to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  using (auth.uid() = user_id or current_user_role() = 'admin')
+  with check (auth.uid() = user_id or current_user_role() = 'admin');
+
+drop policy if exists "Admin deletes contact requests" on contact_requests;
+create policy "Admin deletes contact requests" on contact_requests
+  for delete to authenticated using (current_user_role() = 'admin');
+
+drop policy if exists "Admin deletes listing reports" on listing_reports;
+create policy "Admin deletes listing reports" on listing_reports
+  for delete to authenticated using (current_user_role() = 'admin');
 
 -- STORAGE BUCKET & POLICIES (listing-photos)
 insert into storage.buckets (id, name, public)

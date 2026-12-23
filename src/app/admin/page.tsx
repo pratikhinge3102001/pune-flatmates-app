@@ -31,6 +31,7 @@ export default function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
   const [adminTab, setAdminTab] = useState<"rooms" | "services">("rooms");
   const [pending, setPending] = useState<Listing[]>([]);
+  const [allListings, setAllListings] = useState<Listing[]>([]);
   const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
   const [usersList, setUsersList] = useState<AdminUserRow[]>([]);
   const [servicesList, setServicesList] = useState<ServiceProvider[]>([]);
@@ -53,13 +54,19 @@ export default function AdminPage() {
       return;
     }
     const supabase = createClient();
-    const [{ data }, { data: reqs }, { data: usersData }, { data: svcData }, { data: svcRepData }] =
+    const [{ data }, { data: allData }, { data: reqs }, { data: usersData }, { data: svcData }, { data: svcRepData }] =
       await Promise.all([
         supabase
           .from("listings")
           .select("*, listing_photos(*)")
           .eq("status", "pending_review")
           .order("created_at", { ascending: false }),
+        supabase
+          .from("listings")
+          .select("*, listing_photos(*)")
+          .neq("status", "pending_review")
+          .order("created_at", { ascending: false })
+          .limit(100),
         supabase
           .from("contact_requests")
           .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
@@ -78,6 +85,7 @@ export default function AdminPage() {
           .order("created_at", { ascending: false }),
       ]);
     setPending((data || []) as Listing[]);
+    setAllListings((allData || []) as Listing[]);
     setContactRequests((reqs || []) as AdminContactRequest[]);
     setUsersList((usersData || []) as AdminUserRow[]);
     setServicesList((svcData || []) as ServiceProvider[]);
@@ -122,9 +130,12 @@ export default function AdminPage() {
 
   async function moderateService(
     serviceId: string,
-    action: "approve" | "reject" | "hide" | "toggle_verify",
+    action: "approve" | "reject" | "hide" | "toggle_verify" | "delete",
     isVerified?: boolean
   ) {
+    if (action === "delete" && !window.confirm("Permanently delete this service provider? This cannot be undone.")) {
+      return;
+    }
     setMsg("Updating service...");
     const res = await fetch("/api/admin/services", {
       method: "POST",
@@ -143,9 +154,39 @@ export default function AdminPage() {
       setMsg(`Service approved & live! ${tgNote}`);
     } else if (action === "toggle_verify") {
       setMsg(`Service is now ${isVerified ? "verified" : "unverified"}.`);
+    } else if (action === "delete") {
+      setMsg("Service permanently deleted.");
     } else {
       setMsg(`Service marked hidden (${action}).`);
     }
+    load();
+  }
+
+  async function deleteListingAdmin(listing: Listing) {
+    if (!window.confirm(`Permanently delete listing #${listing.id} ("${listing.title}")?`)) return;
+    const supabase = createClient();
+    const paths = (listing.listing_photos || []).map((p) => p.storage_path).filter(Boolean);
+    if (paths.length > 0) {
+      await supabase.storage.from("listing-photos").remove(paths);
+    }
+    const { error } = await supabase.from("listings").delete().eq("id", listing.id);
+    setMsg(error ? error.message : `Listing #${listing.id} permanently deleted.`);
+    load();
+  }
+
+  async function deleteContactRequestAdmin(reqId: number) {
+    if (!window.confirm(`Delete contact request #${reqId}?`)) return;
+    const supabase = createClient();
+    const { error } = await supabase.from("contact_requests").delete().eq("id", reqId);
+    setMsg(error ? error.message : `Contact request #${reqId} deleted.`);
+    load();
+  }
+
+  async function deleteServiceReportAdmin(reportId: string) {
+    if (!window.confirm("Delete this service report?")) return;
+    const supabase = createClient();
+    const { error } = await supabase.from("service_reports").delete().eq("id", reportId);
+    setMsg(error ? error.message : "Service report deleted.");
     load();
   }
 
@@ -428,6 +469,13 @@ export default function AdminPage() {
                       >
                         {s.is_verified ? "Unverify" : "Verify"}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => moderateService(s.id, "delete")}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 );
@@ -449,9 +497,18 @@ export default function AdminPage() {
                     <span className="font-bold text-sm">
                       ⚑ {rep.service_providers?.business_name || rep.service_id}
                     </span>
-                    <span className="text-slate-400">
-                      {new Date(rep.created_at).toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-slate-400">
+                        {new Date(rep.created_at).toLocaleString()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => deleteServiceReportAdmin(rep.id)}
+                        className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
+                      >
+                        Delete Report
+                      </button>
+                    </div>
                   </div>
                   <div className="text-red-700 dark:text-red-300 font-semibold">
                     Reason: {rep.reason}
@@ -789,13 +846,45 @@ export default function AdminPage() {
                 </Link>
               </div>
             </div>
-            <div className="flex gap-2 items-start">
+            <div className="flex flex-wrap gap-2 items-start">
               <button onClick={() => approve(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">✓ Approve &amp; Post TG</button>
               <button onClick={() => reject(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">Reject</button>
+              <button onClick={() => deleteListingAdmin(l)} className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
             </div>
           </div>
         ))}
         {pending.length === 0 && <p className="text-sm text-slate-500">Approval queue is empty.</p>}
+      </div>
+
+      <h2 className="text-lg font-bold mt-8 mb-1">All Other Flat &amp; PG Listings ({allListings.length})</h2>
+      <p className="text-xs text-slate-500 mb-3">Published, filled, or rejected listings — delete any listing permanently.</p>
+      <div className="space-y-2.5">
+        {allListings.map((l) => (
+          <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 flex-wrap text-xs">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="uppercase font-bold px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800">{l.status}</span>
+                <span className="font-bold text-sm text-slate-900 dark:text-white">#{l.id} {l.title}</span>
+              </div>
+              <div className="text-slate-500 dark:text-slate-400">
+                #{l.area_name || l.channel_slug} &bull; {fmtINR(l.rent)}/mo
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/listings/${l.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline px-2 py-1">
+                View
+              </Link>
+              <button
+                type="button"
+                onClick={() => deleteListingAdmin(l)}
+                className="font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+        {allListings.length === 0 && <p className="text-sm text-slate-500">No published or archived listings yet.</p>}
       </div>
 
       <h2 className="text-lg font-bold mt-8 mb-1">Contact &amp; Address Requests</h2>
@@ -828,16 +917,25 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
-            {r.status === "pending" && (
-              <div className="flex gap-2 items-start">
-                <button onClick={() => decideRequest(r.id, "approved")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">
-                  Approve &amp; Share
-                </button>
-                <button onClick={() => decideRequest(r.id, "declined")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">
-                  Decline
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2 items-start">
+              {r.status === "pending" && (
+                <>
+                  <button onClick={() => decideRequest(r.id, "approved")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">
+                    Approve &amp; Share
+                  </button>
+                  <button onClick={() => decideRequest(r.id, "declined")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">
+                    Decline
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => deleteContactRequestAdmin(r.id)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         ))}
         {contactRequests.length === 0 && <p className="text-sm text-slate-500">No contact requests yet.</p>}

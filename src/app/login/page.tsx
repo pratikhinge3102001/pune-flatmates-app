@@ -38,11 +38,30 @@ function LoginForm() {
     setMounted(true);
     if (!isSupabaseConfigured()) return;
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        router.replace(nextPath);
+
+    function checkSession() {
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) {
+          router.replace(nextPath);
+          router.refresh();
+        }
+      });
+    }
+
+    checkSession();
+
+    function handleReturn() {
+      if (document.visibilityState === "visible") {
+        checkSession();
       }
-    });
+    }
+
+    window.addEventListener("focus", checkSession);
+    document.addEventListener("visibilitychange", handleReturn);
+    return () => {
+      window.removeEventListener("focus", checkSession);
+      document.removeEventListener("visibilitychange", handleReturn);
+    };
   }, [nextPath, router]);
 
   useEffect(() => {
@@ -73,7 +92,29 @@ function LoginForm() {
     }
     setLoading(true);
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+    const isAndroidStandalone =
+      typeof window !== "undefined" &&
+      window.matchMedia("(display-mode: standalone)").matches &&
+      /android/i.test(window.navigator.userAgent);
+
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${
+      isAndroidStandalone ? "&popup=1" : ""
+    }`;
+
+    if (isAndroidStandalone) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
+      setLoading(false);
+      if (error || !data?.url) {
+        setErr(error?.message || "Could not start Google sign-in.");
+        return;
+      }
+      window.open(data.url, "_blank");
+      return;
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo },

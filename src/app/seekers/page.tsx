@@ -11,7 +11,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
 
 export default function SeekersPage() {
-  const { user, userEmail, isBanned, authReady } = useAuth();
+  const { user, userEmail, isAdmin, isBanned, authReady } = useAuth();
   const [seekerTab, setSeekerTab] = useState<"rooms" | "services">("rooms");
   const [serviceSeekersCount, setServiceSeekersCount] = useState<number | null>(null);
   const [seekers, setSeekers] = useState<SeekerProfile[]>([]);
@@ -150,19 +150,32 @@ export default function SeekersPage() {
     loadSeekers();
   }
 
-  async function handleDelete() {
+  async function handleDelete(targetUserId?: string, targetName?: string) {
     if (!user || isBanned) return;
+    const uid = targetUserId || user.id;
+    const isSelf = uid === user.id;
+    if (
+      !window.confirm(
+        isSelf
+          ? "Delete your room seeker profile? This cannot be undone."
+          : `Delete room seeker profile for "${targetName || "this user"}"? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     const supabase = createClient();
-    const { error } = await supabase.from("seeker_profiles").delete().eq("user_id", user.id);
+    const { error } = await supabase.from("seeker_profiles").delete().eq("user_id", uid);
     setSaving(false);
     if (error) {
       setErr(error.message);
       return;
     }
-    setHasProfile(false);
-    setShowForm(false);
-    setMsg("Your seeker profile was removed.");
+    if (isSelf) {
+      setHasProfile(false);
+      setShowForm(false);
+    }
+    setMsg(isSelf ? "Your seeker profile was removed." : "Seeker profile deleted by Admin.");
     loadSeekers();
   }
 
@@ -245,13 +258,25 @@ export default function SeekersPage() {
             Looking for a room? Post your budget &amp; requirements. Have a vacancy? Contact matching seekers directly.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="shrink-0 px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-teal-50 transition shadow"
-        >
-          {showForm ? "Close Form" : hasProfile ? "✏️ Edit My Seeker Profile" : "+ Post My Requirements"}
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowForm((prev) => !prev)}
+            className="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-teal-50 transition shadow"
+          >
+            {showForm ? "Close Form" : hasProfile ? "✏️ Edit My Seeker Profile" : "+ Post My Requirements"}
+          </button>
+          {hasProfile && !showForm && (
+            <button
+              type="button"
+              onClick={() => handleDelete()}
+              disabled={saving}
+              className="px-3.5 py-2.5 rounded-xl bg-red-600/90 hover:bg-red-700 text-white font-bold text-xs transition shadow disabled:opacity-60"
+            >
+              Delete Profile
+            </button>
+          )}
+        </div>
       </div>
 
       {msg && (
@@ -273,7 +298,7 @@ export default function SeekersPage() {
             {hasProfile && (
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => handleDelete()}
                 disabled={saving}
                 className="text-xs text-red-600 hover:underline font-semibold"
               >
@@ -536,6 +561,16 @@ export default function SeekersPage() {
                   >
                     ✉️ Email
                   </a>
+                )}
+                {user && (user.id === s.user_id || isAdmin) && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(s.user_id, s.full_name)}
+                    disabled={saving}
+                    className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline px-2 py-1"
+                  >
+                    Delete
+                  </button>
                 )}
               </div>
             </article>

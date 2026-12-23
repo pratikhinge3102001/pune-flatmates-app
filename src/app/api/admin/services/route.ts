@@ -124,5 +124,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, service: updated });
   }
 
+  if (action === "delete") {
+    const { error } = await supabase
+      .from("service_providers")
+      .delete()
+      .eq("id", serviceId);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
 }
