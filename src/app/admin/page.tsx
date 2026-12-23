@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AiRiskBadge } from "@/components/AiRiskBadge";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -1299,15 +1300,17 @@ export default function AdminPage() {
       </>
       )}
 
-      {/* Admin View Details Modal */}
-      {detailModal && (
-        <div
-          className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDetailModal(null);
-          }}
-        >
-          <div className="w-full max-w-2xl max-h-[88dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-xs">
+      {/* Admin View Details Modal (portaled to document.body so it always centers in the viewport) */}
+      {detailModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDetailModal(null);
+            }}
+          >
+            <div className="w-full max-w-2xl max-h-[85dvh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-xs">
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-5 sm:py-3.5">
               <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white min-w-0 break-words leading-snug">
                 {detailModal.kind === "listing"
@@ -1477,8 +1480,9 @@ export default function AdminPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

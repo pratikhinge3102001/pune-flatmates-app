@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { LocationMap } from "@/components/LocationMap";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -421,23 +422,26 @@ export function ServicesFeed({
         </div>
       )}
 
-      {/* Detail Modal */}
-      {activeService && (
-        <div
-          className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveService(null);
-          }}
-        >
-          <div className="w-full max-w-2xl max-h-[88dvh] overflow-y-auto rounded-2xl shadow-2xl">
-            <ServiceDetailView
-              initialService={activeService}
-              isModal
-              onClose={() => setActiveService(null)}
-            />
-          </div>
-        </div>
-      )}
+      {/* Detail Modal (portaled to document.body so it always centers in the viewport) */}
+      {activeService &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveService(null);
+            }}
+          >
+            <div className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-2xl shadow-2xl">
+              <ServiceDetailView
+                initialService={activeService}
+                isModal
+                onClose={() => setActiveService(null)}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -419,7 +419,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Your account has been disabled by an administrator. You cannot post or edit listings or send requests.
               </div>
             )}
-            <div key={pathname} className="animate-slide-up">
+            <div key={pathname} className="animate-fade-in">
               {children}
             </div>
           </main>
