@@ -176,11 +176,14 @@ export function ServiceDetailView({
     loadExtras();
   }
 
-  async function reportService() {
+  async function reportService(defaultReason?: string) {
     setErr("");
     setFeedback("");
     const reason = window.prompt(
-      "Why are you reporting this service? (e.g., Fake number, Overcharging, No response)"
+      defaultReason
+        ? "Enter your owner contact / claim or removal note:"
+        : "Why are you reporting this service? (e.g., Fake number, Overcharging, No response)",
+      defaultReason || ""
     );
     if (!reason || reason.trim().length < 3) return;
     const res = await fetch(`/api/services/${service.id}/report`, {
@@ -192,7 +195,11 @@ export function ServiceDetailView({
     if (!res.ok) {
       setErr(json.error || "Could not submit report.");
     } else {
-      setFeedback("Report logged. 2+ reports automatically pause the listing for Admin review.");
+      setFeedback(
+        defaultReason
+          ? "Claim/removal request logged for Admin review."
+          : "Report logged. 2+ reports automatically pause the listing for Admin review."
+      );
     }
   }
 
@@ -299,6 +306,21 @@ export function ServiceDetailView({
           )}
         </div>
 
+        {service.is_unclaimed && (
+          <div className="text-xs bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 p-2.5 rounded-xl flex items-center justify-between gap-2 flex-wrap">
+            <span>
+              ℹ️ Public directory listing (OpenStreetMap). Owner?
+            </span>
+            <button
+              type="button"
+              onClick={() => reportService("Owner Claim / Removal Request: ")}
+              className="font-bold underline hover:opacity-80"
+            >
+              Claim or remove
+            </button>
+          </div>
+        )}
+
         <div className="text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 p-2.5 rounded-xl">
           ⚠️ {SERVICE_SAFETY_WARNING}
         </div>
@@ -384,7 +406,7 @@ export function ServiceDetailView({
           )}
           <button
             type="button"
-            onClick={reportService}
+            onClick={() => reportService()}
             className="text-red-700 dark:text-red-400 hover:underline font-medium"
           >
             ⚑ Report Listing

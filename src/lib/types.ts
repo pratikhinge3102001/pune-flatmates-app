@@ -5,6 +5,9 @@ export type RoomType = "private" | "shared" | "master" | "full_flat";
 export type FurnishingType = "unfurnished" | "semi_furnished" | "fully_furnished";
 export type GenderPref = "any" | "male" | "female";
 
+export type AiRiskLevel = "low" | "medium" | "high";
+export type SourceType = "user" | "osm_public" | "admin_import";
+
 export interface PgRoomOption {
   sharing: string;
   rent: number;
@@ -68,6 +71,12 @@ export interface Listing {
   pg_rules?: string[];
   pg_gate_closing?: string | null;
   pg_room_options?: PgRoomOption[];
+  ai_risk_level?: AiRiskLevel | null;
+  ai_risk_reasons?: string[];
+  ai_checked_at?: string | null;
+  source_type?: SourceType;
+  source_ref?: string | null;
+  is_unclaimed?: boolean;
   created_at: string;
   listing_photos?: ListingPhoto[];
   profiles?: { full_name?: string; verified: boolean } | null;

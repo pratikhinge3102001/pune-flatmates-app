@@ -75,6 +75,12 @@ export interface ServiceProvider {
   is_verified: boolean;
   report_count: number;
   telegram_message_id: string | null;
+  ai_risk_level?: "low" | "medium" | "high" | null;
+  ai_risk_reasons?: string[];
+  ai_checked_at?: string | null;
+  source_type?: "user" | "osm_public" | "admin_import";
+  source_ref?: string | null;
+  is_unclaimed?: boolean;
   created_at: string;
   updated_at: string;
   avg_rating?: number;

@@ -21,6 +21,58 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
   const [loadingExisting, setLoadingExisting] = useState(Boolean(editServiceId));
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [showAiPaste, setShowAiPaste] = useState(false);
+  const [aiRawText, setAiRawText] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNotice, setAiNotice] = useState("");
+
+  async function handleAiAutoFill() {
+    if (!aiRawText.trim()) return;
+    setErr("");
+    setAiNotice("");
+    setAiBusy(true);
+    try {
+      const res = await fetch("/api/ai/parse-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText: aiRawText, targetType: "service" }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "AI auto-fill unavailable — please fill the form manually.");
+      } else if (json.data) {
+        const d = json.data;
+        setForm((prev) => ({
+          ...prev,
+          category: d.category || prev.category,
+          business_name: d.business_name || prev.business_name,
+          description: d.description || prev.description,
+          service_mode: d.service_mode || prev.service_mode,
+          areas_input:
+            Array.isArray(d.areas_served) && d.areas_served.length > 0
+              ? d.areas_served.join(", ")
+              : prev.areas_input,
+          starting_price: d.starting_price != null ? String(d.starting_price) : prev.starting_price,
+          pricing_unit: d.pricing_unit || prev.pricing_unit,
+          timings: d.timings || prev.timings,
+          experience_years: d.experience_years != null ? String(d.experience_years) : prev.experience_years,
+          languages: Array.isArray(d.languages) && d.languages.length > 0 ? d.languages : prev.languages,
+          gender_tag: d.gender_tag || prev.gender_tag,
+          address_line1: d.address_line1 || prev.address_line1,
+          landmark: d.landmark || prev.landmark,
+          pincode: d.pincode || prev.pincode,
+          phone: d.phone || prev.phone,
+          whatsapp: d.whatsapp || prev.whatsapp,
+        }));
+        setAiNotice("Auto-filled! Review all details below before submitting.");
+        setShowAiPaste(false);
+      }
+    } catch {
+      setErr("Could not reach AI auto-fill — please fill manually.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   const [form, setForm] = useState({
     category: "maid_housekeeping",
@@ -157,6 +209,8 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       status: "pending_review",
     };
 
+    let savedId = editServiceId;
+
     if (editServiceId) {
       const { error } = await supabase
         .from("service_providers")
@@ -169,15 +223,28 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
         return;
       }
     } else {
-      const { error } = await supabase.from("service_providers").insert({
-        ...payload,
-        owner_id: user.id,
-      });
+      const { data: inserted, error } = await supabase
+        .from("service_providers")
+        .insert({
+          ...payload,
+          owner_id: user.id,
+        })
+        .select("id")
+        .single();
       setSaving(false);
       if (error) {
         setErr(error.message);
         return;
       }
+      savedId = inserted?.id || null;
+    }
+
+    if (savedId) {
+      fetch("/api/ai/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "service", id: savedId }),
+      }).catch(() => {});
     }
 
     router.push("/my-listings");
@@ -208,7 +275,41 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
   const requiresAddress = form.service_mode === "shop" || form.service_mode === "both";
 
   return (
-    <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">
+    <div className="space-y-4">
+      <div className="rounded-xl border border-teal-200/80 dark:border-teal-900/70 bg-teal-50/40 dark:bg-teal-950/20 p-3 space-y-2">
+        <button
+          type="button"
+          onClick={() => setShowAiPaste((prev) => !prev)}
+          className="w-full flex items-center justify-between text-xs font-bold text-teal-800 dark:text-teal-300"
+        >
+          <span>✨ Paste WhatsApp / Telegram text to auto-fill service</span>
+          <span>{showAiPaste ? "Hide ▴" : "Open ▾"}</span>
+        </button>
+        {showAiPaste && (
+          <div className="space-y-2 pt-1">
+            <textarea
+              rows={3}
+              value={aiRawText}
+              onChange={(e) => setAiRawText(e.target.value)}
+              placeholder="Paste a WhatsApp/Telegram message about a maid, cook, plumber, salon, etc..."
+              className="w-full border rounded-lg px-3 py-2 text-xs"
+            />
+            <button
+              type="button"
+              disabled={aiBusy || aiRawText.trim().length < 10}
+              onClick={handleAiAutoFill}
+              className="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-50 transition"
+            >
+              {aiBusy ? "Extracting..." : "✨ Auto-Fill Service"}
+            </button>
+          </div>
+        )}
+        {aiNotice && (
+          <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">✅ {aiNotice}</p>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">
       <div className="sm:col-span-2">
         <label className="block text-xs font-semibold mb-1">Service Category *</label>
         <select
@@ -468,5 +569,6 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
         )}
       </div>
     </form>
+    </div>
   );
 }

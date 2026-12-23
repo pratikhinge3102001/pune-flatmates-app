@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AiRiskBadge } from "@/components/AiRiskBadge";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
@@ -39,6 +40,26 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
+  const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
+
+  async function rerunAiCheck(type: "room" | "service", id: string | number) {
+    const key = `${type}:${id}`;
+    setAiCheckKey(key);
+    setMsg("Running AI scam & privacy check...");
+    const res = await fetch("/api/ai/moderate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, id }),
+    });
+    const json = await res.json();
+    setAiCheckKey(null);
+    if (!res.ok) {
+      setMsg(json.error || "AI check failed.");
+    } else {
+      setMsg(`AI Check complete: ${json.ai_risk_level?.toUpperCase() || "LOW"} risk.`);
+      load();
+    }
+  }
 
   // Telegram Importer state
   const [importTab, setImportTab] = useState<"paste" | "public" | "bot">("paste");
@@ -413,7 +434,18 @@ export default function AdminPage() {
                             ⚑ {s.report_count} report{s.report_count > 1 ? "s" : ""}
                           </span>
                         )}
+                        {s.source_type && s.source_type !== "user" && (
+                          <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 font-bold text-[10px]">
+                            {s.source_type}
+                          </span>
+                        )}
                       </div>
+                      <AiRiskBadge
+                        level={s.ai_risk_level}
+                        reasons={s.ai_risk_reasons}
+                        busy={aiCheckKey === `service:${s.id}`}
+                        onRerun={() => rerunAiCheck("service", s.id)}
+                      />
                       <div className="flex flex-wrap gap-2 text-slate-600 dark:text-slate-300">
                         <span>{cat.icon} {cat.label}</span>
                         <span>&bull; {formatServicePrice(s.starting_price, s.pricing_unit)}</span>
@@ -823,6 +855,12 @@ export default function AdminPage() {
                 </span>
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-300">{l.description}</div>
+              <AiRiskBadge
+                level={l.ai_risk_level}
+                reasons={l.ai_risk_reasons}
+                busy={aiCheckKey === `room:${l.id}`}
+                onRerun={() => rerunAiCheck("room", l.id)}
+              />
               {l.listing_photos && l.listing_photos.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {l.listing_photos.map((photo) => (

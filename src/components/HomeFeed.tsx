@@ -35,6 +35,39 @@ export function HomeFeed({
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
   const [maxRent, setMaxRent] = useState(40000);
   const [mapListing, setMapListing] = useState<Listing | null>(null);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiSummary, setAiSummary] = useState("");
+  const [aiMsg, setAiMsg] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+
+  async function handleAiSearch(e: React.FormEvent) {
+    e.preventDefault();
+    if (!aiQuery.trim()) return;
+    setAiMsg("");
+    setAiBusy(true);
+    try {
+      const res = await fetch("/api/ai/smart-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: aiQuery, scope: "stays" }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAiMsg(json.error || "AI search unavailable — use the normal filters below.");
+      } else if (json.filters) {
+        setAreaQuery(json.filters.area || "");
+        setCategory(json.filters.category || "all");
+        setGender(json.filters.gender || "all");
+        setNoBrokerOnly(Boolean(json.filters.noBrokerOnly));
+        setMaxRent(Number(json.filters.maxRent) || 40000);
+        setAiSummary(json.summary || "");
+      }
+    } catch {
+      setAiMsg("Could not reach AI search — use the normal filters below.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   const filtered = initialListings.filter((l) => {
     const cat = l.listing_category || "flat";
@@ -141,6 +174,52 @@ export function HomeFeed({
           </button>
         ))}
       </div>
+
+      {/* Compact AI Smart Search Bar */}
+      <form
+        onSubmit={handleAiSearch}
+        className="bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-teal-900/70 rounded-2xl p-2.5 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center shadow-sm"
+      >
+        <input
+          type="text"
+          value={aiQuery}
+          onChange={(e) => setAiQuery(e.target.value)}
+          placeholder='✨ AI Search: e.g. "female flatmate in Wakad under 12k no broker"'
+          className="flex-1 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
+        <button
+          type="submit"
+          disabled={aiBusy}
+          className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:opacity-90 text-white font-semibold text-xs disabled:opacity-60 transition shrink-0"
+        >
+          {aiBusy ? "Searching..." : "✨ AI Search"}
+        </button>
+      </form>
+      {(aiSummary || aiMsg) && (
+        <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-xs">
+          <span className="font-semibold text-teal-900 dark:text-teal-200">
+            {aiSummary || aiMsg}
+          </span>
+          {aiSummary && (
+            <button
+              type="button"
+              onClick={() => {
+                setAiQuery("");
+                setAiSummary("");
+                setAiMsg("");
+                setAreaQuery("");
+                setCategory("all");
+                setGender("all");
+                setMaxRent(40000);
+                setNoBrokerOnly(false);
+              }}
+              className="font-bold text-teal-700 dark:text-teal-300 hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Clean Filter Bar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">

@@ -106,6 +106,65 @@ function PublishForm() {
   const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showAiPaste, setShowAiPaste] = useState(false);
+  const [aiRawText, setAiRawText] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNotice, setAiNotice] = useState("");
+
+  async function handleAiAutoFill() {
+    if (!aiRawText.trim()) return;
+    setErr("");
+    setAiNotice("");
+    setAiBusy(true);
+    try {
+      const res = await fetch("/api/ai/parse-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawText: aiRawText,
+          targetType: form.listing_category,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "AI auto-fill failed — please fill the form manually.");
+      } else if (json.data) {
+        const d = json.data;
+        setForm((prev) => ({
+          ...prev,
+          listing_category: d.listing_category === "pg" ? "pg" : "flat",
+          title: d.title || prev.title,
+          area_name: d.area_name || prev.area_name,
+          room_type: d.room_type || prev.room_type,
+          gender_pref: d.gender_pref || prev.gender_pref,
+          furnishing: d.furnishing || prev.furnishing,
+          rent: Number(d.rent) || prev.rent,
+          deposit: Number(d.deposit) || prev.deposit,
+          vacancies: Number(d.vacancies) || prev.vacancies,
+          is_broker: typeof d.is_broker === "boolean" ? d.is_broker : prev.is_broker,
+          pg_sharing: d.pg_sharing || prev.pg_sharing,
+          pg_food_included: typeof d.pg_food_included === "boolean" ? d.pg_food_included : prev.pg_food_included,
+          pg_room_options:
+            d.listing_category === "pg"
+              ? [{ sharing: d.pg_sharing || "double", rent: Number(d.rent) || 9000, deposit: Number(d.deposit) || 15000 }]
+              : prev.pg_room_options,
+          address_line1: d.address_line1 || prev.address_line1,
+          landmark: d.landmark || prev.landmark,
+          pincode: d.pincode || prev.pincode,
+          city: d.city || prev.city,
+          phone: d.phone || prev.phone,
+          whatsapp: d.whatsapp || prev.whatsapp,
+          description: d.description || prev.description,
+        }));
+        setAiNotice("Auto-filled! Review all details below before submitting.");
+        setShowAiPaste(false);
+      }
+    } catch {
+      setErr("Could not reach AI auto-fill — please fill manually.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -380,6 +439,15 @@ function PublishForm() {
       }
     }
 
+    // Fire non-blocking AI scam & privacy pre-moderation before Admin review
+    if (listingId) {
+      fetch("/api/ai/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "room", id: listingId }),
+      }).catch(() => {});
+    }
+
     setLoading(false);
     router.push("/my-listings");
   }
@@ -517,6 +585,42 @@ function PublishForm() {
                 : "Enters Pending Review. Once Admin approves, it posts to the web feed & Telegram (without exposing your phone or flat number)."}
             </p>
           </div>
+        </div>
+
+        {/* Collapsible AI Paste-to-Post Auto-Fill */}
+        <div className="mb-4 rounded-xl border border-teal-200/80 dark:border-teal-900/70 bg-teal-50/40 dark:bg-teal-950/20 p-3 space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowAiPaste((prev) => !prev)}
+            className="w-full flex items-center justify-between text-xs font-bold text-teal-800 dark:text-teal-300"
+          >
+            <span>✨ Paste WhatsApp / Telegram text to auto-fill</span>
+            <span>{showAiPaste ? "Hide ▴" : "Open ▾"}</span>
+          </button>
+          {showAiPaste && (
+            <div className="space-y-2 pt-1">
+              <textarea
+                rows={3}
+                value={aiRawText}
+                onChange={(e) => setAiRawText(e.target.value)}
+                placeholder="Paste a WhatsApp or Telegram room/PG message here (phone numbers are automatically stripped from the public description)..."
+                className="w-full border rounded-lg px-3 py-2 text-xs"
+              />
+              <button
+                type="button"
+                disabled={aiBusy || aiRawText.trim().length < 10}
+                onClick={handleAiAutoFill}
+                className="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold disabled:opacity-50 transition"
+              >
+                {aiBusy ? "Extracting..." : "✨ Auto-Fill Form"}
+              </button>
+            </div>
+          )}
+          {aiNotice && (
+            <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
+              ✅ {aiNotice}
+            </p>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3 text-sm">
