@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { ServiceSeekersTab } from "@/components/ServiceSeekersTab";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { CHANNELS } from "@/lib/constants";
 import { fmtINR, genderLabel, roomLabel } from "@/lib/format";
+import { areaSlugToName } from "@/lib/services";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
 
@@ -23,14 +23,14 @@ export default function SeekersPage() {
   const [err, setErr] = useState("");
 
   // Filters for publishers
-  const [filterArea, setFilterArea] = useState("all");
+  const [filterAreaQuery, setFilterAreaQuery] = useState("");
   const [filterRoom, setFilterRoom] = useState("all");
   const [minBudgetFilter, setMinBudgetFilter] = useState(0);
 
   // My seeker profile form
   const [form, setForm] = useState({
     full_name: "",
-    preferred_areas: ["wakad"] as string[],
+    preferred_areas_input: "",
     max_budget: 15000,
     room_type: "private" as RoomType,
     gender: "any" as GenderPref,
@@ -62,7 +62,7 @@ export default function SeekersPage() {
         setHasProfile(true);
         setForm({
           full_name: mine.full_name,
-          preferred_areas: mine.preferred_areas || [],
+          preferred_areas_input: (mine.preferred_areas || []).map(areaSlugToName).join(", "),
           max_budget: mine.max_budget,
           room_type: mine.room_type,
           gender: mine.gender,
@@ -94,18 +94,6 @@ export default function SeekersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, user]);
 
-  function toggleArea(slug: string) {
-    setForm((prev) => {
-      const exists = prev.preferred_areas.includes(slug);
-      return {
-        ...prev,
-        preferred_areas: exists
-          ? prev.preferred_areas.filter((a) => a !== slug)
-          : [...prev.preferred_areas, slug],
-      };
-    });
-  }
-
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
@@ -117,12 +105,17 @@ export default function SeekersPage() {
       return;
     }
 
+    const parsedAreas = form.preferred_areas_input
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
+
     setSaving(true);
     const supabase = createClient();
     const { error } = await supabase.from("seeker_profiles").upsert({
       user_id: user.id,
       full_name: form.full_name.trim(),
-      preferred_areas: form.preferred_areas,
+      preferred_areas: parsedAreas,
       max_budget: Math.max(1000, Number(form.max_budget) || 1000),
       room_type: form.room_type,
       gender: form.gender,
@@ -180,7 +173,17 @@ export default function SeekersPage() {
   }
 
   const filtered = seekers.filter((s) => {
-    if (filterArea !== "all" && !s.preferred_areas.includes(filterArea)) return false;
+    const aq = filterAreaQuery.trim().toLowerCase();
+    if (aq) {
+      const areaHay = [
+        ...(s.preferred_areas || []),
+        ...(s.preferred_areas || []).map(areaSlugToName),
+        s.about,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!areaHay.includes(aq)) return false;
+    }
     if (filterRoom !== "all" && s.room_type !== filterRoom) return false;
     if (minBudgetFilter > 0 && s.max_budget < minBudgetFilter) return false;
     return true;
@@ -398,26 +401,15 @@ export default function SeekersPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold mb-1.5">Preferred Areas</label>
-            <div className="flex flex-wrap gap-1.5">
-              {CHANNELS.map((c) => {
-                const selected = form.preferred_areas.includes(c.slug);
-                return (
-                  <button
-                    key={c.slug}
-                    type="button"
-                    onClick={() => toggleArea(c.slug)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
-                      selected
-                        ? "bg-teal-600 text-white border-teal-600"
-                        : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
+            <label className="block text-xs font-semibold mb-1">
+              Preferred Areas <span className="font-normal text-slate-500">(comma-separated for multiple)</span>
+            </label>
+            <input
+              value={form.preferred_areas_input}
+              onChange={(e) => setForm({ ...form, preferred_areas_input: e.target.value })}
+              placeholder="e.g., Wakad, Baner, Hinjewadi, Koregaon Park"
+              className="w-full border rounded-xl px-3 py-2"
+            />
           </div>
 
           <div className="sm:col-span-2">
@@ -463,16 +455,13 @@ export default function SeekersPage() {
 
       {/* Filter Bar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
-        <select
-          value={filterArea}
-          onChange={(e) => setFilterArea(e.target.value)}
-          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
-        >
-          <option value="all">All Preferred Areas</option>
-          {CHANNELS.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
+        <input
+          type="text"
+          value={filterAreaQuery}
+          onChange={(e) => setFilterAreaQuery(e.target.value)}
+          placeholder="Search area (Wakad, Baner, Koregaon Park)..."
+          className="w-full sm:flex-1 sm:min-w-[190px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
         <select
           value={filterRoom}
           onChange={(e) => setFilterRoom(e.target.value)}

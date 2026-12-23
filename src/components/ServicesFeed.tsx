@@ -5,7 +5,6 @@ import { useState } from "react";
 import { LocationMap } from "@/components/LocationMap";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { CHANNELS } from "@/lib/constants";
 import {
   areaSlugToName,
   formatServicePrice,
@@ -23,7 +22,7 @@ export function ServicesFeed({
   initialServices: ServiceProvider[];
   supabaseConfigured: boolean;
 }) {
-  const [area, setArea] = useState("all");
+  const [areaQuery, setAreaQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [mode, setMode] = useState("all");
   const [gender, setGender] = useState("all");
@@ -33,7 +32,20 @@ export function ServicesFeed({
   const [activeService, setActiveService] = useState<ServiceProvider | null>(null);
 
   const filtered = initialServices.filter((s) => {
-    if (area !== "all" && !(s.areas_served || []).includes(area)) return false;
+    const aq = areaQuery.trim().toLowerCase();
+    if (aq) {
+      const areaHaystack = [
+        ...(s.areas_served || []),
+        ...(s.areas_served || []).map(areaSlugToName),
+        s.landmark,
+        s.address_line1,
+        s.city,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!areaHaystack.includes(aq)) return false;
+    }
     if (category !== "all" && s.category !== category) return false;
     if (mode !== "all" && s.service_mode !== mode && s.service_mode !== "both") return false;
     if (gender !== "all" && s.gender_tag !== gender && s.gender_tag !== "any") return false;
@@ -58,7 +70,7 @@ export function ServicesFeed({
   });
 
   const hasFilters = Boolean(
-    area !== "all" || category !== "all" || mode !== "all" || gender !== "all" || verifiedOnly || query.trim()
+    areaQuery.trim() || category !== "all" || mode !== "all" || gender !== "all" || verifiedOnly || query.trim()
   );
 
   return (
@@ -147,18 +159,13 @@ export function ServicesFeed({
           className="col-span-2 sm:flex-1 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-0 sm:min-w-[180px] focus:outline-none focus:ring-2 focus:ring-teal-500"
         />
 
-        <select
-          value={area}
-          onChange={(e) => setArea(e.target.value)}
-          className="col-span-2 sm:col-span-1 w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        >
-          <option value="all">All Pune &amp; PCMC Areas</option>
-          {CHANNELS.map((c) => (
-            <option key={c.slug} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <input
+          type="text"
+          value={areaQuery}
+          onChange={(e) => setAreaQuery(e.target.value)}
+          placeholder="Filter by area (Wakad, Baner, Koregaon Park)..."
+          className="col-span-2 sm:col-span-1 w-full sm:w-52 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
 
         <select
           value={mode}
@@ -194,7 +201,7 @@ export function ServicesFeed({
           <button
             type="button"
             onClick={() => {
-              setArea("all");
+              setAreaQuery("");
               setCategory("all");
               setMode("all");
               setGender("all");

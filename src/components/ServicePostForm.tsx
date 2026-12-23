@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
-import { CHANNELS } from "@/lib/constants";
 import {
+  areaSlugToName,
   SERVICE_CATEGORIES,
   SERVICE_LANGUAGES,
   type PricingUnit,
@@ -27,7 +27,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
     business_name: "",
     description: "",
     service_mode: "home_visit" as ServiceMode,
-    areas_served: ["wakad"] as string[],
+    areas_input: "",
     starting_price: "300",
     pricing_unit: "per_visit" as PricingUnit,
     timings: "9 AM – 8 PM, Mon–Sat",
@@ -68,7 +68,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
           business_name: row.business_name,
           description: row.description,
           service_mode: row.service_mode,
-          areas_served: row.areas_served || [],
+          areas_input: (row.areas_served || []).map(areaSlugToName).join(", "),
           starting_price: row.starting_price != null ? String(row.starting_price) : "",
           pricing_unit: row.pricing_unit,
           timings: row.timings || "",
@@ -88,13 +88,13 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       });
   }, [authReady, user, editServiceId]);
 
-  function toggleItem(field: "areas_served" | "languages", value: string) {
+  function toggleLanguage(value: string) {
     setForm((prev) => {
-      const current = prev[field];
+      const current = prev.languages;
       const next = current.includes(value)
         ? current.filter((v) => v !== value)
         : [...current, value];
-      return { ...prev, [field]: next };
+      return { ...prev, languages: next };
     });
   }
 
@@ -114,8 +114,12 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       setErr("Please enter at least a Phone or WhatsApp number.");
       return;
     }
-    if (form.areas_served.length === 0) {
-      setErr("Please select at least one locality served.");
+    const parsedAreas = form.areas_input
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean);
+    if (parsedAreas.length === 0) {
+      setErr("Please enter at least one area or locality served (comma-separated for multiple).");
       return;
     }
     if (form.service_mode !== "home_visit" && !form.address_line1.trim()) {
@@ -130,7 +134,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       business_name: form.business_name.trim(),
       description: form.description.trim(),
       service_mode: form.service_mode,
-      areas_served: form.areas_served,
+      areas_served: parsedAreas,
       starting_price:
         form.pricing_unit === "varies" || !form.starting_price.trim()
           ? null
@@ -313,26 +317,16 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       </div>
 
       <div className="sm:col-span-2">
-        <label className="block text-xs font-semibold mb-1.5">Areas / Localities Served *</label>
-        <div className="flex flex-wrap gap-1.5">
-          {CHANNELS.map((c) => {
-            const active = form.areas_served.includes(c.slug);
-            return (
-              <button
-                key={c.slug}
-                type="button"
-                onClick={() => toggleItem("areas_served", c.slug)}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
-                  active
-                    ? "bg-teal-600 text-white border-teal-600"
-                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                }`}
-              >
-                {c.name}
-              </button>
-            );
-          })}
-        </div>
+        <label className="block text-xs font-semibold mb-1">
+          Areas / Localities Served * <span className="font-normal text-slate-500">(comma-separated for multiple)</span>
+        </label>
+        <input
+          required
+          value={form.areas_input}
+          onChange={(e) => setForm({ ...form, areas_input: e.target.value })}
+          placeholder="e.g., Wakad, Baner, Koregaon Park, Bavdhan"
+          className="w-full border rounded-lg px-3 py-2"
+        />
       </div>
 
       <div className="sm:col-span-2">
@@ -344,7 +338,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
               <button
                 key={lang}
                 type="button"
-                onClick={() => toggleItem("languages", lang)}
+                onClick={() => toggleLanguage(lang)}
                 className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
                   active
                     ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100"
