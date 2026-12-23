@@ -28,6 +28,13 @@ interface AdminContactRequest extends ContactRequest {
   listings?: Pick<Listing, "id" | "title" | "phone" | "whatsapp" | "email" | "address_line1" | "address_line2" | "landmark" | "pincode" | "city" | "state" | "country"> | null;
 }
 
+type AdminDetailItem =
+  | { kind: "listing"; data: Listing }
+  | { kind: "service"; data: ServiceProvider }
+  | { kind: "report"; data: ServiceReport }
+  | { kind: "request"; data: AdminContactRequest }
+  | { kind: "user"; data: AdminUserRow };
+
 export default function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
   const [adminTab, setAdminTab] = useState<"rooms" | "services">("rooms");
@@ -41,6 +48,7 @@ export default function AdminPage() {
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
+  const [detailModal, setDetailModal] = useState<AdminDetailItem | null>(null);
 
   // Admin OSM Importer state
   const [osmLocality, setOsmLocality] = useState("Wakad");
@@ -527,113 +535,128 @@ export default function AdminPage() {
             {servicesList.length === 0 ? (
               <p className="text-sm text-slate-500">No local services submitted yet.</p>
             ) : (
-              servicesList.map((s) => {
-                const cat = getServiceCategory(s.category);
-                return (
-                  <div
-                    key={s.id}
-                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap"
-                  >
-                    <div className="space-y-1.5 min-w-0 flex-1 text-xs">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${
-                            s.status === "live"
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                              : s.status === "hidden"
-                                ? "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
-                          }`}
-                        >
-                          {s.status}
-                        </span>
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">
-                          {s.business_name}
-                        </span>
-                        {s.is_verified && <VerifiedBadge />}
-                        {s.report_count > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 font-bold text-[10px]">
-                            ⚑ {s.report_count} report{s.report_count > 1 ? "s" : ""}
-                          </span>
-                        )}
-                        {s.source_type && s.source_type !== "user" && (
-                          <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 font-bold text-[10px]">
-                            {s.source_type}
-                          </span>
-                        )}
-                      </div>
-                      <AiRiskBadge
-                        level={s.ai_risk_level}
-                        reasons={s.ai_risk_reasons}
-                        busy={aiCheckKey === `service:${s.id}`}
-                        onRerun={() => rerunAiCheck("service", s.id)}
-                      />
-                      <div className="flex flex-wrap gap-2 text-slate-600 dark:text-slate-300">
-                        <span>{cat.icon} {cat.label}</span>
-                        <span>&bull; {formatServicePrice(s.starting_price, s.pricing_unit)}</span>
-                        <span>&bull; {serviceModeLabel(s.service_mode)}</span>
-                        <span>&bull; Areas: {(s.areas_served || []).map(areaSlugToName).join(", ") || s.city}</span>
-                      </div>
-                      <p className="text-slate-600 dark:text-slate-400">{s.description}</p>
-                      <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                        {s.phone && <span><strong>Phone:</strong> {s.phone}</span>}
-                        {s.whatsapp && <span><strong>WhatsApp:</strong> {s.whatsapp}</span>}
-                        {s.address_line1 && <span><strong>Address:</strong> {s.address_line1}</span>}
-                        <span><strong>Contact Privacy:</strong> {s.hide_contact ? "Hidden until approved" : "Public shop"}</span>
-                      </div>
-                      <div>
-                        <Link href={`/services/${s.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
-                          View service page →
-                        </Link>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 items-start shrink-0">
-                      {s.status !== "live" && (
-                        <button
-                          type="button"
-                          onClick={() => moderateService(s.id, "approve")}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition"
-                        >
-                          ✓ Approve
-                        </button>
-                      )}
-                      {s.status === "pending_review" && (
-                        <button
-                          type="button"
-                          onClick={() => moderateService(s.id, "reject")}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition"
-                        >
-                          Reject
-                        </button>
-                      )}
-                      {s.status === "live" && (
-                        <button
-                          type="button"
-                          onClick={() => moderateService(s.id, "hide")}
-                          className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition"
-                        >
-                          Hide
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => moderateService(s.id, "toggle_verify", !s.is_verified)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-                      >
-                        {s.is_verified ? "Unverify" : "Verify"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moderateService(s.id, "delete")}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3">Service &amp; Category</th>
+                      <th className="py-3 px-3">Areas &amp; Price</th>
+                      <th className="py-3 px-3">AI Risk</th>
+                      <th className="py-3 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {servicesList.map((s) => {
+                      const cat = getServiceCategory(s.category);
+                      return (
+                        <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <div className="flex flex-col gap-1 items-start">
+                              <span
+                                className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${
+                                  s.status === "live"
+                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                                    : s.status === "hidden"
+                                      ? "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                      : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                                }`}
+                              >
+                                {s.status}
+                              </span>
+                              {s.is_verified && <VerifiedBadge />}
+                              {s.report_count > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 font-bold text-[10px]">
+                                  ⚑ {s.report_count} report{s.report_count > 1 ? "s" : ""}
+                                </span>
+                              )}
+                              {s.source_type && s.source_type !== "user" && (
+                                <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 font-bold text-[10px]">
+                                  {s.source_type}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 min-w-[200px]">
+                            <div className="font-bold text-slate-900 dark:text-white">{s.business_name}</div>
+                            <div className="text-slate-500 dark:text-slate-400">
+                              {cat.icon} {cat.label} &bull; {serviceModeLabel(s.service_mode)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 min-w-[160px]">
+                            <div className="font-semibold text-teal-700 dark:text-teal-300">
+                              {formatServicePrice(s.starting_price, s.pricing_unit)}
+                            </div>
+                            <div className="text-slate-500 dark:text-slate-400 line-clamp-2">
+                              {(s.areas_served || []).map(areaSlugToName).join(", ") || s.city}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 min-w-[150px]">
+                            <AiRiskBadge
+                              level={s.ai_risk_level}
+                              reasons={s.ai_risk_reasons}
+                              busy={aiCheckKey === `service:${s.id}`}
+                              onRerun={() => rerunAiCheck("service", s.id)}
+                            />
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="flex flex-wrap gap-1.5 justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setDetailModal({ kind: "service", data: s })}
+                                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                              >
+                                View Details
+                              </button>
+                              {s.status !== "live" && (
+                                <button
+                                  type="button"
+                                  onClick={() => moderateService(s.id, "approve")}
+                                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700 transition"
+                                >
+                                  ✓ Approve
+                                </button>
+                              )}
+                              {s.status === "pending_review" && (
+                                <button
+                                  type="button"
+                                  onClick={() => moderateService(s.id, "reject")}
+                                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition"
+                                >
+                                  Reject
+                                </button>
+                              )}
+                              {s.status === "live" && (
+                                <button
+                                  type="button"
+                                  onClick={() => moderateService(s.id, "hide")}
+                                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition"
+                                >
+                                  Hide
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => moderateService(s.id, "toggle_verify", !s.is_verified)}
+                                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                              >
+                                {s.is_verified ? "Unverify" : "Verify"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moderateService(s.id, "delete")}
+                                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
@@ -642,36 +665,55 @@ export default function AdminPage() {
             {serviceReports.length === 0 ? (
               <p className="text-sm text-slate-500">No service reports yet.</p>
             ) : (
-              serviceReports.map((rep) => (
-                <div
-                  key={rep.id}
-                  className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 rounded-2xl p-4 shadow-sm text-xs space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-bold text-sm">
-                      ⚑ {rep.service_providers?.business_name || rep.service_id}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <span className="text-slate-400">
-                        {new Date(rep.created_at).toLocaleString()}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => deleteServiceReportAdmin(rep.id)}
-                        className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
-                      >
-                        Delete Report
-                      </button>
-                    </div>
-                  </div>
-                  <div className="text-red-700 dark:text-red-300 font-semibold">
-                    Reason: {rep.reason}
-                  </div>
-                  <div className="text-slate-500">
-                    Reported by: {rep.profiles?.full_name || "Member"} ({rep.profiles?.email || rep.reporter_id})
-                  </div>
-                </div>
-              ))
+              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="py-3 px-3">Service</th>
+                      <th className="py-3 px-3">Reason</th>
+                      <th className="py-3 px-3">Reported By</th>
+                      <th className="py-3 px-3">Date</th>
+                      <th className="py-3 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {serviceReports.map((rep) => (
+                      <tr key={rep.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="py-3 px-3 font-bold">
+                          ⚑ {rep.service_providers?.business_name || rep.service_id}
+                        </td>
+                        <td className="py-3 px-3 text-red-700 dark:text-red-300 font-semibold max-w-[240px] truncate">
+                          {rep.reason}
+                        </td>
+                        <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
+                          {rep.profiles?.full_name || "Member"}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap text-slate-400">
+                          {new Date(rep.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex gap-1.5 justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setDetailModal({ kind: "report", data: rep })}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                            >
+                              View Details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteServiceReportAdmin(rep.id)}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                            >
+                              Delete Report
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </div>
@@ -952,154 +994,202 @@ export default function AdminPage() {
           </div>
         )}
       </section>
-      <div className="space-y-3">
-        {pending.map((l) => (
-          <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <div className="text-xs font-bold">
-                #{l.id} &bull; #{l.channel_slug} &bull; {fmtINR(l.rent)}/mo (Deposit {fmtINR(l.deposit)})
-              </div>
-              <div className="font-bold text-sm">{l.title}</div>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-slate-100">{roomLabel(l.room_type)}</span>
-                <span className="px-2 py-0.5 rounded bg-slate-100">{genderLabel(l.gender_pref)}</span>
-                <span className="px-2 py-0.5 rounded bg-slate-100">{furnishLabel(l.furnishing)}</span>
-                <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-semibold">
-                  {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
-                </span>
-                {l.available_from && (
-                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
-                    From {l.available_from}
-                  </span>
-                )}
-                <span className={`px-2 py-0.5 rounded font-semibold ${l.is_broker ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>
-                  {l.is_broker ? "Broker" : "No Broker"}
-                </span>
-              </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300">{l.description}</div>
-              <AiRiskBadge
-                level={l.ai_risk_level}
-                reasons={l.ai_risk_reasons}
-                busy={aiCheckKey === `room:${l.id}`}
-                onRerun={() => rerunAiCheck("room", l.id)}
-              />
-              {l.listing_photos && l.listing_photos.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {l.listing_photos.map((photo) => (
-                    <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer">
-                      <img src={photo.public_url} alt={l.title} className="w-20 h-16 object-cover rounded border border-slate-200" />
-                    </a>
-                  ))}
-                </div>
-              )}
-              <div className="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
-                <div><strong>Full Address:</strong> {formatFullAddress(l)}</div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {l.phone && <span><strong>Phone:</strong> {l.phone}</span>}
-                  {l.whatsapp && <span><strong>WhatsApp:</strong> {l.whatsapp}</span>}
-                  {l.email && <span><strong>Email:</strong> {l.email}</span>}
-                </div>
-              </div>
-              <div>
-                <Link href={`/listings/${l.id}`} className="text-xs font-semibold text-teal-700 hover:underline">
-                  View full listing →
-                </Link>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 items-start">
-              <button onClick={() => approve(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">✓ Approve &amp; Post TG</button>
-              <button onClick={() => reject(l.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">Reject</button>
-              <button onClick={() => deleteListingAdmin(l)} className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40">Delete</button>
-            </div>
-          </div>
-        ))}
-        {pending.length === 0 && <p className="text-sm text-slate-500">Approval queue is empty.</p>}
-      </div>
+      <h2 className="text-lg font-bold mb-2">Pending Approval Queue ({pending.length})</h2>
+      {pending.length === 0 ? (
+        <p className="text-sm text-slate-500">Approval queue is empty.</p>
+      ) : (
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="py-3 px-3">ID &amp; Listing</th>
+                <th className="py-3 px-3">Area &amp; Type</th>
+                <th className="py-3 px-3">Rent / Deposit</th>
+                <th className="py-3 px-3">AI Risk</th>
+                <th className="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {pending.map((l) => (
+                <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                  <td className="py-3 px-3 min-w-[200px]">
+                    <div className="font-bold text-slate-900 dark:text-white">#{l.id} {l.title}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"} &bull; {l.is_broker ? "Broker" : "No Broker"}
+                    </div>
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <div className="font-semibold">#{l.area_name || l.channel_slug}</div>
+                    <div className="text-slate-500 dark:text-slate-400">
+                      {l.listing_category === "pg" ? "🛏️ PG" : roomLabel(l.room_type)} &bull; {genderLabel(l.gender_pref)}
+                    </div>
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <div className="font-bold">{fmtINR(l.rent)}/mo</div>
+                    <div className="text-slate-500 dark:text-slate-400">Dep: {fmtINR(l.deposit)}</div>
+                  </td>
+                  <td className="py-3 px-3 min-w-[150px]">
+                    <AiRiskBadge
+                      level={l.ai_risk_level}
+                      reasons={l.ai_risk_reasons}
+                      busy={aiCheckKey === `room:${l.id}`}
+                      onRerun={() => rerunAiCheck("room", l.id)}
+                    />
+                  </td>
+                  <td className="py-3 px-3">
+                    <div className="flex flex-wrap gap-1.5 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setDetailModal({ kind: "listing", data: l })}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                      >
+                        View Details
+                      </button>
+                      <button onClick={() => approve(l.id)} className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700 transition">
+                        ✓ Approve &amp; Post TG
+                      </button>
+                      <button onClick={() => reject(l.id)} className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition">
+                        Reject
+                      </button>
+                      <button onClick={() => deleteListingAdmin(l)} className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2 className="text-lg font-bold mt-8 mb-1">All Other Flat &amp; PG Listings ({allListings.length})</h2>
-      <p className="text-xs text-slate-500 mb-3">Published, filled, or rejected listings — delete any listing permanently.</p>
-      <div className="space-y-2.5">
-        {allListings.map((l) => (
-          <div key={l.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 flex-wrap text-xs">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="uppercase font-bold px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800">{l.status}</span>
-                <span className="font-bold text-sm text-slate-900 dark:text-white">#{l.id} {l.title}</span>
-              </div>
-              <div className="text-slate-500 dark:text-slate-400">
-                #{l.area_name || l.channel_slug} &bull; {fmtINR(l.rent)}/mo
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Link href={`/listings/${l.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline px-2 py-1">
-                View
-              </Link>
-              <button
-                type="button"
-                onClick={() => deleteListingAdmin(l)}
-                className="font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-        {allListings.length === 0 && <p className="text-sm text-slate-500">No published or archived listings yet.</p>}
-      </div>
+      <p className="text-xs text-slate-500 mb-3">Published, filled, or rejected listings — inspect or delete any listing permanently.</p>
+      {allListings.length === 0 ? (
+        <p className="text-sm text-slate-500">No published or archived listings yet.</p>
+      ) : (
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">ID &amp; Title</th>
+                <th className="py-3 px-3">Area</th>
+                <th className="py-3 px-3">Rent</th>
+                <th className="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {allListings.map((l) => (
+                <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <span className="uppercase font-bold px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800">
+                      {l.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 font-bold text-slate-900 dark:text-white min-w-[200px]">
+                    #{l.id} {l.title}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                    #{l.area_name || l.channel_slug}
+                  </td>
+                  <td className="py-3 px-3 whitespace-nowrap font-bold">
+                    {fmtINR(l.rent)}/mo
+                  </td>
+                  <td className="py-3 px-3">
+                    <div className="flex gap-1.5 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setDetailModal({ kind: "listing", data: l })}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                      >
+                        View Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteListingAdmin(l)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <h2 className="text-lg font-bold mt-8 mb-1">Contact &amp; Address Requests</h2>
+      <h2 className="text-lg font-bold mt-8 mb-1">Contact &amp; Address Requests ({contactRequests.length})</h2>
       <p className="text-xs text-slate-500 mb-3">All seeker requests for owner phone numbers and exact addresses.</p>
-      <div className="space-y-3">
-        {contactRequests.map((r) => (
-          <div key={r.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex justify-between gap-4 flex-wrap">
-            <div className="space-y-1 text-xs min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold">Listing #{r.listing_id}</span>
-                {r.listings?.title && <span className="text-slate-700 dark:text-slate-200 font-semibold">{r.listings.title}</span>}
-                <span className={`uppercase font-bold px-2 py-0.5 rounded ${r.status === "approved" ? "bg-green-100 text-green-800 dark:bg-green-950/70 dark:text-green-300" : r.status === "declined" ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"}`}>
-                  {r.status}
-                </span>
-              </div>
-              <div className="text-slate-700 dark:text-slate-300">
-                <strong>Requested by:</strong> {r.profiles?.full_name || "Member"} ({r.profiles?.email || r.requester_id})
-              </div>
-              <div className="text-slate-600 dark:text-slate-400">
-                <strong>Intro:</strong> &ldquo;{r.intro_message}&rdquo;
-              </div>
-              {r.listings && (
-                <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl p-2.5 space-y-0.5">
-                  <div><strong>Address:</strong> {formatFullAddress(r.listings)}</div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5">
-                    {r.listings.phone && <span><strong>Phone:</strong> {r.listings.phone}</span>}
-                    {r.listings.whatsapp && <span><strong>WhatsApp:</strong> {r.listings.whatsapp}</span>}
-                    {r.listings.email && <span><strong>Email:</strong> {r.listings.email}</span>}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2 items-start">
-              {r.status === "pending" && (
-                <>
-                  <button onClick={() => decideRequest(r.id, "approved")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-600 text-white">
-                    Approve &amp; Share
-                  </button>
-                  <button onClick={() => decideRequest(r.id, "declined")} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white">
-                    Decline
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => deleteContactRequestAdmin(r.id)}
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-        {contactRequests.length === 0 && <p className="text-sm text-slate-500">No contact requests yet.</p>}
-      </div>
+      {contactRequests.length === 0 ? (
+        <p className="text-sm text-slate-500">No contact requests yet.</p>
+      ) : (
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">Listing</th>
+                <th className="py-3 px-3">Requested By</th>
+                <th className="py-3 px-3">Intro</th>
+                <th className="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {contactRequests.map((r) => (
+                <tr key={r.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                  <td className="py-3 px-3 whitespace-nowrap">
+                    <span className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${r.status === "approved" ? "bg-green-100 text-green-800 dark:bg-green-950/70 dark:text-green-300" : r.status === "declined" ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"}`}>
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 min-w-[160px]">
+                    <div className="font-bold">#{r.listing_id}</div>
+                    <div className="text-slate-600 dark:text-slate-300 line-clamp-1">{r.listings?.title || "—"}</div>
+                  </td>
+                  <td className="py-3 px-3 min-w-[150px]">
+                    <div className="font-semibold">{r.profiles?.full_name || "Member"}</div>
+                    <div className="text-slate-500 dark:text-slate-400 truncate max-w-[180px]">{r.profiles?.email || r.requester_id}</div>
+                  </td>
+                  <td className="py-3 px-3 max-w-[200px] truncate text-slate-600 dark:text-slate-400">
+                    &ldquo;{r.intro_message}&rdquo;
+                  </td>
+                  <td className="py-3 px-3">
+                    <div className="flex flex-wrap gap-1.5 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setDetailModal({ kind: "request", data: r })}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                      >
+                        View Details
+                      </button>
+                      {r.status === "pending" && (
+                        <>
+                          <button onClick={() => decideRequest(r.id, "approved")} className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700 transition">
+                            Approve &amp; Share
+                          </button>
+                          <button onClick={() => decideRequest(r.id, "declined")} className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition">
+                            Decline
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteContactRequestAdmin(r.id)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Users Management */}
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -1116,69 +1206,264 @@ export default function AdminPage() {
           className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs w-full sm:w-64"
         />
       </div>
-      <div className="space-y-2.5">
-        {usersList
-          .filter((u) => {
-            const q = userSearch.trim().toLowerCase();
-            if (!q) return true;
-            return (
-              u.full_name.toLowerCase().includes(q) ||
-              u.email.toLowerCase().includes(q)
-            );
-          })
-          .map((u) => {
-            const isSelf = user?.id === u.id;
-            return (
-              <div
-                key={u.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 flex-wrap"
+      {usersList.length === 0 ? (
+        <p className="text-sm text-slate-500">No users found.</p>
+      ) : (
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="py-3 px-3">User</th>
+                <th className="py-3 px-3">Role</th>
+                <th className="py-3 px-3">Verified</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">Joined</th>
+                <th className="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {usersList
+                .filter((u) => {
+                  const q = userSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    u.full_name.toLowerCase().includes(q) ||
+                    u.email.toLowerCase().includes(q)
+                  );
+                })
+                .map((u) => {
+                  const isSelf = user?.id === u.id;
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="py-3 px-3 min-w-[180px]">
+                        <div className="font-bold text-slate-900 dark:text-white">{u.full_name}</div>
+                        <div className="text-slate-500 dark:text-slate-400">{u.email}</div>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${u.role === "admin" ? "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"}`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {u.verified ? (
+                          <VerifiedBadge />
+                        ) : (
+                          <span className="text-slate-400">Unverified</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${u.is_banned ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"}`}>
+                          {u.is_banned ? "Disabled" : "Active"}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                        {new Date(u.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex flex-wrap gap-1.5 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setDetailModal({ kind: "user", data: u })}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+                          >
+                            View Details
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleUserVerified(u)}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                          >
+                            {u.verified ? "Unverify" : "Verify"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSelf}
+                            onClick={() => toggleUserBanned(u)}
+                            className={`text-xs font-semibold px-2.5 py-1 rounded-lg text-white transition disabled:opacity-40 ${
+                              u.is_banned
+                                ? "bg-emerald-600 hover:bg-emerald-700"
+                                : "bg-red-600 hover:bg-red-700"
+                            }`}
+                          >
+                            {u.is_banned ? "Enable User" : "Disable User"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      </>
+      )}
+
+      {/* Admin View Details Modal */}
+      {detailModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-5 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDetailModal(null);
+          }}
+        >
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                {detailModal.kind === "listing"
+                  ? `Listing #${detailModal.data.id} — ${detailModal.data.title}`
+                  : detailModal.kind === "service"
+                    ? `Service — ${detailModal.data.business_name}`
+                    : detailModal.kind === "report"
+                      ? `Service Report`
+                      : detailModal.kind === "request"
+                        ? `Contact Request #${detailModal.data.id}`
+                        : `User — ${detailModal.data.full_name}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <div className="space-y-1 text-xs min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">{u.full_name}</span>
-                    <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${u.role === "admin" ? "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"}`}>
-                      {u.role}
-                    </span>
-                    {u.verified && (
-                      <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">
-                        Verified
-                      </span>
-                    )}
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${u.is_banned ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"}`}>
-                      {u.is_banned ? "Disabled" : "Active"}
-                    </span>
+                ×
+              </button>
+            </div>
+
+            {detailModal.kind === "listing" && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold uppercase">{detailModal.data.status}</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(detailModal.data.room_type)}</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(detailModal.data.gender_pref)}</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{furnishLabel(detailModal.data.furnishing)}</span>
+                  <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
+                    {fmtINR(detailModal.data.rent)}/mo (Dep: {fmtINR(detailModal.data.deposit)})
+                  </span>
+                  {detailModal.data.available_from && (
+                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">From: {detailModal.data.available_from}</span>
+                  )}
+                </div>
+                <p className="text-slate-700 dark:text-slate-300 whitespace-pre-line">{detailModal.data.description}</p>
+                {detailModal.data.listing_photos && detailModal.data.listing_photos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {detailModal.data.listing_photos.map((photo) => (
+                      <a key={photo.id} href={photo.public_url} target="_blank" rel="noreferrer">
+                        <img src={photo.public_url} alt={detailModal.data.title} className="w-24 h-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
+                      </a>
+                    ))}
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400">
-                    {u.email} &bull; Joined {new Date(u.created_at).toLocaleDateString()}
+                )}
+                <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 space-y-1">
+                  <div><strong>Full Address:</strong> {formatFullAddress(detailModal.data)}</div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
+                    {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
+                    {detailModal.data.email && <span><strong>Email:</strong> {detailModal.data.email}</span>}
                   </div>
                 </div>
-                <div className="flex gap-2 items-center">
-                  <button
-                    type="button"
-                    onClick={() => toggleUserVerified(u)}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-                  >
-                    {u.verified ? "Unverify" : "Verify"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isSelf}
-                    onClick={() => toggleUserBanned(u)}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-xl text-white transition disabled:opacity-40 ${
-                      u.is_banned
-                        ? "bg-emerald-600 hover:bg-emerald-700"
-                        : "bg-red-600 hover:bg-red-700"
-                    }`}
-                  >
-                    {u.is_banned ? "Enable User" : "Disable User"}
-                  </button>
+                <AiRiskBadge
+                  level={detailModal.data.ai_risk_level}
+                  reasons={detailModal.data.ai_risk_reasons}
+                  busy={aiCheckKey === `room:${detailModal.data.id}`}
+                  onRerun={() => rerunAiCheck("room", detailModal.data.id)}
+                />
+                <div className="pt-1">
+                  <Link href={`/listings/${detailModal.data.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+                    Open public listing page →
+                  </Link>
                 </div>
               </div>
-            );
-          })}
-        {usersList.length === 0 && <p className="text-sm text-slate-500">No users found.</p>}
-      </div>
-      </>
+            )}
+
+            {detailModal.kind === "service" && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold uppercase">{detailModal.data.status}</span>
+                  <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
+                    {getServiceCategory(detailModal.data.category).icon} {getServiceCategory(detailModal.data.category).label}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{serviceModeLabel(detailModal.data.service_mode)}</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">
+                    {formatServicePrice(detailModal.data.starting_price, detailModal.data.pricing_unit)}
+                  </span>
+                  {detailModal.data.is_verified && <VerifiedBadge />}
+                </div>
+                <p className="text-slate-700 dark:text-slate-300 whitespace-pre-line">{detailModal.data.description}</p>
+                <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 space-y-1">
+                  <div><strong>Areas Served:</strong> {(detailModal.data.areas_served || []).map(areaSlugToName).join(", ") || detailModal.data.city}</div>
+                  {detailModal.data.address_line1 && <div><strong>Address:</strong> {detailModal.data.address_line1}</div>}
+                  {detailModal.data.timings && <div><strong>Timings:</strong> {detailModal.data.timings}</div>}
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
+                    {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
+                    <span><strong>Privacy:</strong> {detailModal.data.hide_contact ? "Hidden until approved" : "Public shop"}</span>
+                  </div>
+                  {detailModal.data.source_ref && (
+                    <div>
+                      <strong>Source:</strong>{" "}
+                      <a href={detailModal.data.source_ref} target="_blank" rel="noreferrer" className="text-teal-700 dark:text-teal-400 underline break-all">
+                        {detailModal.data.source_ref}
+                      </a>
+                    </div>
+                  )}
+                </div>
+                <AiRiskBadge
+                  level={detailModal.data.ai_risk_level}
+                  reasons={detailModal.data.ai_risk_reasons}
+                  busy={aiCheckKey === `service:${detailModal.data.id}`}
+                  onRerun={() => rerunAiCheck("service", detailModal.data.id)}
+                />
+                <div className="pt-1">
+                  <Link href={`/services/${detailModal.data.id}`} className="font-semibold text-teal-700 dark:text-teal-400 hover:underline">
+                    Open public service page →
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {detailModal.kind === "report" && (
+              <div className="space-y-2">
+                <div><strong>Service:</strong> {detailModal.data.service_providers?.business_name || detailModal.data.service_id}</div>
+                <div className="text-red-700 dark:text-red-300 font-semibold"><strong>Reason:</strong> {detailModal.data.reason}</div>
+                <div><strong>Reported By:</strong> {detailModal.data.profiles?.full_name || "Member"} ({detailModal.data.profiles?.email || detailModal.data.reporter_id})</div>
+                <div><strong>Date:</strong> {new Date(detailModal.data.created_at).toLocaleString()}</div>
+              </div>
+            )}
+
+            {detailModal.kind === "request" && (
+              <div className="space-y-2.5">
+                <div><strong>Listing:</strong> #{detailModal.data.listing_id} {detailModal.data.listings?.title || ""}</div>
+                <div><strong>Status:</strong> <span className="uppercase font-bold">{detailModal.data.status}</span></div>
+                <div><strong>Requested By:</strong> {detailModal.data.profiles?.full_name || "Member"} ({detailModal.data.profiles?.email || detailModal.data.requester_id})</div>
+                <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3">
+                  <strong>Intro Message:</strong> &ldquo;{detailModal.data.intro_message}&rdquo;
+                </div>
+                {detailModal.data.listings && (
+                  <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3 space-y-1">
+                    <div><strong>Address:</strong> {formatFullAddress(detailModal.data.listings)}</div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      {detailModal.data.listings.phone && <span><strong>Phone:</strong> {detailModal.data.listings.phone}</span>}
+                      {detailModal.data.listings.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.listings.whatsapp}</span>}
+                      {detailModal.data.listings.email && <span><strong>Email:</strong> {detailModal.data.listings.email}</span>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {detailModal.kind === "user" && (
+              <div className="space-y-2">
+                <div><strong>Name:</strong> {detailModal.data.full_name}</div>
+                <div><strong>Email:</strong> {detailModal.data.email}</div>
+                <div><strong>User ID:</strong> <code>{detailModal.data.id}</code></div>
+                <div><strong>Role:</strong> {detailModal.data.role}</div>
+                <div><strong>Verified:</strong> {detailModal.data.verified ? "Yes" : "No"}</div>
+                <div><strong>Account Status:</strong> {detailModal.data.is_banned ? "Disabled" : "Active"}</div>
+                <div><strong>Joined:</strong> {new Date(detailModal.data.created_at).toLocaleString()}</div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </>
   );
