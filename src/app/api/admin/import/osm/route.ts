@@ -121,31 +121,51 @@ export async function POST(req: Request) {
 );
 out center tags;`;
 
+  const OVERPASS_ENDPOINTS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+  ];
+
   let elements: OverpassElement[] = [];
-  try {
-    const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
-      },
-      body: `data=${encodeURIComponent(overpassQuery)}`,
-    });
+  let lastError = "Failed to query Overpass API";
+  let fetchedOk = false;
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: `Overpass API returned HTTP ${res.status}` },
-        { status: 502 }
-      );
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25_000);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        },
+        body: `data=${encodeURIComponent(overpassQuery)}`,
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        lastError = `Overpass (${new URL(endpoint).hostname}) returned HTTP ${res.status}`;
+        continue;
+      }
+
+      const json = (await res.json()) as { elements?: OverpassElement[] };
+      elements = (json.elements || [])
+        .filter((el) => Boolean(el.tags?.name?.trim()))
+        .slice(0, limit);
+      fetchedOk = true;
+      break;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : "Overpass request failed";
+    } finally {
+      clearTimeout(timer);
     }
+  }
 
-    const json = (await res.json()) as { elements?: OverpassElement[] };
-    elements = (json.elements || []).filter((el) => Boolean(el.tags?.name?.trim())).slice(0, limit);
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to query Overpass API" },
-      { status: 502 }
-    );
+  if (!fetchedOk) {
+    return NextResponse.json({ error: lastError }, { status: 502 });
   }
 
   // Load existing OSM source_refs & name+coords for deduplication
