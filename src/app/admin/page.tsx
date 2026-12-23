@@ -536,7 +536,7 @@ export default function AdminPage() {
             {servicesList.length === 0 ? (
               <p className="text-sm text-slate-500">No local services submitted yet.</p>
             ) : (
-              <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                     <tr>
@@ -666,7 +666,7 @@ export default function AdminPage() {
             {serviceReports.length === 0 ? (
               <p className="text-sm text-slate-500">No service reports yet.</p>
             ) : (
-              <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+              <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                     <tr>
@@ -999,7 +999,7 @@ export default function AdminPage() {
       {pending.length === 0 ? (
         <p className="text-sm text-slate-500">Approval queue is empty.</p>
       ) : (
-        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1069,7 +1069,7 @@ export default function AdminPage() {
       {allListings.length === 0 ? (
         <p className="text-sm text-slate-500">No published or archived listings yet.</p>
       ) : (
-        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1127,7 +1127,7 @@ export default function AdminPage() {
       {contactRequests.length === 0 ? (
         <p className="text-sm text-slate-500">No contact requests yet.</p>
       ) : (
-        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
@@ -1210,7 +1210,7 @@ export default function AdminPage() {
       {usersList.length === 0 ? (
         <p className="text-sm text-slate-500">No users found.</p>
       ) : (
-        <div className="overflow-x-auto touch-pan-x bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
