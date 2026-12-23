@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   areaSlugToName,
   formatServicePrice,
@@ -24,6 +26,8 @@ export function ServicesFeed({
   initialServices: ServiceProvider[];
   supabaseConfigured: boolean;
 }) {
+  const { user, authReady } = useAuth();
+  const [services, setServices] = useState<ServiceProvider[]>(initialServices);
   const [areaQuery, setAreaQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [mode, setMode] = useState("all");
@@ -36,6 +40,29 @@ export function ServicesFeed({
   const [aiSummary, setAiSummary] = useState("");
   const [aiMsg, setAiMsg] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+
+  useEffect(() => {
+    setServices(initialServices);
+  }, [initialServices]);
+
+  useEffect(() => {
+    if (!authReady || !supabaseConfigured || !isSupabaseConfigured()) return;
+    let active = true;
+    const supabase = createClient();
+    supabase
+      .from("service_providers_public")
+      .select("*")
+      .eq("status", "live")
+      .order("is_verified", { ascending: false })
+      .order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setServices(data as ServiceProvider[]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady, user?.id, supabaseConfigured]);
 
   async function handleAiSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +94,7 @@ export function ServicesFeed({
     }
   }
 
-  const filtered = initialServices.filter((s) => {
+  const filtered = services.filter((s) => {
     const aq = areaQuery.trim().toLowerCase();
     if (aq) {
       const areaHaystack = [
