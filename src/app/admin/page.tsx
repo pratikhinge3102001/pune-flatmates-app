@@ -42,6 +42,48 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
 
+  // Admin OSM Importer state
+  const [osmLocality, setOsmLocality] = useState("Wakad");
+  const [osmCategory, setOsmCategory] = useState("salon_barber");
+  const [osmRadius, setOsmRadius] = useState(2000);
+  const [osmLimit, setOsmLimit] = useState(20);
+  const [osmReverseGeo, setOsmReverseGeo] = useState(false);
+  const [osmBusy, setOsmBusy] = useState(false);
+
+  async function handleOsmImport(e: React.FormEvent) {
+    e.preventDefault();
+    setOsmBusy(true);
+    setMsg(`Fetching public OpenStreetMap shops for ${osmLocality}...`);
+    try {
+      const res = await fetch("/api/admin/import/osm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locality: osmLocality,
+          category: osmCategory,
+          radius_meters: osmRadius,
+          limit: osmLimit,
+          reverse_geocode: osmReverseGeo,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setMsg(json.error || "OSM import failed.");
+      } else {
+        setMsg(
+          `OSM Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
+            json.reverse_geocoded ? `, reverse-geocoded ${json.reverse_geocoded}` : ""
+          }.`
+        );
+        load();
+      }
+    } catch {
+      setMsg("OSM import request failed.");
+    } finally {
+      setOsmBusy(false);
+    }
+  }
+
   async function rerunAiCheck(type: "room" | "service", id: string | number) {
     const key = `${type}:${id}`;
     setAiCheckKey(key);
@@ -400,6 +442,86 @@ export default function AdminPage() {
 
       {adminTab === "services" ? (
         <div className="space-y-8">
+          {/* OpenStreetMap Overpass Business Importer */}
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
+            <div>
+              <h2 className="text-base font-bold">🗺️ Import Public Shops from OpenStreetMap (Overpass API)</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Fetches public OSM shops once per area/category and saves them as <strong>pending_review</strong> drafts (never auto-published; personal phone numbers are never exposed).
+              </p>
+            </div>
+            <form onSubmit={handleOsmImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+              <div>
+                <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
+                <input
+                  required
+                  value={osmLocality}
+                  onChange={(e) => setOsmLocality(e.target.value)}
+                  placeholder="e.g., Wakad, Baner, Kothrud"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">OSM Category</label>
+                <select
+                  value={osmCategory}
+                  onChange={(e) => setOsmCategory(e.target.value)}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                >
+                  <option value="salon_barber">💇 Salon / Barber</option>
+                  <option value="beauty_parlour">💅 Beauty Parlour</option>
+                  <option value="tailor">🧵 Tailor</option>
+                  <option value="laundry_ironing">🧺 Laundry / Ironing</option>
+                  <option value="carpenter">🪚 Carpenter</option>
+                  <option value="plumber">🔧 Plumber</option>
+                  <option value="electrician">⚡ Electrician</option>
+                  <option value="ac_appliance_repair">❄️ AC / Appliance Repair</option>
+                  <option value="shop">🛠️ General Local Shops</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Radius (meters)</label>
+                <input
+                  type="number"
+                  min={200}
+                  max={5000}
+                  value={osmRadius}
+                  onChange={(e) => setOsmRadius(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Max Results</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={osmLimit}
+                  onChange={(e) => setOsmLimit(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={osmReverseGeo}
+                    onChange={(e) => setOsmReverseGeo(e.target.checked)}
+                    className="accent-teal-600"
+                  />
+                  <span>Fill missing street/pincode via Nominatim reverse-geocode (throttled 1 req/s, max 10)</span>
+                </label>
+                <button
+                  type="submit"
+                  disabled={osmBusy}
+                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-60 transition"
+                >
+                  {osmBusy ? "Importing..." : "Fetch OSM Drafts"}
+                </button>
+              </div>
+            </form>
+          </section>
+
           <section className="space-y-3">
             <h2 className="text-lg font-bold">Services Queue &amp; Directory ({servicesList.length})</h2>
             {servicesList.length === 0 ? (
