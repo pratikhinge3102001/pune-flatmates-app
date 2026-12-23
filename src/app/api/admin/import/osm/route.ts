@@ -6,25 +6,25 @@ import { authorizeAdminRequest } from "@/lib/supabase/admin";
 export const maxDuration = 60;
 
 const OSM_CATEGORY_MAP: Record<string, { categoryId: string; osmFilter: string; searchTerm: string }> = {
-  salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"', searchTerm: "salon barber" },
-  "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"="hairdresser"', searchTerm: "salon barber" },
-  beauty_parlour: { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"', searchTerm: "beauty parlour" },
-  "beauty parlour": { categoryId: "beauty_parlour", osmFilter: '"shop"="beauty"', searchTerm: "beauty parlour" },
+  salon_barber: { categoryId: "salon_barber", osmFilter: '"shop"~"hairdresser|barber"', searchTerm: "salon" },
+  "salon / barber": { categoryId: "salon_barber", osmFilter: '"shop"~"hairdresser|barber"', searchTerm: "salon" },
+  beauty_parlour: { categoryId: "beauty_parlour", osmFilter: '"shop"~"beauty|cosmetics"', searchTerm: "beauty parlour" },
+  "beauty parlour": { categoryId: "beauty_parlour", osmFilter: '"shop"~"beauty|cosmetics"', searchTerm: "beauty parlour" },
   tailor: { categoryId: "tailor", osmFilter: '"shop"="tailor"', searchTerm: "tailor" },
-  laundry_ironing: { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"', searchTerm: "laundry dry cleaner" },
-  "laundry / ironing": { categoryId: "laundry_ironing", osmFilter: '"shop"="laundry"', searchTerm: "laundry dry cleaner" },
-  carpenter: { categoryId: "carpenter", osmFilter: '"craft"="carpenter"', searchTerm: "carpenter furniture repair" },
-  plumber: { categoryId: "plumber", osmFilter: '"craft"="plumber"', searchTerm: "plumber hardware" },
-  electrician: { categoryId: "electrician", osmFilter: '"craft"="electrician"', searchTerm: "electrician electrical" },
+  laundry_ironing: { categoryId: "laundry_ironing", osmFilter: '"shop"~"laundry|dry_cleaning"', searchTerm: "laundry" },
+  "laundry / ironing": { categoryId: "laundry_ironing", osmFilter: '"shop"~"laundry|dry_cleaning"', searchTerm: "laundry" },
+  carpenter: { categoryId: "carpenter", osmFilter: '"craft"="carpenter"', searchTerm: "furniture" },
+  plumber: { categoryId: "plumber", osmFilter: '"craft"="plumber"', searchTerm: "hardware" },
+  electrician: { categoryId: "electrician", osmFilter: '"craft"~"electrician|electronics_repair"', searchTerm: "electrical" },
   ac_appliance_repair: {
     categoryId: "ac_appliance_repair",
-    osmFilter: '"shop"~"appliance|electronics"',
-    searchTerm: "appliance electronics repair",
+    osmFilter: '"shop"~"appliance|electronics|electrical|mobile_phone"',
+    searchTerm: "electronics",
   },
   "ac / appliance repair": {
     categoryId: "ac_appliance_repair",
-    osmFilter: '"shop"~"appliance|electronics"',
-    searchTerm: "appliance electronics repair",
+    osmFilter: '"shop"~"appliance|electronics|electrical|mobile_phone"',
+    searchTerm: "electronics",
   },
   shop: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
   other_service: { categoryId: "other_service", osmFilter: '"shop"', searchTerm: "shop" },
@@ -182,35 +182,44 @@ out center tags ${limit};`;
     // Race all 3 Overpass mirrors in parallel — fastest responder wins in ~1-2s
     elements = await Promise.any(OVERPASS_ENDPOINTS.map((ep) => queryOverpass(ep)));
   } catch {
-    // Fallback to official OpenStreetMap Nominatim search (fast <1s, never 504s)
+    elements = [];
+  }
+
+  // If Overpass returned 0 results or all mirrors timed out, fall back to Nominatim OSM POI search
+  if (elements.length === 0) {
     sourceUsed = "nominatim";
     try {
-      const nomUrl =
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1` +
-        `&q=${encodeURIComponent(`${mappedCat.searchTerm} ${locality || "Pune"} Pune Maharashtra`)}` +
-        `&viewbox=${west},${north},${east},${south}&bounded=1&limit=${Math.min(limit, 30)}`;
-      const nomRes = await fetch(nomUrl, {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
-        },
-      });
-      if (!nomRes.ok) {
-        return NextResponse.json(
-          { error: `Overpass mirrors timed out and Nominatim returned HTTP ${nomRes.status}` },
-          { status: 502 }
-        );
+      const fetchNom = async (q: string, bounded: boolean) => {
+        const nomUrl =
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1` +
+          `&q=${encodeURIComponent(q)}` +
+          `&viewbox=${west},${north},${east},${south}` +
+          (bounded ? "&bounded=1" : "") +
+          `&limit=${Math.min(limit, 30)}`;
+        const nomRes = await fetch(nomUrl, {
+          headers: {
+            Accept: "application/json",
+            "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+          },
+        });
+        if (!nomRes.ok) return [];
+        return (await nomRes.json()) as Array<{
+          osm_type?: string;
+          osm_id?: number;
+          lat?: string;
+          lon?: string;
+          name?: string;
+          display_name?: string;
+          type?: string;
+          address?: Record<string, string>;
+        }>;
+      };
+
+      let nomRows = await fetchNom(mappedCat.searchTerm, true);
+      if (nomRows.length === 0 && locality) {
+        nomRows = await fetchNom(`${mappedCat.searchTerm}, ${locality}, Pune`, false);
       }
-      const nomRows = (await nomRes.json()) as Array<{
-        osm_type?: string;
-        osm_id?: number;
-        lat?: string;
-        lon?: string;
-        name?: string;
-        display_name?: string;
-        type?: string;
-        address?: Record<string, string>;
-      }>;
+
       elements = nomRows
         .filter((r) => Boolean(r.osm_id && (r.name || r.display_name)))
         .map((r) => {
@@ -234,11 +243,8 @@ out center tags ${limit};`;
             },
           };
         });
-    } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : "Both Overpass and Nominatim failed." },
-        { status: 502 }
-      );
+    } catch {
+      elements = [];
     }
   }
 
