@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
+import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { resolveCoords } from "@/lib/format";
 import {
@@ -240,16 +241,23 @@ export function ServiceDetailView({
             </div>
           </div>
 
-          {isModal && onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
-            >
-              ×
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ShareButton
+              title={service.business_name}
+              text={`${cat.label} in ${(service.areas_served || []).slice(0, 2).map(areaSlugToName).join(", ") || service.city}: ${service.business_name}`}
+              path={`/services/${service.id}`}
+            />
+            {isModal && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold"
+              >
+                ×
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5 text-xs">
@@ -325,26 +333,40 @@ export function ServiceDetailView({
 
         {/* Contact Section */}
         {canSee ? (
-          <div className="grid sm:grid-cols-2 gap-2 pt-1">
-            {service.phone && (
-              <a
-                href={`tel:${service.phone}`}
-                className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-              >
-                📞 Call: {service.phone}
-              </a>
-            )}
-            {service.whatsapp && (
-              <a
-                href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-green-600 text-white hover:bg-green-700 transition"
-              >
-                💬 WhatsApp: {service.whatsapp}
-              </a>
-            )}
-          </div>
+          service.phone || service.whatsapp || service.email ? (
+            <div className="grid sm:grid-cols-3 gap-2 pt-1">
+              {service.phone && (
+                <a
+                  href={`tel:${service.phone}`}
+                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition truncate"
+                >
+                  📞 {service.phone}
+                </a>
+              )}
+              {service.whatsapp && (
+                <a
+                  href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-green-600 text-white hover:bg-green-700 transition truncate"
+                >
+                  💬 {service.whatsapp}
+                </a>
+              )}
+              {service.email && (
+                <a
+                  href={`mailto:${service.email}`}
+                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
+                >
+                  ✉️ {service.email}
+                </a>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No public phone or email listed on OpenStreetMap for this shop yet.
+            </p>
+          )
         ) : !user ? (
           <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">

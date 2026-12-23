@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
+import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PG_MEAL_OPTIONS, PG_RULES_LIST, PG_SERVICES_LIST, SCAM_WARNING } from "@/lib/constants";
 import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, pgOccupantLabel, pgSharingLabel, roomLabel } from "@/lib/format";
@@ -88,7 +89,14 @@ export default function ListingDetailPage() {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ mo</span></span>
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtINR(listing.deposit)}</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtINR(listing.deposit)}</span>
+              <ShareButton
+                title={listing.title}
+                text={`${listing.listing_category === "pg" ? "PG" : "Flat/Room"} in ${listing.area_name || listing.channel_slug} — ${fmtINR(listing.rent)}/mo: ${listing.title}`}
+                path={`/listings/${listing.id}`}
+              />
+            </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-bold">{listing.title}</h1>

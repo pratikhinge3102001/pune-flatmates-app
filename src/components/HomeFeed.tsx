@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LocationMap } from "@/components/LocationMap";
+import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
 import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
@@ -420,6 +421,12 @@ export function HomeFeed({
                     >
                       {mapListing?.id === l.id ? "Hide Map" : "📍 Map"}
                     </button>
+                    <ShareButton
+                      compact
+                      title={l.title}
+                      text={`${l.listing_category === "pg" ? "PG" : "Flat/Room"} in ${l.area_name || l.channel_slug} — ${fmtINR(l.rent)}/mo: ${l.title}`}
+                      path={`/listings/${l.id}`}
+                    />
                     <Link
                       href={`/listings/${l.id}`}
                       className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition shadow-sm"

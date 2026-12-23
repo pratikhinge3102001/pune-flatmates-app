@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { LocationMap } from "@/components/LocationMap";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
+import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import {
   areaSlugToName,
@@ -408,6 +409,12 @@ export function ServicesFeed({
                       {showMap ? "Hide Map" : "📍 Map"}
                     </button>
                   )}
+                  <ShareButton
+                    compact
+                    title={s.business_name}
+                    text={`${cat.label} in ${(s.areas_served || []).slice(0, 2).map(areaSlugToName).join(", ") || s.city}: ${s.business_name}`}
+                    path={`/services/${s.id}`}
+                  />
                   <button
                     type="button"
                     onClick={() => setActiveService(s)}

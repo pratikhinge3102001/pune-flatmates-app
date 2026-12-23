@@ -1402,6 +1402,7 @@ export default function AdminPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
                     {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
+                    {detailModal.data.email && <span className="break-all"><strong>Email:</strong> {detailModal.data.email}</span>}
                     <span><strong>Privacy:</strong> {detailModal.data.hide_contact ? "Hidden until approved" : "Public shop"}</span>
                   </div>
                   {detailModal.data.source_ref && (

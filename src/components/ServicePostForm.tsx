@@ -93,6 +93,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
     state: "Maharashtra",
     phone: "",
     whatsapp: "",
+    email: "",
     hide_contact: true,
   });
 
@@ -134,6 +135,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
           state: row.state || "Maharashtra",
           phone: row.phone || "",
           whatsapp: row.whatsapp || "",
+          email: row.email || "",
           hide_contact: row.hide_contact,
         });
         setLoadingExisting(false);
@@ -205,6 +207,7 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       state: form.state.trim() || "Maharashtra",
       phone: form.phone.trim() || null,
       whatsapp: form.whatsapp.trim() || null,
+      email: form.email.trim() || null,
       hide_contact: form.hide_contact,
       status: "pending_review",
     };
@@ -504,6 +507,17 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
           value={form.whatsapp}
           onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
           placeholder="+91..."
+          className="w-full border rounded-lg px-3 py-2"
+        />
+      </div>
+
+      <div className="sm:col-span-2">
+        <label className="block text-xs font-semibold mb-1">Email (Optional)</label>
+        <input
+          type="email"
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          placeholder="shop@example.com"
           className="w-full border rounded-lg px-3 py-2"
         />
       </div>

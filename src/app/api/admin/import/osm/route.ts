@@ -308,7 +308,12 @@ out center tags ${limit};`;
     const brandNote = tags.brand ? ` (${tags.brand})` : "";
     const description = `Public OpenStreetMap directory listing for ${name}${brandNote} — ${osmKind} in ${suburb}, ${city}. Owner? Use Report/Claim to verify or remove.`;
 
-    // Privacy-first: never expose personal mobile numbers from OSM publicly
+    // Extract public business phone / WhatsApp / email if present on OpenStreetMap
+    const osmPhone = (tags.phone || tags["contact:phone"] || tags["contact:mobile"] || "").trim().slice(0, 30) || null;
+    const osmWhatsapp = (tags["contact:whatsapp"] || tags.whatsapp || "").trim().slice(0, 30) || null;
+    const osmEmail = (tags.email || tags["contact:email"] || "").trim().slice(0, 100) || null;
+    const hasPublicContact = Boolean(osmPhone || osmWhatsapp || osmEmail);
+
     const { error } = await auth.supabase.from("service_providers").insert({
       owner_id: auth.adminUserId,
       category: mappedCat.categoryId,
@@ -327,9 +332,10 @@ out center tags ${limit};`;
       state,
       lat: elLat,
       lng: elLon,
-      phone: null,
-      whatsapp: null,
-      hide_contact: true,
+      phone: osmPhone,
+      whatsapp: osmWhatsapp,
+      email: osmEmail,
+      hide_contact: !hasPublicContact,
       status: "pending_review",
       is_verified: false,
       source_type: "osm_public",

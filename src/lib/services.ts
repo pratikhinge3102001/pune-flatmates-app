@@ -70,6 +70,7 @@ export interface ServiceProvider {
   lng: number | null;
   phone: string | null;
   whatsapp: string | null;
+  email?: string | null;
   hide_contact: boolean;
   status: ServiceStatus;
   is_verified: boolean;
