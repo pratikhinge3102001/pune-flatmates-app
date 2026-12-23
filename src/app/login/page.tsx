@@ -179,7 +179,7 @@ function LoginForm() {
 
     setResetSent(true);
     setMsg(
-      "Reset code sent! Enter the 6-digit code from your email below to set a new password."
+      "Reset code sent! Enter the 8-digit code from your email below to set a new password."
     );
   }
 
@@ -404,7 +404,7 @@ function LoginForm() {
             <>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  6-Digit Code from Email *
+                  8-Digit Code from Email *
                 </label>
                 <input
                   type="text"
@@ -412,7 +412,7 @@ function LoginForm() {
                   inputMode="numeric"
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="Enter 6-digit code"
+                  placeholder="Enter 8-digit code"
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
