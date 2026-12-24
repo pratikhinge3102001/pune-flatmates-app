@@ -8,6 +8,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
 import { fmtINR, fmtListingRent, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
+import { SEO_AREAS } from "@/lib/seo-areas";
 import type { Listing } from "@/lib/types";
 
 function RoomGraphicPlaceholder() {
@@ -507,6 +508,29 @@ export function HomeFeed({
         />
         </>
       )}
+
+      {/* Popular Pune & PCMC Area SEO Links */}
+      <section className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Explore Popular Pune &amp; PCMC Areas
+          </h2>
+          <Link href="/areas" className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline">
+            All {SEO_AREAS.length} Areas →
+          </Link>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {SEO_AREAS.slice(0, 12).map((a) => (
+            <Link
+              key={a.slug}
+              href={`/areas/${a.slug}`}
+              className="px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-teal-500 hover:text-teal-700 dark:hover:text-teal-300 transition"
+            >
+              📍 {a.name}
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
