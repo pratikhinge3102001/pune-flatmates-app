@@ -305,7 +305,7 @@ export async function POST(req: Request) {
         ai_risk_level: "low",
         ai_risk_reasons: [],
         ai_checked_at: new Date().toISOString(),
-        source_type: "admin_import",
+        source_type: "osm_public",
         source_ref: sourceRef,
         is_unclaimed: true,
       });
