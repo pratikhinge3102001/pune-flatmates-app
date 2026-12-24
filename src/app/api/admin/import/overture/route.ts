@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveChannelSlug } from "@/lib/format";
+import { reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -136,12 +137,14 @@ export async function POST(req: Request) {
   let defaultLocality = "Pune";
   let forceTarget: "auto" | "service" | "pg" = "auto";
   let overrideCategory = "";
+  let reverseGeocode = false;
 
   try {
     const body = await req.json();
     defaultLocality = String(body?.locality || "Pune").trim() || "Pune";
     forceTarget = body?.target === "pg" ? "pg" : body?.target === "service" ? "service" : "auto";
     overrideCategory = String(body?.category || "").trim();
+    reverseGeocode = Boolean(body?.reverse_geocode);
     records = normalizeRecords(body?.records ?? body?.geojson ?? body?.ndjson ?? body);
   } catch (err) {
     return NextResponse.json(
@@ -185,18 +188,31 @@ export async function POST(req: Request) {
   let inserted = 0;
   let skippedDuplicates = 0;
   let failed = 0;
+  let reverseGeocoded = 0;
   let firstError: string | null = null;
 
   for (const rec of capped) {
     const name = rec.name!.trim();
     const mapped = mapOvertureCategory(rec.category || "");
     const isPg = forceTarget === "pg" || (forceTarget === "auto" && mapped.isPg);
-    const suburb = (rec.locality || defaultLocality || "Pune").trim();
+    let suburb = (rec.locality || defaultLocality || "Pune").trim();
+    let street = (rec.address || "").trim();
     const sourceRef = rec.id ? `overture:${rec.id}` : null;
     const phone = (rec.phones?.[0] || "").trim().slice(0, 30) || null;
     const email = (rec.emails?.[0] || "").trim().slice(0, 100) || null;
     const webLink = rec.websites?.[0] || rec.socials?.[0] || "";
-    const postcode = /^[0-9]{6}$/.test(rec.postcode || "") ? rec.postcode! : null;
+    let postcode = /^[0-9]{6}$/.test(rec.postcode || "") ? rec.postcode! : null;
+
+    if (reverseGeocode && reverseGeocoded < 10 && (!street || !postcode) && rec.lat != null && rec.lon != null) {
+      if (reverseGeocoded > 0) await sleepMs(1_050);
+      const rev = await reverseGeocodeNominatim(rec.lat, rec.lon);
+      if (rev) {
+        if (!street && rev.road) street = rev.road;
+        if (!rec.locality && rev.suburb) suburb = rev.suburb;
+        if (!postcode && rev.postcode && /^[0-9]{6}$/.test(rev.postcode)) postcode = rev.postcode;
+        reverseGeocoded++;
+      }
+    }
 
     if (isPg) {
       const safeTitle = (name.length < 5 ? `${name} PG` : name).slice(0, 120);
@@ -228,7 +244,7 @@ export async function POST(req: Request) {
         pg_room_options: [],
         is_broker: false,
         hide_contact: false,
-        address_line1: (rec.address || `${safeTitle}, ${suburb}`).slice(0, 160),
+        address_line1: (street || `${safeTitle}, ${suburb}`).slice(0, 160),
         landmark: suburb.slice(0, 100),
         pincode: postcode || "411057",
         city: rec.city || "Pune",
@@ -280,7 +296,7 @@ export async function POST(req: Request) {
         experience_years: null,
         languages: [],
         gender_tag: "any",
-        address_line1: (rec.address || `${name}, ${suburb}`).slice(0, 160),
+        address_line1: (street || `${name}, ${suburb}`).slice(0, 160),
         landmark: suburb.slice(0, 100),
         pincode: postcode,
         city: rec.city || "Pune",
@@ -318,6 +334,7 @@ export async function POST(req: Request) {
     inserted,
     skipped_duplicates: skippedDuplicates,
     failed,
+    reverse_geocoded: reverseGeocoded,
     ...(firstError ? { first_error: firstError } : {}),
   });
 }

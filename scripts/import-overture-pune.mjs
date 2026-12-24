@@ -44,13 +44,46 @@ function getArg(flag, fallback = "") {
 const hasFlag = (flag) => args.includes(flag);
 
 const env = { ...loadEnvLocal(), ...process.env };
-const baseUrl = (getArg("--url", env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000")).replace(/\/+$/, "");
+const baseUrl = (getArg("--url", env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app")).replace(/\/+$/, "");
 const secret = env.ADMIN_API_SECRET;
 const limit = Math.min(200, Math.max(1, Number(getArg("--limit", "100")) || 100));
 const categoryFilter = getArg("--category", "").trim().toLowerCase().replace(/[^a-z0-9_ ]/g, "");
 const target = getArg("--target", "auto");
-const release = getArg("--release", "2026-01-21.0");
+const outFile = getArg("--out", "").trim();
 const phonesOnly = hasFlag("--phones-only");
+
+async function resolveLatestRelease() {
+  const explicit = getArg("--release", "").trim();
+  if (explicit) return explicit;
+  try {
+    const r = await fetch("https://stac.overturemaps.org/catalog.json");
+    if (r.ok) {
+      const j = await r.json();
+      if (j.latest) return String(j.latest);
+    }
+  } catch {
+    // fallback
+  }
+  return "2026-12-16.0";
+}
+
+function findDuckDbBin() {
+  const localAppData = process.env.LOCALAPPDATA || "";
+  const linkPath = path.join(localAppData, "Microsoft", "WinGet", "Links", "duckdb.exe");
+  if (fs.existsSync(linkPath)) return linkPath;
+  const pkgRoot = path.join(localAppData, "Microsoft", "WinGet", "Packages");
+  if (fs.existsSync(pkgRoot)) {
+    for (const dir of fs.readdirSync(pkgRoot)) {
+      if (dir.toLowerCase().startsWith("duckdb.cli")) {
+        const candidate = path.join(pkgRoot, dir, "duckdb.exe");
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return "duckdb";
+}
+
+const release = await resolveLatestRelease();
 
 // Default bounding box covers Pune & PCMC (Wakad, Hinjewadi, Baner, Kothrud, Kharadi, Viman Nagar, Pimpri-Chinchwad)
 const bbox = getArg("--bbox", "73.70,18.42,74.00,18.70").split(",").map(Number);
@@ -70,7 +103,7 @@ if (phonesOnly) {
   whereClauses.push(`phones IS NOT NULL AND len(phones) > 0`);
 }
 if (categoryFilter) {
-  whereClauses.push(`lower(coalesce(categories.primary, '')) LIKE '%${categoryFilter}%'`);
+  whereClauses.push(`lower(coalesce(taxonomy."primary", basic_category, '')) LIKE '%${categoryFilter}%'`);
 }
 
 const sql = `
@@ -82,9 +115,10 @@ SET s3_region='us-west-2';
 
 SELECT
   id,
-  names.primary AS name,
-  categories.primary AS category,
+  names."primary" AS name,
+  coalesce(taxonomy."primary", basic_category) AS category,
   phones,
+  emails,
   websites,
   socials,
   addresses[1].freeform AS address,
@@ -100,8 +134,9 @@ LIMIT ${limit};
 console.log(`Querying Overture Maps (${release}) for Pune & PCMC bbox [${xmin},${ymin},${xmax},${ymax}]...`);
 
 let rawJson;
+const duckBin = findDuckDbBin();
 try {
-  rawJson = execFileSync("duckdb", ["-json", "-c", sql], {
+  rawJson = execFileSync(duckBin, ["-json", "-c", sql], {
     encoding: "utf8",
     maxBuffer: 25 * 1024 * 1024,
   });
@@ -111,12 +146,20 @@ try {
   process.exit(1);
 }
 
-const records = JSON.parse(rawJson || "[]");
-console.log(`Fetched ${records.length} Overture place(s). Posting to ${baseUrl}/api/admin/import/overture...`);
+const jsonStart = rawJson.indexOf("[");
+const records = JSON.parse(jsonStart >= 0 ? rawJson.slice(jsonStart) : "[]");
+console.log(`Fetched ${records.length} Overture place(s).`);
+
+if (outFile) {
+  fs.writeFileSync(outFile, JSON.stringify(records, null, 2), "utf8");
+  console.log(`Saved JSON export to ${outFile}`);
+}
 
 if (records.length === 0) {
   process.exit(0);
 }
+
+console.log(`Posting to ${baseUrl}/api/admin/import/overture...`);
 
 const res = await fetch(`${baseUrl}/api/admin/import/overture`, {
   method: "POST",

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CHANNELS } from "@/lib/constants";
 import { resolveChannelSlug } from "@/lib/format";
-import { geocodeAddress } from "@/lib/geocode";
+import { geocodeAddress, reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -33,6 +33,7 @@ export async function POST(req: Request) {
   const customQuery = String(body?.custom_query || "").trim();
   const radiusMeters = Math.min(5000, Math.max(300, Number(body?.radius_meters) || 3000));
   const limit = Math.min(100, Math.max(1, Number(body?.limit) || 25));
+  const reverseGeocode = Boolean(body?.reverse_geocode);
 
   let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
   let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
@@ -212,6 +213,7 @@ out center tags ${limit};`;
   let inserted = 0;
   let skippedDuplicates = 0;
   let failed = 0;
+  let reverseGeocoded = 0;
   let firstError: string | null = null;
 
   for (const el of elements) {
@@ -231,9 +233,23 @@ out center tags ${limit};`;
       continue;
     }
 
-    const street = [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" ").trim();
-    const city = (tags["addr:city"] || "Pune").trim();
-    const postcode = /^[0-9]{6}$/.test(tags["addr:postcode"] || "") ? tags["addr:postcode"]! : "411057";
+    let street = [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" ").trim();
+    let resolvedSuburb = suburb;
+    let city = (tags["addr:city"] || "Pune").trim();
+    let postcode = /^[0-9]{6}$/.test(tags["addr:postcode"] || "") ? tags["addr:postcode"]! : "";
+
+    if (reverseGeocode && reverseGeocoded < 10 && (!street || !postcode) && elLat != null && elLon != null) {
+      if (reverseGeocoded > 0) await sleepMs(1_050);
+      const rev = await reverseGeocodeNominatim(elLat, elLon);
+      if (rev) {
+        if (!street && rev.road) street = rev.road;
+        if (!tags["addr:suburb"] && rev.suburb) resolvedSuburb = rev.suburb;
+        if (!tags["addr:city"] && rev.city) city = rev.city;
+        if (!postcode && rev.postcode && /^[0-9]{6}$/.test(rev.postcode)) postcode = rev.postcode;
+        reverseGeocoded++;
+      }
+    }
+
     const phone = (tags.phone || tags["contact:phone"] || tags["contact:mobile"] || "").trim().slice(0, 30) || null;
     const whatsapp = (tags["contact:whatsapp"] || tags.whatsapp || "").trim().slice(0, 30) || null;
     const email = (tags.email || tags["contact:email"] || "").trim().slice(0, 100) || null;
@@ -241,11 +257,11 @@ out center tags ${limit};`;
 
     const { error } = await auth.supabase.from("listings").insert({
       owner_id: auth.adminUserId,
-      channel_slug: resolveChannelSlug(suburb),
-      area_name: suburb,
+      channel_slug: resolveChannelSlug(resolvedSuburb),
+      area_name: resolvedSuburb,
       listing_category: "pg",
       title: safeTitle,
-      description: `${safeTitle} — PG / Hostel located in ${suburb}, ${city}. Please confirm current rent, sharing options, and availability directly.`,
+      description: `${safeTitle} — PG / Hostel located in ${resolvedSuburb}, ${city}. Please confirm current rent, sharing options, and availability directly.`,
       room_type: "shared",
       gender_pref: genderPref,
       furnishing: "semi_furnished",
@@ -261,9 +277,9 @@ out center tags ${limit};`;
       pg_room_options: [],
       is_broker: false,
       hide_contact: false,
-      address_line1: (street || `${safeTitle}, ${suburb}`).slice(0, 160),
-      landmark: suburb.slice(0, 100),
-      pincode: postcode,
+      address_line1: (street || `${safeTitle}, ${resolvedSuburb}`).slice(0, 160),
+      landmark: resolvedSuburb.slice(0, 100),
+      pincode: postcode || "411057",
       city,
       state: (tags["addr:state"] || "Maharashtra").trim(),
       country: "India",
@@ -299,6 +315,7 @@ out center tags ${limit};`;
     inserted,
     skipped_duplicates: skippedDuplicates,
     failed,
+    reverse_geocoded: reverseGeocoded,
     ...(firstError ? { first_error: firstError } : {}),
   });
 }

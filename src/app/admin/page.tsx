@@ -165,6 +165,7 @@ export default function AdminPage() {
           custom_query: pgCustomQuery.trim() || undefined,
           radius_meters: pgRadius,
           limit: pgLimit,
+          reverse_geocode: osmReverseGeo,
         };
       } else if (roomImportMode === "geoapify_pgs") {
         setMsg(`Fetching Geoapify PGs & Hostels in ${pgLocality}...`);
@@ -175,6 +176,7 @@ export default function AdminPage() {
           target: "pg",
           radius_meters: pgRadius,
           limit: pgLimit,
+          reverse_geocode: osmReverseGeo,
         };
       } else if (roomImportMode === "foursquare_pgs") {
         setMsg(`Fetching Foursquare PGs & Hostels (with phone numbers) in ${pgLocality}...`);
@@ -186,6 +188,7 @@ export default function AdminPage() {
           target: "pg",
           radius_meters: pgRadius,
           limit: pgLimit,
+          reverse_geocode: osmReverseGeo,
         };
       } else {
         setMsg(`Fetching & drafting posts from Telegram @${tgDraftChannel}...`);
@@ -205,7 +208,9 @@ export default function AdminPage() {
         setMsg(
           `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
             json.failed ? `, failed ${json.failed}` : ""
-          }${json.first_error ? ` (${json.first_error})` : ""}.`
+          }${json.reverse_geocoded ? `, reverse-geocoded ${json.reverse_geocoded}` : ""}${
+            json.first_error ? ` (${json.first_error})` : ""
+          }.`
         );
         load();
       }
@@ -255,6 +260,7 @@ export default function AdminPage() {
           target: "service",
           radius_meters: osmRadius,
           limit: osmLimit,
+          reverse_geocode: osmReverseGeo,
         };
       } else if (svcSource === "foursquare") {
         setMsg(`Fetching Foursquare places (with phones & emails) for ${osmLocality}...`);
@@ -266,6 +272,7 @@ export default function AdminPage() {
           target: "service",
           radius_meters: osmRadius,
           limit: Math.min(50, osmLimit),
+          reverse_geocode: osmReverseGeo,
         };
       } else {
         setMsg("Importing Overture Maps JSON/GeoJSON records...");
@@ -274,6 +281,7 @@ export default function AdminPage() {
           locality: osmLocality,
           target: overtureTarget,
           records: overturePayload,
+          reverse_geocode: osmReverseGeo,
         };
       }
 
@@ -736,7 +744,16 @@ export default function AdminPage() {
                   placeholder='Paste Overture JSON array, GeoJSON FeatureCollection, or NDJSON...'
                   className="w-full border rounded-lg px-2.5 py-2 font-mono text-[11px]"
                 />
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={osmReverseGeo}
+                      onChange={(e) => setOsmReverseGeo(e.target.checked)}
+                      className="accent-teal-600"
+                    />
+                    <span>Fill missing street/pincode via Nominatim reverse-geocode (1 req/s, max 10)</span>
+                  </label>
                   <button
                     type="submit"
                     disabled={osmBusy || !overturePayload.trim()}
@@ -836,23 +853,15 @@ export default function AdminPage() {
                 />
               </div>
               <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-                {svcSource === "osm" ? (
-                  <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={osmReverseGeo}
-                      onChange={(e) => setOsmReverseGeo(e.target.checked)}
-                      className="accent-teal-600"
-                    />
-                    <span>Fill missing street/pincode via Nominatim reverse-geocode (throttled 1 req/s, max 10)</span>
-                  </label>
-                ) : (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {svcSource === "geoapify"
-                      ? "Requires GEOAPIFY_API_KEY (free 3,000 req/day at myprojects.geoapify.com)"
-                      : "Requires FOURSQUARE_API_KEY (free at foursquare.com/developers — includes phones & emails)"}
-                  </span>
-                )}
+                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={osmReverseGeo}
+                    onChange={(e) => setOsmReverseGeo(e.target.checked)}
+                    className="accent-teal-600"
+                  />
+                  <span>Fill missing street/pincode via Nominatim reverse-geocode (throttled 1 req/s, max 10)</span>
+                </label>
                 <button
                   type="submit"
                   disabled={osmBusy}
@@ -1261,7 +1270,20 @@ export default function AdminPage() {
             </>
           )}
 
-          <div className="sm:col-span-4 flex justify-end pt-1">
+          <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+            {roomImportMode !== "tg_draft" ? (
+              <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={osmReverseGeo}
+                  onChange={(e) => setOsmReverseGeo(e.target.checked)}
+                  className="accent-teal-600"
+                />
+                <span>Fill missing street/pincode via Nominatim reverse-geocode (1 req/s, max 10)</span>
+              </label>
+            ) : (
+              <span />
+            )}
             <button
               type="submit"
               disabled={roomImportBusy}
