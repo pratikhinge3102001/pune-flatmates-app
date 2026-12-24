@@ -50,6 +50,96 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
   const [detailModal, setDetailModal] = useState<AdminDetailItem | null>(null);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [selectedPendingIds, setSelectedPendingIds] = useState<number[]>([]);
+  const [selectedOtherIds, setSelectedOtherIds] = useState<number[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  async function bulkApproveVerifyServices(ids: string[], label: string) {
+    if (ids.length === 0) return;
+    if (!window.confirm(`Approve & Verify ${ids.length} ${label}? They will immediately go LIVE with Verified badges.`)) return;
+    setBulkBusy(true);
+    setMsg(`Approving & verifying ${ids.length} service(s)...`);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("service_providers")
+      .update({ status: "live", is_verified: true })
+      .in("id", ids);
+    setBulkBusy(false);
+    if (error) {
+      setMsg(`Bulk approve failed: ${error.message}`);
+    } else {
+      setMsg(`Approved & verified ${ids.length} service(s)!`);
+      setSelectedServiceIds([]);
+      load();
+    }
+  }
+
+  async function bulkDeleteServices(ids: string[], label: string) {
+    if (ids.length === 0) return;
+    if (!window.confirm(`Permanently DELETE ${ids.length} ${label}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    setMsg(`Deleting ${ids.length} service(s)...`);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("service_providers")
+      .delete()
+      .in("id", ids);
+    setBulkBusy(false);
+    if (error) {
+      setMsg(`Bulk delete failed: ${error.message}`);
+    } else {
+      setMsg(`Deleted ${ids.length} service(s).`);
+      setSelectedServiceIds([]);
+      load();
+    }
+  }
+
+  async function bulkPublishListings(ids: number[], label: string) {
+    if (ids.length === 0) return;
+    if (!window.confirm(`Approve & Publish ${ids.length} ${label}? They will immediately go LIVE on the site.`)) return;
+    setBulkBusy(true);
+    setMsg(`Publishing ${ids.length} listing(s)...`);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("listings")
+      .update({
+        status: "published",
+        approved_by: user?.id ?? null,
+        approved_at: new Date().toISOString(),
+        rejection_reason: null,
+      })
+      .in("id", ids);
+    setBulkBusy(false);
+    if (error) {
+      setMsg(`Bulk publish failed: ${error.message}`);
+    } else {
+      setMsg(`Approved & published ${ids.length} listing(s)!`);
+      setSelectedPendingIds([]);
+      load();
+    }
+  }
+
+  async function bulkDeleteListings(ids: number[], label: string, clearTarget: "pending" | "other") {
+    if (ids.length === 0) return;
+    if (!window.confirm(`Permanently DELETE ${ids.length} ${label}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    setMsg(`Deleting ${ids.length} listing(s)...`);
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("listings")
+      .delete()
+      .in("id", ids);
+    setBulkBusy(false);
+    if (error) {
+      setMsg(`Bulk delete failed: ${error.message}`);
+    } else {
+      setMsg(`Deleted ${ids.length} listing(s).`);
+      if (clearTarget === "pending") setSelectedPendingIds([]);
+      else setSelectedOtherIds([]);
+      load();
+    }
+  }
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
   const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft">("osm_pgs");
@@ -776,7 +866,76 @@ export default function AdminPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-bold">Services Queue &amp; Directory ({servicesList.length})</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">Services Queue &amp; Directory ({servicesList.length})</h2>
+              {servicesList.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  {pendingServicesCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() =>
+                        bulkApproveVerifyServices(
+                          servicesList.filter((s) => s.status === "pending_review").map((s) => s.id),
+                          "pending service(s)"
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50 transition"
+                    >
+                      ✅ Approve &amp; Verify All Pending ({pendingServicesCount})
+                    </button>
+                  )}
+                  {selectedServiceIds.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={bulkBusy}
+                        onClick={() => bulkApproveVerifyServices(selectedServiceIds, "selected service(s)")}
+                        className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
+                      >
+                        ✓ Approve &amp; Verify Selected ({selectedServiceIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bulkBusy}
+                        onClick={() => bulkDeleteServices(selectedServiceIds, "selected service(s)")}
+                        className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 transition"
+                      >
+                        🗑️ Delete Selected ({selectedServiceIds.length})
+                      </button>
+                    </>
+                  )}
+                  {pendingServicesCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() =>
+                        bulkDeleteServices(
+                          servicesList.filter((s) => s.status === "pending_review").map((s) => s.id),
+                          "pending service(s)"
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 transition"
+                    >
+                      🗑️ Delete All Pending ({pendingServicesCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() =>
+                      bulkDeleteServices(
+                        servicesList.map((s) => s.id),
+                        "service(s) (ALL)"
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-lg border border-red-400 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 transition"
+                  >
+                    🗑️ Delete All ({servicesList.length})
+                  </button>
+                </div>
+              )}
+            </div>
             {servicesList.length === 0 ? (
               <p className="text-sm text-slate-500">No local services submitted yet.</p>
             ) : (
@@ -784,6 +943,17 @@ export default function AdminPage() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                     <tr>
+                      <th className="py-3 px-3 w-8">
+                        <input
+                          type="checkbox"
+                          aria-label="Select all services"
+                          checked={servicesList.length > 0 && selectedServiceIds.length === servicesList.length}
+                          onChange={(e) =>
+                            setSelectedServiceIds(e.target.checked ? servicesList.map((s) => s.id) : [])
+                          }
+                          className="accent-teal-600"
+                        />
+                      </th>
                       <th className="py-3 px-3">Status</th>
                       <th className="py-3 px-3">Service &amp; Category</th>
                       <th className="py-3 px-3">Areas &amp; Price</th>
@@ -794,8 +964,22 @@ export default function AdminPage() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {servicesList.map((s) => {
                       const cat = getServiceCategory(s.category);
+                      const checked = selectedServiceIds.includes(s.id);
                       return (
                         <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                          <td className="py-3 px-3">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${s.business_name}`}
+                              checked={checked}
+                              onChange={(e) =>
+                                setSelectedServiceIds((prev) =>
+                                  e.target.checked ? [...prev, s.id] : prev.filter((id) => id !== s.id)
+                                )
+                              }
+                              className="accent-teal-600 mt-0.5"
+                            />
+                          </td>
                           <td className="py-3 px-3 whitespace-nowrap">
                             <div className="flex flex-col gap-1 items-start">
                               <span
@@ -1364,7 +1548,49 @@ export default function AdminPage() {
           </div>
         )}
       </section>
-      <h2 className="text-lg font-bold mb-2">Pending Approval Queue ({pending.length})</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 className="text-lg font-bold">Pending Approval Queue ({pending.length})</h2>
+        {pending.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => bulkPublishListings(pending.map((l) => l.id), "pending listing(s)")}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50 transition"
+            >
+              ✅ Approve &amp; Publish All Pending ({pending.length})
+            </button>
+            {selectedPendingIds.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => bulkPublishListings(selectedPendingIds, "selected listing(s)")}
+                  className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
+                >
+                  ✓ Publish Selected ({selectedPendingIds.length})
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => bulkDeleteListings(selectedPendingIds, "selected pending listing(s)", "pending")}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 transition"
+                >
+                  🗑️ Delete Selected ({selectedPendingIds.length})
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => bulkDeleteListings(pending.map((l) => l.id), "pending listing(s) (ALL)", "pending")}
+              className="px-3 py-1.5 rounded-lg border border-red-400 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 transition"
+            >
+              🗑️ Delete All Pending ({pending.length})
+            </button>
+          </div>
+        )}
+      </div>
       {pending.length === 0 ? (
         <p className="text-sm text-slate-500">Approval queue is empty.</p>
       ) : (
@@ -1372,6 +1598,17 @@ export default function AdminPage() {
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
+                <th className="py-3 px-3 w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all pending listings"
+                    checked={pending.length > 0 && selectedPendingIds.length === pending.length}
+                    onChange={(e) =>
+                      setSelectedPendingIds(e.target.checked ? pending.map((l) => l.id) : [])
+                    }
+                    className="accent-teal-600"
+                  />
+                </th>
                 <th className="py-3 px-3">ID &amp; Listing</th>
                 <th className="py-3 px-3">Area &amp; Type</th>
                 <th className="py-3 px-3">Rent / Deposit</th>
@@ -1382,6 +1619,19 @@ export default function AdminPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {pending.map((l) => (
                 <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                  <td className="py-3 px-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select listing #${l.id}`}
+                      checked={selectedPendingIds.includes(l.id)}
+                      onChange={(e) =>
+                        setSelectedPendingIds((prev) =>
+                          e.target.checked ? [...prev, l.id] : prev.filter((id) => id !== l.id)
+                        )
+                      }
+                      className="accent-teal-600 mt-0.5"
+                    />
+                  </td>
                   <td className="py-3 px-3 min-w-[200px]">
                     <div className="font-bold text-slate-900 dark:text-white">#{l.id} {l.title}</div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1433,15 +1683,52 @@ export default function AdminPage() {
         </div>
       )}
 
-      <h2 className="text-lg font-bold mt-8 mb-1">All Other Flat &amp; PG Listings ({allListings.length})</h2>
-      <p className="text-xs text-slate-500 mb-3">Published, filled, or rejected listings — inspect or delete any listing permanently.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-8 mb-1">
+        <div>
+          <h2 className="text-lg font-bold">All Other Flat &amp; PG Listings ({allListings.length})</h2>
+          <p className="text-xs text-slate-500">Published, filled, or rejected listings — inspect or delete any listing permanently.</p>
+        </div>
+        {allListings.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {selectedOtherIds.length > 0 && (
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => bulkDeleteListings(selectedOtherIds, "selected listing(s)", "other")}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 transition"
+              >
+                🗑️ Delete Selected ({selectedOtherIds.length})
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => bulkDeleteListings(allListings.map((l) => l.id), "listing(s) (ALL)", "other")}
+              className="px-3 py-1.5 rounded-lg border border-red-400 dark:border-red-800 text-red-700 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 transition"
+            >
+              🗑️ Delete All ({allListings.length})
+            </button>
+          </div>
+        )}
+      </div>
       {allListings.length === 0 ? (
         <p className="text-sm text-slate-500">No published or archived listings yet.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm mt-2">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
+                <th className="py-3 px-3 w-8">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all other listings"
+                    checked={allListings.length > 0 && selectedOtherIds.length === allListings.length}
+                    onChange={(e) =>
+                      setSelectedOtherIds(e.target.checked ? allListings.map((l) => l.id) : [])
+                    }
+                    className="accent-teal-600"
+                  />
+                </th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-3">ID &amp; Title</th>
                 <th className="py-3 px-3">Area</th>
@@ -1452,6 +1739,19 @@ export default function AdminPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {allListings.map((l) => (
                 <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  <td className="py-3 px-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select listing #${l.id}`}
+                      checked={selectedOtherIds.includes(l.id)}
+                      onChange={(e) =>
+                        setSelectedOtherIds((prev) =>
+                          e.target.checked ? [...prev, l.id] : prev.filter((id) => id !== l.id)
+                        )
+                      }
+                      className="accent-teal-600"
+                    />
+                  </td>
                   <td className="py-3 px-3 whitespace-nowrap">
                     <span className="uppercase font-bold px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800">
                       {l.status}
