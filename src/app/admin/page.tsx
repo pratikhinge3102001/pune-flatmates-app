@@ -142,14 +142,24 @@ export default function AdminPage() {
   }
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
-  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft">("osm_pgs");
+  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft" | "bulk_paste">("osm_pgs");
   const [pgLocality, setPgLocality] = useState("Wakad");
   const [pgCustomQuery, setPgCustomQuery] = useState("");
   const [pgRadius, setPgRadius] = useState(3000);
   const [pgLimit, setPgLimit] = useState(25);
   const [tgDraftChannel, setTgDraftChannel] = useState("");
   const [tgDraftLimit, setTgDraftLimit] = useState(15);
+  const [bulkPasteText, setBulkPasteText] = useState("");
   const [roomImportBusy, setRoomImportBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ps-admin-tg-channels");
+      if (saved) setTgDraftChannel(saved);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   async function handleRoomAutoImport(e: React.FormEvent) {
     e.preventDefault();
@@ -190,10 +200,19 @@ export default function AdminPage() {
           limit: pgLimit,
           reverse_geocode: osmReverseGeo,
         };
-      } else {
-        setMsg(`Fetching & drafting posts from Telegram @${tgDraftChannel}...`);
+      } else if (roomImportMode === "tg_draft") {
+        try {
+          localStorage.setItem("ps-admin-tg-channels", tgDraftChannel);
+        } catch {
+          // ignore
+        }
+        setMsg("Syncing public Telegram channel(s) into Pending Review...");
         endpoint = "/api/admin/import/telegram-rooms";
         payload = { channel: tgDraftChannel, limit: tgDraftLimit };
+      } else {
+        setMsg("Parsing & drafting multiple flat/PG posts into Pending Review...");
+        endpoint = "/api/admin/import/bulk-paste";
+        payload = { raw_text: bulkPasteText };
       }
 
       const res = await fetch(endpoint, {
@@ -212,6 +231,7 @@ export default function AdminPage() {
             json.first_error ? ` (${json.first_error})` : ""
           }.`
         );
+        if (roomImportMode === "bulk_paste") setBulkPasteText("");
         load();
       }
     } catch {
@@ -1194,7 +1214,14 @@ export default function AdminPage() {
             onClick={() => setRoomImportMode("tg_draft")}
             className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "tg_draft" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
           >
-            ✈️ Telegram Auto-Draft
+            ✈️ Telegram Bulk Sync
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("bulk_paste")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "bulk_paste" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            📋 Bulk Multi-Post Paste
           </button>
         </div>
 
@@ -1248,17 +1275,20 @@ export default function AdminPage() {
           {roomImportMode === "tg_draft" && (
             <>
               <div className="sm:col-span-3">
-                <label className="block font-semibold mb-1">Public Telegram Channel</label>
-                <input
+                <label className="block font-semibold mb-1">
+                  Public Telegram Channels <span className="font-normal text-slate-400">(1 or up to 10 separated by commas or new lines — auto-saved)</span>
+                </label>
+                <textarea
                   required
+                  rows={2}
                   value={tgDraftChannel}
                   onChange={(e) => setTgDraftChannel(e.target.value)}
-                  placeholder="e.g., pune_flatmates or https://t.me/s/pune_flatmates"
+                  placeholder={"pune_flatmates\nflatmates_pune\nhttps://t.me/s/hinjewadi_rooms"}
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Max Posts</label>
+                <label className="block font-semibold mb-1">Max Posts / Channel</label>
                 <input
                   type="number"
                   min={1}
@@ -1271,8 +1301,24 @@ export default function AdminPage() {
             </>
           )}
 
+          {roomImportMode === "bulk_paste" && (
+            <div className="sm:col-span-4">
+              <label className="block font-semibold mb-1">
+                Paste Multiple Flat / PG Posts (up to 30 at once)
+              </label>
+              <textarea
+                required
+                rows={6}
+                value={bulkPasteText}
+                onChange={(e) => setBulkPasteText(e.target.value)}
+                placeholder={"Paste 5–30 WhatsApp/Telegram flatmate messages separated by --- on a new line (or raw WhatsApp chat copy-paste).\n---\n1 room available in 3BHK Wakad, Rent 13k, Deposit 25k, Male, No broker, Contact 98xxxxxxxx\n---\nFemale flatmate needed in Kharadi near EON IT Park, Master bedroom 15k..."}
+                className="w-full border rounded-lg px-2.5 py-2"
+              />
+            </div>
+          )}
+
           <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-            {roomImportMode !== "tg_draft" ? (
+            {roomImportMode !== "tg_draft" && roomImportMode !== "bulk_paste" ? (
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"

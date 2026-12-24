@@ -29,6 +29,52 @@ function extractChannelUsername(input: string): string | null {
   return null;
 }
 
+async function fetchChannelPosts(
+  username: string,
+  perChannelLimit: number
+): Promise<{ username: string; posts: { postId: string; sourceUrl: string; text: string }[]; error?: string }> {
+  try {
+    const res = await fetch(`https://t.me/s/${username}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; PuneSettleImporter/1.0)",
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return {
+        username,
+        posts: [],
+        error: `@${username}: HTTP ${res.status}`,
+      };
+    }
+
+    const html = await res.text();
+    const blocks = html.split('data-post="').slice(1);
+    const rawPosts: { postId: string; sourceUrl: string; text: string }[] = [];
+
+    for (const block of blocks) {
+      const postId = block.split('"')[0];
+      const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+      if (!textMatch) continue;
+      const cleanText = decodeHtml(textMatch[1]);
+      if (cleanText.length < 20) continue;
+      rawPosts.push({
+        postId,
+        sourceUrl: `https://t.me/${postId}`,
+        text: cleanText,
+      });
+    }
+
+    return {
+      username,
+      posts: rawPosts.reverse().slice(0, perChannelLimit),
+    };
+  } catch {
+    return { username, posts: [], error: `@${username}: network error` };
+  }
+}
+
 export async function POST(req: Request) {
   const auth = await authorizeAdminRequest(req);
   if (!auth.ok) {
@@ -36,48 +82,35 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const username = extractChannelUsername(String(body?.channel || ""));
-  const limit = Math.min(30, Math.max(1, Number(body?.limit) || 15));
+  const rawInputList: string[] = Array.isArray(body?.channels)
+    ? body.channels.map(String)
+    : String(body?.channel || "")
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
 
-  if (!username) {
+  const usernames = Array.from(
+    new Set(rawInputList.map(extractChannelUsername).filter((u): u is string => Boolean(u)))
+  ).slice(0, 10);
+
+  const perChannelLimit = Math.min(30, Math.max(1, Number(body?.limit) || 15));
+
+  if (usernames.length === 0) {
     return NextResponse.json(
-      { error: "Enter a valid public Telegram channel username or URL (e.g., pune_flatmates or https://t.me/s/pune_flatmates)." },
+      {
+        error:
+          "Enter at least one valid public Telegram channel username or URL (e.g., pune_flatmates or multiple separated by commas/new lines).",
+      },
       { status: 400 }
     );
   }
 
-  const res = await fetch(`https://t.me/s/${username}`, {
-    headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; PuneSettleImporter/1.0)",
-    },
-    cache: "no-store",
-  });
+  const channelResults = await Promise.all(
+    usernames.map((u) => fetchChannelPosts(u, perChannelLimit))
+  );
 
-  if (!res.ok) {
-    return NextResponse.json(
-      { error: `Could not fetch public Telegram channel @${username} (HTTP ${res.status}). Make sure it is public.` },
-      { status: 400 }
-    );
-  }
-
-  const html = await res.text();
-  const blocks = html.split('data-post="').slice(1);
-
-  const rawPosts: { postId: string; sourceUrl: string; text: string }[] = [];
-  for (const block of blocks) {
-    const postId = block.split('"')[0];
-    const textMatch = block.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
-    if (!textMatch) continue;
-    const cleanText = decodeHtml(textMatch[1]);
-    if (cleanText.length < 20) continue;
-    rawPosts.push({
-      postId,
-      sourceUrl: `https://t.me/${postId}`,
-      text: cleanText,
-    });
-  }
-
-  const newestFirst = rawPosts.reverse().slice(0, limit);
+  const allPosts = channelResults.flatMap((r) => r.posts);
+  const channelErrors = channelResults.map((r) => r.error).filter((e): e is string => Boolean(e));
 
   const { data: existingRows } = await auth.supabase
     .from("listings")
@@ -94,8 +127,10 @@ export async function POST(req: Request) {
 
   let inserted = 0;
   let skippedDuplicates = 0;
+  let failed = 0;
+  let firstError: string | null = channelErrors[0] || null;
 
-  for (const item of newestFirst) {
+  for (const item of allPosts) {
     if (existingRefs.has(item.sourceUrl)) {
       skippedDuplicates++;
       continue;
@@ -105,7 +140,9 @@ export async function POST(req: Request) {
       sourceId: item.postId,
       sourceUrl: item.sourceUrl,
     });
-    const titleRentKey = `${parsed.title.trim().toLowerCase()}|${Math.max(1000, parsed.rent)}`;
+    const safeTitle = (parsed.title.trim().length < 5 ? `${parsed.title.trim()} Room` : parsed.title.trim()).slice(0, 120);
+    const rentVal = Math.max(0, parsed.rent || 0);
+    const titleRentKey = `${safeTitle.toLowerCase()}|${rentVal}`;
     if (existingTitleRent.has(titleRentKey)) {
       skippedDuplicates++;
       continue;
@@ -114,9 +151,9 @@ export async function POST(req: Request) {
     const cleanDescription = stripPrivateContacts(parsed.description);
     const mod = await runPreModeration({
       type: "room",
-      title: parsed.title,
+      title: safeTitle,
       description: item.text,
-      rent: parsed.rent,
+      rent: rentVal,
       isBroker: parsed.is_broker,
     });
 
@@ -128,14 +165,14 @@ export async function POST(req: Request) {
       channel_slug: resolveChannelSlug(parsed.area_name || parsed.channel_slug),
       area_name: parsed.area_name || "Pune",
       listing_category: parsed.listing_category,
-      title: parsed.title.slice(0, 120),
+      title: safeTitle,
       description: cleanDescription.length >= 10 ? cleanDescription : `${cleanDescription} — Pune`,
       room_type: parsed.room_type,
       gender_pref: parsed.gender_pref,
       furnishing: parsed.furnishing,
-      rent: Math.max(1000, parsed.rent),
-      deposit: Math.max(0, parsed.deposit),
-      vacancies: Math.max(1, parsed.vacancies),
+      rent: rentVal,
+      deposit: Math.max(0, parsed.deposit || 0),
+      vacancies: Math.max(1, parsed.vacancies || 1),
       pg_sharing: parsed.pg_sharing,
       pg_occupant: parsed.pg_occupant,
       pg_food_included: parsed.pg_food_included,
@@ -169,15 +206,18 @@ export async function POST(req: Request) {
       existingRefs.add(item.sourceUrl);
       existingTitleRent.add(titleRentKey);
     } else {
-      skippedDuplicates++;
+      failed++;
+      if (!firstError) firstError = error.message;
     }
   }
 
   return NextResponse.json({
     ok: true,
-    channel: username,
-    fetched: newestFirst.length,
+    channels: usernames,
+    fetched: allPosts.length,
     inserted,
     skipped_duplicates: skippedDuplicates,
+    failed,
+    ...(firstError ? { first_error: firstError } : {}),
   });
 }
