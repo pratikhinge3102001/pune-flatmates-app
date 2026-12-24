@@ -135,14 +135,21 @@ export async function POST(req: Request) {
 
   let records: OvertureRecord[] = [];
   let defaultLocality = "Pune";
-  let forceTarget: "auto" | "service" | "pg" = "auto";
+  let forceTarget: "auto" | "service" | "pg" | "flat" = "auto";
   let overrideCategory = "";
   let reverseGeocode = false;
 
   try {
     const body = await req.json();
     defaultLocality = String(body?.locality || "Pune").trim() || "Pune";
-    forceTarget = body?.target === "pg" ? "pg" : body?.target === "service" ? "service" : "auto";
+    forceTarget =
+      body?.target === "pg"
+        ? "pg"
+        : body?.target === "flat"
+          ? "flat"
+          : body?.target === "service"
+            ? "service"
+            : "auto";
     overrideCategory = String(body?.category || "").trim();
     reverseGeocode = Boolean(body?.reverse_geocode);
     records = normalizeRecords(body?.records ?? body?.geojson ?? body?.ndjson ?? body);
@@ -194,7 +201,9 @@ export async function POST(req: Request) {
   for (const rec of capped) {
     const name = rec.name!.trim();
     const mapped = mapOvertureCategory(rec.category || "");
+    const isFlat = forceTarget === "flat";
     const isPg = forceTarget === "pg" || (forceTarget === "auto" && mapped.isPg);
+    const isListing = isPg || isFlat;
     let suburb = (rec.locality || defaultLocality || "Pune").trim();
     let street = (rec.address || "").trim();
     const sourceRef = rec.id ? `overture:${rec.id}` : null;
@@ -214,8 +223,9 @@ export async function POST(req: Request) {
       }
     }
 
-    if (isPg) {
-      const safeTitle = (name.length < 5 ? `${name} PG` : name).slice(0, 120);
+    if (isListing) {
+      const suffix = isFlat ? "Flat" : "PG";
+      const safeTitle = (name.length < 5 ? `${name} ${suffix}` : name).slice(0, 120);
       const titleKey = `${safeTitle.toLowerCase()}|${suburb.toLowerCase()}`;
       if ((sourceRef && pgRefs.has(sourceRef)) || pgTitles.has(titleKey)) {
         skippedDuplicates++;
@@ -226,24 +236,24 @@ export async function POST(req: Request) {
         owner_id: auth.adminUserId,
         channel_slug: resolveChannelSlug(suburb),
         area_name: suburb,
-        listing_category: "pg",
+        listing_category: isFlat ? "flat" : "pg",
         title: safeTitle,
-        description: `${safeTitle} — PG / Hostel in ${suburb}, ${rec.city || "Pune"}.${webLink ? ` Link: ${webLink}` : ""}`,
-        room_type: "shared",
+        description: `${safeTitle} — ${isFlat ? "Flat / Residential Society" : "PG / Hostel"} in ${suburb}, ${rec.city || "Pune"}.${webLink ? ` Link: ${webLink}` : ""}`,
+        room_type: isFlat ? "full_flat" : "shared",
         gender_pref: "any",
         furnishing: "semi_furnished",
         rent: 0,
         deposit: 0,
         vacancies: 1,
-        pg_sharing: "Double Sharing",
-        pg_occupant: "Both",
+        pg_sharing: isFlat ? null : "Double Sharing",
+        pg_occupant: isFlat ? null : "Both",
         pg_food_included: false,
         pg_meals: [],
-        pg_services: ["Wi-Fi"],
+        pg_services: isFlat ? [] : ["Wi-Fi"],
         pg_rules: [],
         pg_room_options: [],
         is_broker: false,
-        hide_contact: false,
+        hide_contact: isFlat ? true : false,
         address_line1: (street || `${safeTitle}, ${suburb}`).slice(0, 160),
         landmark: suburb.slice(0, 100),
         pincode: postcode || "411057",

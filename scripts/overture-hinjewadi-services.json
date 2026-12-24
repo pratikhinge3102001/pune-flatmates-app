@@ -1,0 +1,2924 @@
+[
+  {
+    "id": "ee670eeb-ea76-4e23-91fd-fb7c738b2967",
+    "name": "Pawar Public School",
+    "category": "education",
+    "phones": [
+      "+912026722290"
+    ],
+    "emails": [
+      "feedback@ppsbhandup.com"
+    ],
+    "websites": [
+      "http://www.pawarpublicschool.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/203942896767150"
+    ],
+    "address": "Rajiv Gandhi Infotech Park, Phase 3, Midc, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5779581,
+    "lon": 73.68085753
+  },
+  {
+    "id": "678c6ca0-e4d7-4bc5-b116-370db9befd15",
+    "name": "Courtyard by Marriott, Hinjewadi-Rajiv Gandhi Infotech Park, Phase 1",
+    "category": "resort",
+    "phones": [
+      "+912042122222"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.marriott.com/hotels/travel/pnqph-courtyard-pune-hinjewadi/"
+    ],
+    "socials": null,
+    "address": "Infotech Park",
+    "locality": "Hinjewadi",
+    "postcode": "411057",
+    "lat": 18.5763752,
+    "lon": 73.6806259
+  },
+  {
+    "id": "2bca56f6-792c-4883-9e49-1b7870ca0fbe",
+    "name": "Chemryt Informatics Private Limited",
+    "category": "software_development",
+    "phones": [
+      "+919325570159"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.chemryt.com/"
+    ],
+    "socials": null,
+    "address": "J.K.Infotech, Phase 1, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5763752,
+    "lon": 73.6806259
+  },
+  {
+    "id": "8bc4eddc-5bb2-487c-936c-955219345e3a",
+    "name": "Radhika Srinivasa - Pirangut",
+    "category": "home_developer",
+    "phones": [
+      "+918888396666"
+    ],
+    "emails": [
+      "sudha@radhikahomes.in"
+    ],
+    "websites": [
+      "http://www.radhikahomes.in/index.html"
+    ],
+    "socials": [
+      "https://www.facebook.com/100360769307656"
+    ],
+    "address": "Pirangut Road (Near Hinjewadi Phase 3), Near Bhare Power House, Pune",
+    "locality": "Mulshi",
+    "postcode": "412108",
+    "lat": 18.571497562117457,
+    "lon": 73.69430029996522
+  },
+  {
+    "id": "cb07275e-1954-4178-8d6c-38b44b8610d4",
+    "name": "Woodsville Hinjewadi",
+    "category": "real_estate_service",
+    "phones": [
+      "+918329550699"
+    ],
+    "emails": null,
+    "websites": [
+      "https://wa.link/9ztbo5"
+    ],
+    "socials": [
+      "https://www.facebook.com/107865138736400"
+    ],
+    "address": "Maan Rd, Hinjewadi Phase 1 Rd, near Rajiv Gandhi Infotech Park, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.571497562117457,
+    "lon": 73.69430029996522
+  },
+  {
+    "id": "2a807271-7519-4e88-933d-892a50972ae0",
+    "name": "K&K Concepts",
+    "category": "interior_design",
+    "phones": [
+      "+918802774861"
+    ],
+    "emails": [
+      "vetechindia8@gmail.com"
+    ],
+    "websites": [
+      "http://www.vetechindia.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/100180632107764"
+    ],
+    "address": "2005 TCG CLIFF Garden",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57265,
+    "lon": 73.68867
+  },
+  {
+    "id": "596bbe7d-a619-41eb-a420-e096c9d3c83f",
+    "name": "Bolt.Earth EV Charging Station",
+    "category": "corporate_or_business_office",
+    "phones": [
+      "+918447746385"
+    ],
+    "emails": null,
+    "websites": [
+      "https://bolt.earth/"
+    ],
+    "socials": null,
+    "address": "Pune Division, Megapolis Saffron",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5738148420001,
+    "lon": 73.6882391307348
+  },
+  {
+    "id": "ebfa0c31-549c-4316-914a-01b2fc013166",
+    "name": "Dr Lal PathLabs - Patient Service Centre",
+    "category": "health_care",
+    "phones": [
+      "+918062368599"
+    ],
+    "emails": null,
+    "websites": [
+      "https://labs.lalpathlabs.com/dr-lal-pathlabs-patient-service-centre-diagnostic-centre-megapolis-pune-432119/Home?utm_source=locator&utm_medium=bing"
+    ],
+    "socials": null,
+    "address": "Shop No A/4006, Safron Society, Megapolis",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5752726,
+    "lon": 73.6883009
+  },
+  {
+    "id": "00783a75-f656-4197-96c7-dcb1b86b0c90",
+    "name": "Habibs Hair & Beauty Unisex Salon",
+    "category": "beauty_salon",
+    "phones": [
+      "+917768066066"
+    ],
+    "emails": [
+      "habibshinjewadiphase3@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/199487293246595"
+    ],
+    "address": "Shop No. 6, Saffron Market, Megapolis Township",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57534906,
+    "lon": 73.68807415
+  },
+  {
+    "id": "bfc170b8-e29e-44f9-ab7b-b0d2f35e2d5d",
+    "name": "Aroma's Hyderabad House",
+    "category": null,
+    "phones": [
+      "+918446820001"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.hyderabadhousepune.com/#locations"
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5755348,
+    "lon": 73.6882019
+  },
+  {
+    "id": "9780cc34-5637-48b0-99bd-ab42760af3a2",
+    "name": "Kolhapuri Misal",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919922841015"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1988440288069819"
+    ],
+    "address": "Midc Phase 3 Main Road",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57589071,
+    "lon": 73.6882741
+  },
+  {
+    "id": "b5603dd2-64fa-466e-ad9c-2e65b3631add",
+    "name": "Maan Hinjawadi Cultural Association",
+    "category": "social_or_community_service",
+    "phones": [
+      "+918861986446"
+    ],
+    "emails": [
+      "mhcapune@gmail.com"
+    ],
+    "websites": [
+      "http://www.mhca.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/110361327531616"
+    ],
+    "address": "3",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.57537,
+    "lon": 73.68859
+  },
+  {
+    "id": "3b0a03ac-aa51-485c-beb0-9739c617d850",
+    "name": "Pontage Staffing India pvt ltd",
+    "category": "b2b_business_management_service",
+    "phones": [
+      "+918265083757"
+    ],
+    "emails": [
+      "pontagestaffinghr@gmail.com"
+    ],
+    "websites": [
+      "http://www.pontage.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/106784514271854"
+    ],
+    "address": "Hinjewadi Phase-1 ",
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.57537,
+    "lon": 73.68859
+  },
+  {
+    "id": "74223921-dbb2-436d-88ed-413bcf0f437e",
+    "name": "Cinnamon Takeaway and Caterers",
+    "category": "caterer",
+    "phones": [
+      "+918669375252"
+    ],
+    "emails": null,
+    "websites": [
+      "https://cinnamontakeaway.godaddysites.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/102636924650138"
+    ],
+    "address": "3 Wakad Hinjewadi Road",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.57537,
+    "lon": 73.68859
+  },
+  {
+    "id": "7b2a745a-05da-4898-94c4-7a4af14dcf1b",
+    "name": "Electrodrive Powertrain Solutions Pvt Ltd",
+    "category": "auto_manufacturer",
+    "phones": [
+      "+919763724837"
+    ],
+    "emails": [
+      "hr2@electraev.com"
+    ],
+    "websites": [
+      "http://www.electraev.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/101118251492003"
+    ],
+    "address": "Hinjewadi Phase-1",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57537,
+    "lon": 73.68859
+  },
+  {
+    "id": "54095908-edaf-483f-b32b-3bd6e8d398d1",
+    "name": "The Cliff Garden",
+    "category": "apartment",
+    "phones": [
+      "+9118001034124"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.thecliffgarden.com/"
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Maan Road, Hinjawadi - Pirangut Road, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.573126,
+    "lon": 73.6907778
+  },
+  {
+    "id": "ce6107c7-de6c-437e-8524-90202b7b1944",
+    "name": "Ravi Moderne Interiors",
+    "category": "interior_design",
+    "phones": [
+      "+917875901990"
+    ],
+    "emails": [
+      "sharma2enterprises@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/117164521270908"
+    ],
+    "address": "Shop No.1, CHS, Maan Rd, opposite The Cliff Garden",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57257281,
+    "lon": 73.69151039
+  },
+  {
+    "id": "e9cdf21c-6d6c-4658-9749-53fab12c2606",
+    "name": "TCG Cliff garden Hinjawadi phase 3",
+    "category": "home_developer",
+    "phones": [
+      "+9118001034124"
+    ],
+    "emails": [
+      "myhome@tcgcliffgarden.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/405601669798794"
+    ],
+    "address": "The Cliff Garden",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57263549,
+    "lon": 73.69151566
+  },
+  {
+    "id": "b171460b-d6c8-431c-bf68-4b409ba55b45",
+    "name": "Royal Market",
+    "category": "shopping_mall",
+    "phones": [
+      "+918080014709"
+    ],
+    "emails": [
+      "mybusinesskatta@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/109828907592297"
+    ],
+    "address": "Pirangut Chowk",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57345168,
+    "lon": 73.69210836
+  },
+  {
+    "id": "c12cc7a9-d5c4-4d35-9329-1ddbd01c0933",
+    "name": "The Lassi Corner",
+    "category": "cafe",
+    "phones": [
+      "+919304798253"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.lassicorner.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/103133296167358"
+    ],
+    "address": "Shop no 04, Royal market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57349805,
+    "lon": 73.69194546
+  },
+  {
+    "id": "8dceede2-98ab-4ff1-8e79-8e1e1e5e1003",
+    "name": "Heshel",
+    "category": "bangladeshi_restaurant",
+    "phones": [
+      "+917030583282"
+    ],
+    "emails": [
+      "foodskodel@gmail.com"
+    ],
+    "websites": [
+      "http://www.order.heshelpune.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/104805052118129"
+    ],
+    "address": "Royal Market, 09, gaon, opposite TCG",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57374738,
+    "lon": 73.69192667
+  },
+  {
+    "id": "c51bbe4d-155a-439e-a9b3-cc216642730a",
+    "name": "Spicy Island",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919356390181"
+    ],
+    "emails": [
+      "spicyisland786@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/110456895360073"
+    ],
+    "address": "Shop No 16 Rayal Market, 3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57370235,
+    "lon": 73.6922946
+  },
+  {
+    "id": "762d08b8-5024-4cf4-a12f-02b33b936803",
+    "name": "Gaustu E Gourmet",
+    "category": "restaurant",
+    "phones": [
+      "+919607766001"
+    ],
+    "emails": [
+      "thapliyalgaurav.89@gmail.com"
+    ],
+    "websites": [
+      "http://www.gaustu.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/154483698442679"
+    ],
+    "address": "Hinjewadi Phase 3, Maan Gaon Road, Hinjawadi",
+    "locality": "Mulshi",
+    "postcode": "412115",
+    "lat": 18.57174335,
+    "lon": 73.69414623
+  },
+  {
+    "id": "9a04df3c-0bab-4d34-b5f1-cbf014d733ca",
+    "name": "Pet Sitters",
+    "category": "animal_shelter",
+    "phones": [
+      "+919881076677"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.petsitters.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/103232248139409"
+    ],
+    "address": "147/4 Maan Village, Hinjewadi, 411057, Hinjawadi - Pirangut Rd",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57218967,
+    "lon": 73.69467698
+  },
+  {
+    "id": "2fd18b42-15c8-4e5e-a099-039822430da0",
+    "name": "Axis Bank ATM",
+    "category": "atm",
+    "phones": [
+      "+9118605005555"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.axisbank.com/",
+      "https://branch.axisbank.com/axis-bank-atm-blueridge-hinjewadi-atm-hinjewadi-pune-89033/Home"
+    ],
+    "socials": null,
+    "address": "Shop No 3/35, Ground Floor",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.573236,
+    "lon": 73.694383
+  },
+  {
+    "id": "54c63ac4-7f0e-4900-85f5-7f73e5df3672",
+    "name": "Mahatma Phule Apang Prashikshan Kendra, Maan",
+    "category": "non_governmental_association",
+    "phones": [
+      "+919822010510"
+    ],
+    "emails": [
+      "maan.mpapk@gmail.com"
+    ],
+    "websites": [
+      "http://www.mpapk.org/"
+    ],
+    "socials": [
+      "https://www.facebook.com/110821081884561"
+    ],
+    "address": "Sr.No 162B, Opposite Siddhivinayak Petrol pump Near ",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.573198346822,
+    "lon": 73.69487
+  },
+  {
+    "id": "a5cfad2a-bdc6-4f7f-acdd-6a7e6e17ff66",
+    "name": "Farm Paradise",
+    "category": "restaurant",
+    "phones": [
+      "+919090670404"
+    ],
+    "emails": [
+      "farmparadiserestobar@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/214936885042521"
+    ],
+    "address": "Maan Road, Phase 3, Hinjawadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57312797253,
+    "lon": 73.693472743034
+  },
+  {
+    "id": "90ef7142-8660-4346-8511-39fcb7638b97",
+    "name": "Sleepwell",
+    "category": "shopping",
+    "phones": [
+      "+919860553562"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.sheelafoam.com/"
+    ],
+    "socials": null,
+    "address": "Sr No 147/5/A, Hinjewadi Phase 3, Maan",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5799618,
+    "lon": 73.6928608
+  },
+  {
+    "id": "2c6a98e3-c10e-453e-957d-5bcfac07423b",
+    "name": "Monginis Cake Shop",
+    "category": "bakery",
+    "phones": [
+      "+919822116217"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/107748492388906"
+    ],
+    "address": "Shop No 8, Crystal Market, Maan, Mulshi, near Fire Station",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57761683,
+    "lon": 73.69002375
+  },
+  {
+    "id": "b24ff74f-43ea-48aa-94d1-aadf9089608c",
+    "name": "SHREEJI The Taste Of Gujarat",
+    "category": "indian_restaurant",
+    "phones": [
+      "+917020106360"
+    ],
+    "emails": null,
+    "websites": [
+      "https://link.zomato.com/xqzv/rshare?id=5163332930563c7a"
+    ],
+    "socials": [
+      "https://www.facebook.com/124229200768219"
+    ],
+    "address": "Shreeji The Taste Of Gujarat, Crystal Market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57754509,
+    "lon": 73.69008982
+  },
+  {
+    "id": "610cbbf0-d396-4dd4-81b0-e23b42ae6a02",
+    "name": "Studio11",
+    "category": "hair_salon",
+    "phones": [
+      "+919823157961"
+    ],
+    "emails": [
+      "studio11.pune.hwph3@gmail.com"
+    ],
+    "websites": [
+      "https://www.studio11.co/stores/salon-spa-in-hinjewadi-phase-3"
+    ],
+    "socials": [
+      "https://www.facebook.com/2267848413455543"
+    ],
+    "address": "Crystal Market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57748831,
+    "lon": 73.69015579
+  },
+  {
+    "id": "c79fcc47-8602-4fcf-a241-bfe0352aff5c",
+    "name": "Ravi Mehandi Artist",
+    "category": "spa",
+    "phones": [
+      "+919667695951"
+    ],
+    "emails": [
+      "ravimehandiartist85@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/110168948591555"
+    ],
+    "address": "Fountain Market, opp. Fire Brigade",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57747879,
+    "lon": 73.69014429
+  },
+  {
+    "id": "858db60e-1133-4d3d-a34f-2709cab95378",
+    "name": "Pet Pujo Sweets and Snacks",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919137840134"
+    ],
+    "emails": [
+      "petpujo.pune@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/334682480453906"
+    ],
+    "address": "Shop No 12, Crystal Market, Hinjewadi, Megapolis Cir, Adjacent to Fire station",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57736572,
+    "lon": 73.69017131
+  },
+  {
+    "id": "1d5c9c20-4a31-4450-b298-bb4f5b45a4ff",
+    "name": "Naru's Biryani and Kababs",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919142339696"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.instagram.com/narus_biryani_and_kebabs/?igshid=NzZlODBkYWE4Ng%3D%3D"
+    ],
+    "socials": [
+      "https://www.facebook.com/102783192151074"
+    ],
+    "address": "Near, Shop no. 4 and 5, Crystal Market, Megapolis Cir",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57744662,
+    "lon": 73.69023511
+  },
+  {
+    "id": "e120c369-6399-4810-9538-39d9c0e1e701",
+    "name": "Dr. Kamna's Gurukul Preschool and Academy",
+    "category": "preschool",
+    "phones": [
+      "+917718828300"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/101280898009951"
+    ],
+    "address": "Krishna Market, Megapolis Cir",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57726454,
+    "lon": 73.69046761
+  },
+  {
+    "id": "1a5e861c-4532-4687-a4ea-eed0de947229",
+    "name": "Club Nourish",
+    "category": "life_coach",
+    "phones": [
+      "+919552500997"
+    ],
+    "emails": [
+      "adwait.fitsoul@gmail.com"
+    ],
+    "websites": [
+      "https://www.instagram.com/dhanashree_adwait"
+    ],
+    "socials": [
+      "https://www.facebook.com/138823103471912"
+    ],
+    "address": "",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57743551,
+    "lon": 73.69058228
+  },
+  {
+    "id": "9bc87ce6-33d3-4abd-8e1d-e5864a60e227",
+    "name": "Pride's Hyderabad Biryani",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919130488283"
+    ],
+    "emails": [
+      "indramane15@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/108677845484221"
+    ],
+    "address": "Fountain Market, Phase 3, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57775998,
+    "lon": 73.69032096
+  },
+  {
+    "id": "bcbfdc44-b173-47ef-824e-cc27b63fa28c",
+    "name": "The Southern Basil",
+    "category": "indian_restaurant",
+    "phones": [
+      "+917447342024"
+    ],
+    "emails": [
+      "ssfoodhub1@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/189670487573914"
+    ],
+    "address": "Fountain market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5777516,
+    "lon": 73.69032452
+  },
+  {
+    "id": "f1b52fd4-6919-4f09-bce4-90f19a832e28",
+    "name": "Anna’s Katta",
+    "category": "indian_restaurant",
+    "phones": [
+      "+919765303535"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/496697853538011"
+    ],
+    "address": "Crystal market, shop 8&9 ,near fire station , megapolis circle ,maan, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57761456,
+    "lon": 73.69036825
+  },
+  {
+    "id": "b8bdc2c9-892a-4495-b41b-579a9c2f23ed",
+    "name": "Mother's Kitchen",
+    "category": "bakery",
+    "phones": [
+      "+918067466725"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/814874871969808"
+    ],
+    "address": "Shop 17-19, Sr 198/1, Krishna Market, Hinjewadi Phase 3, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57793945,
+    "lon": 73.69032017
+  },
+  {
+    "id": "d39faedc-bfb0-4780-bb6a-4ce8963445c0",
+    "name": "Whistle Podu",
+    "category": "indian_restaurant",
+    "phones": [
+      "+918956849952"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/2029788567283722"
+    ],
+    "address": "MIDC Phase III Main Rd",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5779001,
+    "lon": 73.69053024
+  },
+  {
+    "id": "2f323a21-1b05-4ae4-93bc-8bea5c7be343",
+    "name": "Aayansh Financial Services",
+    "category": "financial_service",
+    "phones": [
+      "+919325834570"
+    ],
+    "emails": [
+      "aayanshfinance09@gmail.com"
+    ],
+    "websites": [
+      "http://www.aayanshfinancialservices.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1007500995773578"
+    ],
+    "address": "KRISHNA MARKET",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5779448,
+    "lon": 73.69053938
+  },
+  {
+    "id": "83acdb6e-482f-4d25-bcd7-41a379c08c25",
+    "name": "ARISE Music & Art Academy",
+    "category": "art_school",
+    "phones": [
+      "+918600917479"
+    ],
+    "emails": [
+      "arisemusicart@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/105479561175084"
+    ],
+    "address": "Hinjewadi Phase 3",
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.57796657,
+    "lon": 73.69060936
+  },
+  {
+    "id": "c1ac45af-4e1d-4796-b757-c0c411a1cd73",
+    "name": "Fountain market",
+    "category": "grocery_store",
+    "phones": [
+      "+917558699664"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1898053603825391"
+    ],
+    "address": "Fountain market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57784505,
+    "lon": 73.69017192
+  },
+  {
+    "id": "f93f93cd-9d0d-4199-8935-79c346c03292",
+    "name": "Rolls Mania",
+    "category": "fast_food_restaurant",
+    "phones": [
+      "+919067579990"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.rollsmania.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/113267423425004"
+    ],
+    "address": "Fountain Market, near Fire Station",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57787475,
+    "lon": 73.68998777
+  },
+  {
+    "id": "be21c0eb-eecb-40d7-9391-4e9489c544eb",
+    "name": "Coffee Coastal Express",
+    "category": "coffee_shop",
+    "phones": [
+      "+918788451654"
+    ],
+    "emails": [
+      "coffeebrewday05@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/103340469270873"
+    ],
+    "address": "Fountain market",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57783231,
+    "lon": 73.68990325
+  },
+  {
+    "id": "752bf15e-9f8c-4991-bec6-76afe76b412a",
+    "name": "Brew Bros Cafe",
+    "category": "cafe",
+    "phones": [
+      "+919158521458"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/107972259034479"
+    ],
+    "address": "Mega Market, Megapolis Township, Phase 3, Hinjawadi Rajiv Gandhi Infotech Park, Hinjawadi, ",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.577209038607705,
+    "lon": 73.6885229764613
+  },
+  {
+    "id": "4b390672-d11b-4c88-9543-008e93e3bb0b",
+    "name": "PunepetHospital",
+    "category": "veterinarian",
+    "phones": [
+      "+918421352770"
+    ],
+    "emails": [
+      "punepethospital@gmail.com"
+    ],
+    "websites": [
+      "http://punepethospital.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1339204269268134"
+    ],
+    "address": "Royal Market, Hinjewadi Phase III ",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.5764489,
+    "lon": 73.6882178
+  },
+  {
+    "id": "8bcd59fe-4caf-43c7-9fc9-6f274ae23963",
+    "name": "Makoons Hinjawadi Phase-3, Pune",
+    "category": "school",
+    "phones": [
+      "+917721839391"
+    ],
+    "emails": [
+      "hinjawadi.pune@makoons.com"
+    ],
+    "websites": [
+      "http://www.makoons.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1277576008780761"
+    ],
+    "address": "Opp.TCG Society (YUKIO), Maan Road Phase 3, Rajiv Gandhi Infotech Park,Hinjewadi, Mulshi,Pune, Maharashtra ",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.577948,
+    "lon": 73.6885371
+  },
+  {
+    "id": "c293a31f-ea15-484e-a1eb-b5d58b7176cd",
+    "name": "Meraki School of Communication",
+    "category": "education",
+    "phones": [
+      "+917499054559"
+    ],
+    "emails": [
+      "balgopal966@gmail.com"
+    ],
+    "websites": [
+      "https://creator.tagmango.app/communication-masterclass"
+    ],
+    "socials": [
+      "https://www.facebook.com/1368891126308235"
+    ],
+    "address": "Hinjewadi Phase 3, Pune, Maharashtra – 411057",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.577948,
+    "lon": 73.6885371
+  },
+  {
+    "id": "e97efac1-8da6-423a-b223-d3c1f09c8a62",
+    "name": "Ashirwad Homeo Clinic and Optics",
+    "category": "doctors_office",
+    "phones": [
+      "+918766683815"
+    ],
+    "emails": [
+      "poonam.homeo@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/153539467852964"
+    ],
+    "address": "3 Hinjewadi Phase 3 Road",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5782084,
+    "lon": 73.6880472
+  },
+  {
+    "id": "640f7f4b-b868-4f9e-8a20-10291842bec3",
+    "name": "Tectona",
+    "category": "restaurant",
+    "phones": [
+      "+919022590121"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/234198371845218"
+    ],
+    "address": "Maan Rd, Phase 3, Hinjewadi Rajiv Gandhi Infotech Park",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5782084,
+    "lon": 73.6880472
+  },
+  {
+    "id": "8e36dfb5-5b15-4ecc-9189-599664cae9be",
+    "name": "OYO Flagship 19162 Narayan Nagar",
+    "category": null,
+    "phones": [
+      "+911246201305"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.oyorooms.com/h/42249?utm_source=Bing_bp&utm_medium=listing&utm_campaign=PUN433"
+    ],
+    "socials": null,
+    "address": "A1/401, Aura, Phase 1, Hinjewadi Rajiv Gandhi Infotech Park, Narayan Nagar, Pimpri-Chinchwad",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5792415,
+    "lon": 73.6883339
+  },
+  {
+    "id": "da7929a4-e3d2-4ade-a67f-055f8d7aec79",
+    "name": "Fitness Regiment",
+    "category": "gym",
+    "phones": [
+      "+918669719651"
+    ],
+    "emails": [
+      "alphacommando@fitnessregiment.in"
+    ],
+    "websites": [
+      "http://www.thefitnessregiment.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/104238340935399"
+    ],
+    "address": "15",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.579356900407703,
+    "lon": 73.68886506657373
+  },
+  {
+    "id": "239f5f11-a099-4421-a349-5f21439b47cd",
+    "name": "Eon Homes",
+    "category": "home_developer",
+    "phones": [
+      "+919172400500"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/156629734964212"
+    ],
+    "address": "EON HOMES",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57962373,
+    "lon": 73.68859246
+  },
+  {
+    "id": "9af53918-049f-4517-8480-d8fb70a2cebd",
+    "name": "Saaras-Smart-City",
+    "category": "real_estate_service",
+    "phones": [
+      "+919373432749"
+    ],
+    "emails": [
+      "getintouch@saarasdc.com"
+    ],
+    "websites": [
+      "http://www.saarasdc.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1751426228430409"
+    ],
+    "address": "Hinjwadi Phase-3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57993726261485,
+    "lon": 73.6879311198111
+  },
+  {
+    "id": "e88b0808-b380-436f-a989-3bc670faedd1",
+    "name": "Tata Consultancy Services Limited",
+    "category": "software_development",
+    "phones": [
+      "+912067940000"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.tcs.com"
+    ],
+    "socials": [
+      "https://www.facebook.com/165158700272761"
+    ],
+    "address": "Sahyadri Park, Plot No. 2 & 3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58056983,
+    "lon": 73.68672594
+  },
+  {
+    "id": "e16575a1-7f2b-4ea9-92e9-4cee00ff2cb0",
+    "name": "Glitter Dental Clinic - Hinjewadi",
+    "category": "dental_clinic",
+    "phones": [
+      "+919545214042"
+    ],
+    "emails": [
+      "neethurp123@gmail.com"
+    ],
+    "websites": [
+      "http://Www.glitterdentalclinic.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/404386239899141"
+    ],
+    "address": "glitter dental clinic ",
+    "locality": "Hinjawadi",
+    "postcode": null,
+    "lat": 18.5796591,
+    "lon": 73.6857028
+  },
+  {
+    "id": "ffd9f075-1c9e-4835-9629-b1000a3d0bef",
+    "name": "Publiq Wakad",
+    "category": "restaurant",
+    "phones": [
+      "+917720888388"
+    ],
+    "emails": [
+      "paragranand@gmail.com"
+    ],
+    "websites": [
+      "http://booktables.in/checkout/publiqhj"
+    ],
+    "socials": [
+      "https://www.facebook.com/108825016557805"
+    ],
+    "address": "9th Floor, White Square, Hinjewadi Road, Wakad",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.579368670815725,
+    "lon": 73.68514290094375
+  },
+  {
+    "id": "68ab86cc-e973-42df-8bd3-c5bdc9de3b7b",
+    "name": "Dr. Shashi Bhushan Lt Col - Consultant Physician & Diabetologist",
+    "category": "family_practice",
+    "phones": [
+      "+919172708857"
+    ],
+    "emails": [
+      "appointment@livwellclinic.com"
+    ],
+    "websites": [
+      "https://www.livwellclinic.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/113111438452964"
+    ],
+    "address": "108, White square Building, Hinjawadi - Wakad Rd, above Vijay Sales, Hinjawadi",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.57936867081574,
+    "lon": 73.68514290094375
+  },
+  {
+    "id": "5e093b51-c7d0-4dce-bff7-c25b360010ba",
+    "name": "Just Fit Studio",
+    "category": "gym",
+    "phones": [
+      "+919922830505"
+    ],
+    "emails": [
+      "justfitstudio@gmail.com"
+    ],
+    "websites": [
+      "http://www.jfsgym.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/112637791722945"
+    ],
+    "address": "Bhama Center ",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.579368670815725,
+    "lon": 73.68514290094375
+  },
+  {
+    "id": "96b8f682-2297-43cc-98fe-3bde8c272069",
+    "name": "Pros and Pros",
+    "category": "professional_service",
+    "phones": [
+      "+919769164691"
+    ],
+    "emails": [
+      "info@prosandpros.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/2078966725687777"
+    ],
+    "address": "MEGAPOLIS SPLENDOUR, A7-1202",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57896394,
+    "lon": 73.68621605
+  },
+  {
+    "id": "05c12da6-1d84-4d13-8a06-f278e331ce25",
+    "name": "Domino's Pizza | Marunji, Pune",
+    "category": "pizza_restaurant",
+    "phones": [
+      "+9118002081234"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.dominos.co.in/store-locations/pune/blueridge-hinjewadi-pune-maharashtra?src=local_gmb&utm_source=Google_GMB&utm_medium=GMB_SEO_urls_website"
+    ],
+    "socials": null,
+    "address": "SRK Solus, Hinjawadi Kasarsai Road, Near Opposite Alard College, Marunji Village, Hinjawadi",
+    "locality": "Marunji",
+    "postcode": "411057",
+    "lat": 18.5779183,
+    "lon": 73.6860606
+  },
+  {
+    "id": "038c0e88-ed75-44cd-b7b0-bcdd6f46546f",
+    "name": "Vishaal Kirpal Photography",
+    "category": "professional_service",
+    "phones": [
+      "+919970904759"
+    ],
+    "emails": [
+      "dk.vishal@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1636480589976338"
+    ],
+    "address": "Megapolis Township",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57755132,
+    "lon": 73.68573225
+  },
+  {
+    "id": "1cd7df1e-1631-4957-a4ab-1ca35b066d8d",
+    "name": "Neyah Styling Zone",
+    "category": "makeup_artist",
+    "phones": [
+      "+918378990156"
+    ],
+    "emails": null,
+    "websites": [
+      ""
+    ],
+    "socials": null,
+    "address": "A21 Sunway101 Megapolis Hinjewadi ph3",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.57834562934694,
+    "lon": 73.68458771705629
+  },
+  {
+    "id": "540ec268-7fac-49ec-aed7-f3b6255b3f5f",
+    "name": "Megapolis Sangria Towers",
+    "category": "historic_site",
+    "phones": [
+      "+912066321762"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.megapolis.co.in"
+    ],
+    "socials": [
+      "https://www.facebook.com/665080083913561"
+    ],
+    "address": "",
+    "locality": "Mulshi",
+    "postcode": "",
+    "lat": 18.5775074,
+    "lon": 73.6869578
+  },
+  {
+    "id": "3fb53484-0716-4a53-9373-86f4961c9cb8",
+    "name": "Mega Police Marketing Office",
+    "category": "party_and_event_planning",
+    "phones": [
+      "+912032348180"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/627901970740287"
+    ],
+    "address": null,
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.57739,
+    "lon": 73.68778
+  },
+  {
+    "id": "4d0ab455-6ab2-47e4-bf0a-5aae206061a6",
+    "name": "Kumar Codename Centrestage - Megapolis",
+    "category": "historic_site",
+    "phones": [
+      "+919595440044"
+    ],
+    "emails": [
+      "info@heindia.com"
+    ],
+    "websites": [
+      "https://www.kumarcodenamecentrestage.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/238903505973034"
+    ],
+    "address": "R, 1/2/1/3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57688396,
+    "lon": 73.68736308
+  },
+  {
+    "id": "9dd14e61-a9f4-4dc6-b771-bf2fa600741f",
+    "name": "Megapolis Cafeteria",
+    "category": "jewelry_store",
+    "phones": [
+      "+919595330033"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.megapolis.co.in/"
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5768232,
+    "lon": 73.6871679
+  },
+  {
+    "id": "301e88ec-fdf9-4a9f-b490-b529d764e43d",
+    "name": "Pegasus Properties",
+    "category": "real_estate_service",
+    "phones": [
+      "+912032348180"
+    ],
+    "emails": [
+      "hr@megapolis.co.in"
+    ],
+    "websites": [
+      "https://www.megapolis.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/104137138889169"
+    ],
+    "address": "R/1/2/1/4, near TECH MAHINDRA",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57672172,
+    "lon": 73.68719729
+  },
+  {
+    "id": "b9963d89-16aa-4a6a-9131-ee5d16eea9a0",
+    "name": "Dentoface – Dental Clinic in Hinjewadi",
+    "category": "cosmetic_dentistry",
+    "phones": [
+      "+919322380886"
+    ],
+    "emails": [
+      "dentofacepune@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/288881010966766"
+    ],
+    "address": "Capital Market Road, next to Datta Mandir",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57623896,
+    "lon": 73.68770666
+  },
+  {
+    "id": "dcbe503b-c3b9-4bc0-abf8-ec5075b7e4f2",
+    "name": "KP's Food Club",
+    "category": "indian_restaurant",
+    "phones": [
+      "+917387987366"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/306536832552455"
+    ],
+    "address": "Capital Market, MIDC Phase III Main Rd, near Bus Stop, next to Datta Mandir",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.576311,
+    "lon": 73.68771405
+  },
+  {
+    "id": "c302bba8-6ee7-486e-9fca-3d15f892a25c",
+    "name": "Seasonals Natural Ice Cream",
+    "category": "ice_cream_shop",
+    "phones": [
+      "+919767864385"
+    ],
+    "emails": [
+      "admpayohimam.07@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/854247091106663"
+    ],
+    "address": "Saffron Megapolis",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57454634,
+    "lon": 73.68784079
+  },
+  {
+    "id": "cfffbe07-f4c5-4bbd-9206-564204a34749",
+    "name": "MobileCafe - Mobile Repairing Shop",
+    "category": "mobile_phone_repair",
+    "phones": [
+      "+919284651556"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.themobilecafe.in/"
+    ],
+    "socials": null,
+    "address": "Hinjewadi Phase 2 New Backside Road Sonchafa Building",
+    "locality": "Hinjewadi",
+    "postcode": "411057",
+    "lat": 18.5734146,
+    "lon": 73.6876622
+  },
+  {
+    "id": "1baa7cfc-2575-4796-b133-74e819fdc348",
+    "name": "Home Cleaning Services",
+    "category": "cleaning_service",
+    "phones": [
+      "+919877037733"
+    ],
+    "emails": null,
+    "websites": [
+      "https://homecareasiapacific.com/"
+    ],
+    "socials": null,
+    "address": "UGS Software Ltd, Hinjewadi Phase I, Pune 411027",
+    "locality": "Pune",
+    "postcode": "411027",
+    "lat": 18.5734146,
+    "lon": 73.6876622
+  },
+  {
+    "id": "010683a6-a1f0-45fd-a187-e9b3cdd8a634",
+    "name": "Arabian Hills",
+    "category": "restaurant",
+    "phones": [
+      "+918412831831"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/101272912735180"
+    ],
+    "address": "Hinjawadi , Pirangut Road ,Phase:-3",
+    "locality": "Mulshi",
+    "postcode": "412115",
+    "lat": 18.57369,
+    "lon": 73.684
+  },
+  {
+    "id": "e951023a-496a-40e7-b590-92997669c93c",
+    "name": "MobileCafe - Mobile Repairing Store",
+    "category": "mobile_phone_repair",
+    "phones": [
+      "+919284651556"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.themobilecafe.in/"
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjewadi Rajiv Gandhi Infotech Park",
+    "locality": "Hinjewadi, Pune",
+    "postcode": "411057",
+    "lat": 18.5734825,
+    "lon": 73.6813677
+  },
+  {
+    "id": "82c5ab2e-f910-4591-a60c-a6dac73cfaa9",
+    "name": "Maths Tuition Classes - Cuemath",
+    "category": "education",
+    "phones": [
+      "+918296666111"
+    ],
+    "emails": null,
+    "websites": [
+      ""
+    ],
+    "socials": null,
+    "address": "Sangria Towers, Hinjewadi Phase 3",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5734825,
+    "lon": 73.6813677
+  },
+  {
+    "id": "4e305e38-c903-4d84-8e2f-f0b6e7815f2e",
+    "name": "Life Republic by Kolte Patil",
+    "category": "apartment",
+    "phones": [
+      "+919637344111"
+    ],
+    "emails": null,
+    "websites": [
+      "https://liferepublic.in/"
+    ],
+    "socials": null,
+    "address": "Survey NO.74, Marunji Marunji-Karsarsai, Road, Hinjawadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5734825,
+    "lon": 73.6813677
+  },
+  {
+    "id": "43ac0728-6135-4f5a-b91f-8166021e3822",
+    "name": "Ayn InfoTech Limited",
+    "category": "software_development",
+    "phones": [
+      "+9118002668999"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.ayninfotech.com/"
+    ],
+    "socials": null,
+    "address": "Rajashree Estate, 2nd Fl, Sr.No. 278/3, Hinjewadi Phase-2",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.57415111,
+    "lon": 73.68198421
+  },
+  {
+    "id": "f8ec19bc-ec70-4a4d-9a94-73fcc2c6076e",
+    "name": "KratBroma",
+    "category": null,
+    "phones": [
+      "+918291493253"
+    ],
+    "emails": [
+      "kratbroma74@gmail.com"
+    ],
+    "websites": [
+      "http://kratbroma.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1016899664850578"
+    ],
+    "address": "Megapolis Sparklet ",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57697,
+    "lon": 73.68164
+  },
+  {
+    "id": "b7eee52f-dc2f-4407-a570-7cb27d57fd74",
+    "name": "Metropolis Healthcare Limited",
+    "category": "diagnostic_imaging",
+    "phones": [
+      "+912241495652"
+    ],
+    "emails": null,
+    "websites": [
+      "https://labs.metropolisindia.com/metropolis-healthcare-ltd-golwilkar-metropolis-diagnostic-centre-hinjewadi-pune-94361/Home?utm_source=locator&utm_medium=bing"
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.577235,
+    "lon": 73.681511
+  },
+  {
+    "id": "c858aec5-a3ef-4178-a351-de6bf2f5f216",
+    "name": "Megapolis Township",
+    "category": "real_estate_service",
+    "phones": [
+      "+919595330033"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.megapolis.co.in/"
+    ],
+    "socials": null,
+    "address": "Hinjewadi Phase 3",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.57708354972587,
+    "lon": 73.68444459179696
+  },
+  {
+    "id": "f02ef861-5d4a-43a4-abbc-e8a0de1edfbf",
+    "name": "Sunway",
+    "category": "historic_site",
+    "phones": [
+      "+919820242864"
+    ],
+    "emails": null,
+    "websites": [
+      "http://megapolis.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/394901640693172"
+    ],
+    "address": "Megapolis Township",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57833303,
+    "lon": 73.68411915
+  },
+  {
+    "id": "d5380c2c-c388-47fa-bea2-f79f103f2336",
+    "name": "MegaPolis Sunway",
+    "category": "home_developer",
+    "phones": [
+      "+919595330033"
+    ],
+    "emails": [
+      "info@megapolis.co.in"
+    ],
+    "websites": [
+      "https://www.megapolis.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/158142137885554"
+    ],
+    "address": "Rajiv Gandhi Infotech Park, Hinjawadi Phase 3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57865103,
+    "lon": 73.68451979
+  },
+  {
+    "id": "86047ceb-48b3-4e1d-9349-17887712e1bf",
+    "name": "TCS Sahyadri Park",
+    "category": "party_and_event_planning",
+    "phones": [
+      "+919623315149"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.tcs.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/533694253339142"
+    ],
+    "address": "Rajiv Gandhi It Park",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.57903989,
+    "lon": 73.68414242
+  },
+  {
+    "id": "2f677c97-a2a1-4193-8ae7-daac6ecbb539",
+    "name": "Aayansh Financial Services",
+    "category": "financial_service",
+    "phones": [
+      "+919325834570"
+    ],
+    "emails": [
+      "aayanshfinance09@gmail.com"
+    ],
+    "websites": [
+      "http://www.aayanshfinancialservices.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1007500995773578"
+    ],
+    "address": "KRISHNA MARKET",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5799148,
+    "lon": 73.68384938
+  },
+  {
+    "id": "c2a8d2bc-cc04-4235-951c-c8bc7b6cae16",
+    "name": "Treebo The Tree, Hinjewadi",
+    "category": null,
+    "phones": [
+      "+919322800100"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.treebo.com/hotels-in-pune/treebo-the-tree-hinjewadi-4201/"
+    ],
+    "socials": null,
+    "address": "4th Lane, Building No - 106, Bhoirwadi Rd, opp. TCS Gate 4, Phase 3, Hinjawadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5826495,
+    "lon": 73.6816545
+  },
+  {
+    "id": "13916f9e-8040-4079-b03f-618917a2f7e5",
+    "name": "EuroKids Pre-School Phase 3, Hinjawadi, Best Kindergarten",
+    "category": "preschool",
+    "phones": [
+      "+919673450066"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.eurokidsindia.com/preschool-in-pune/hinjewadi-phase-3/"
+    ],
+    "socials": null,
+    "address": "Plot No. 116, Bhoirwadi, Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi, Opp. TCS Gate 4",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5831056,
+    "lon": 73.6829975
+  },
+  {
+    "id": "b3f77cd8-389f-46d7-bc9c-ec7b93c71c35",
+    "name": "Gravitation Park",
+    "category": "amusement_park",
+    "phones": [
+      "+919850090515"
+    ],
+    "emails": null,
+    "websites": [
+      "http://gravitationpark.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/232203860561957"
+    ],
+    "address": "Hinjewadi, Kasarsai Road, Opp. Vidura Navale Farm",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5833068,
+    "lon": 73.6844157
+  },
+  {
+    "id": "a0199d4d-ec13-4195-80a5-de4984e9ea6e",
+    "name": "Dr Lal PathLabs",
+    "category": "laboratory_testing",
+    "phones": [
+      "+919579044931"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/104390384513687"
+    ],
+    "address": "Dr Lal Path Lab Megapolis Hinjawadi Ph 3,Pin Code 411057",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.585943,
+    "lon": 73.681637
+  },
+  {
+    "id": "024d2554-c595-4bd7-8b3b-512f946721e1",
+    "name": "Kohinoor Coral Hinjawadi",
+    "category": "housing_cooperative",
+    "phones": [
+      "+912067641839"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.kohinoorpune.com/residential-projects/kohinoor-coral-2-bhk-flats-in-hinjewadi-phase-3-pune/project-overview"
+    ],
+    "socials": null,
+    "address": "Survey No. 41/4, Plot No/B/2, Hinjewadi Phase 3, Opposite TCS Gate No. 2 Tal. Mulshi, Dist, Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi, Pimpri-Chinchwad",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5889854,
+    "lon": 73.6826154
+  },
+  {
+    "id": "9128209e-87db-4e7b-be05-264fa6c63336",
+    "name": "Kohinoor Tinsel County",
+    "category": "housing_cooperative",
+    "phones": [
+      "+912067641817"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.kohinoorpune.com/project/tinsel-county-hinjawadi"
+    ],
+    "socials": null,
+    "address": "Survey No. 41/5, Plot No/B/1, Hinjewadi Phase 3, Opposite TCS Gate No. 2, Tal. Mulshi, Dist",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5882796,
+    "lon": 73.6827733
+  },
+  {
+    "id": "d2bc046c-331c-4c0b-a70f-5c267699eec8",
+    "name": "Crave Infotech",
+    "category": "software_development",
+    "phones": [
+      "+917030542288"
+    ],
+    "emails": null,
+    "websites": [
+      "https://craveinfotech.com/"
+    ],
+    "socials": null,
+    "address": "Software Technology Parks of India, Unit 2-A, Midc, Hinjewadi Rajiv Gandhi Infotech Park, Phase 1",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5879403,
+    "lon": 73.6828971
+  },
+  {
+    "id": "74afea12-3f93-43ea-87ad-73d318efb176",
+    "name": "PawsNation",
+    "category": "pet_store",
+    "phones": [
+      "+919426993369"
+    ],
+    "emails": [
+      "enquiry.pawsnation@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/111309200531746"
+    ],
+    "address": "Gate No 2, E Wing, Kohinoor Tinsel County, Bhoirwadi Rd, opp. TCS",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58797865,
+    "lon": 73.68317852
+  },
+  {
+    "id": "f5dcb03a-b95f-492c-8a96-daa8bb916e07",
+    "name": "The Wadhwa Kitchen",
+    "category": null,
+    "phones": [
+      "+918855885449"
+    ],
+    "emails": [
+      "nikitawadhawa5@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1377468208792784"
+    ],
+    "address": "32 Pinewood Drive Society ",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.58527,
+    "lon": 73.68339
+  },
+  {
+    "id": "bdee43b4-9c09-49bd-9fe4-0cb99d0d7bf9",
+    "name": "Treebo Hinjewadi Residency",
+    "category": null,
+    "phones": [
+      "+919322800100"
+    ],
+    "emails": null,
+    "websites": [
+      ""
+    ],
+    "socials": null,
+    "address": "RH)-8, Rajiv Gandhi, Bengaluru Karnataka Phase 3, Hinjawadi Rajiv Gandhi, Infotech Park, Paud, Hinjawadi",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.5868397,
+    "lon": 73.685995
+  },
+  {
+    "id": "93cb2eae-b1fe-4d3c-9941-dd6ccb46af1e",
+    "name": "Kotak Mahindra Bank ATM",
+    "category": "bank_or_credit_union",
+    "phones": [
+      "+9118001026022"
+    ],
+    "emails": null,
+    "websites": [
+      "http://atm.kotak.com/kotak-mahindra-bank-atm-igate-global-solutions-pune-atm-kotak-mahindra-bank/5885170428149760"
+    ],
+    "socials": null,
+    "address": "Gr flr, Cafeteria, Igate Global Solutions Ltd, Plot no-14",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.58684,
+    "lon": 73.686
+  },
+  {
+    "id": "4f6684e4-8cd7-41d7-8fbd-b4e2d2fe3054",
+    "name": "Apollo Pharmacy Infosys Phase III",
+    "category": "pharmacy",
+    "phones": [
+      "+917208822206"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.apollopharmacy.in/medical-stores"
+    ],
+    "socials": null,
+    "address": "Ascendas Y-Junction Rajiv Gandhi Infotech Park Phase-3, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5868397,
+    "lon": 73.685995
+  },
+  {
+    "id": "c7426e47-93ee-49e6-be40-33689f38041c",
+    "name": "Shree Sports Academy",
+    "category": "sport_or_fitness_facility",
+    "phones": [
+      "+918485029797"
+    ],
+    "emails": [
+      "shreesportsa@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/128078813726571"
+    ],
+    "address": "Shree Sports Academy infront new TCS SP 2 Maan",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58577503,
+    "lon": 73.68708695
+  },
+  {
+    "id": "45656a04-a47c-47da-a637-234b17439824",
+    "name": "TEDS The Expression Dance & Fitness Studio",
+    "category": "dance_studio",
+    "phones": [
+      "+917666909720"
+    ],
+    "emails": [
+      "theexpressionstudio07@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/111383330681938"
+    ],
+    "address": "Block C-104 The expression dance studio Pirangut road, ph3, near MEGAPOLIS SPRINGS, Hinjawadi, Pune, Maharashtra 411057",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58193,
+    "lon": 73.68719
+  },
+  {
+    "id": "c80e79ff-b993-43a3-926e-dcdf11cd8f1f",
+    "name": "HSM's Shri Sant Gadge Baba College of Engineering & Technology, Bhusawal",
+    "category": "college_university",
+    "phones": [
+      "+919665335425"
+    ],
+    "emails": [
+      "rahulbarjibhe@yahoo.com"
+    ],
+    "websites": [
+      "https://www.linkedin.com/school/ssgbcoet/"
+    ],
+    "socials": [
+      "https://www.facebook.com/116319991782901"
+    ],
+    "address": "HSM's Shri Sant Gadge Baba College of Engineering and Technology Near Zonal Training School, Bhusawal, Maharashtra",
+    "locality": "Bhusawal",
+    "postcode": "425203",
+    "lat": 18.5813835,
+    "lon": 73.6890216
+  },
+  {
+    "id": "185000da-10d4-488a-8e2d-7e73d1e8a2f7",
+    "name": "Kotak Mahindra Bank ATM",
+    "category": "bank_or_credit_union",
+    "phones": [
+      "+9118001026022"
+    ],
+    "emails": null,
+    "websites": [
+      "http://atm.kotak.com/kotak-mahindra-bank-atm-hinjewadi-pune-atm-kotak-mahindra-bank/6407321160777728"
+    ],
+    "socials": null,
+    "address": "Tech Mahindra Ltd., Plot No. 1, Phase III, Rajiv Gandhi Infotech Park",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.581978,
+    "lon": 73.689705
+  },
+  {
+    "id": "4cd61d0c-249d-45d4-a1fd-cb9a5956a625",
+    "name": "Smile Journey - an advanced multispeciality dental care",
+    "category": "dental_clinic",
+    "phones": [
+      "+919112211096"
+    ],
+    "emails": null,
+    "websites": [
+      "http://smilejourney.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/106305301109475"
+    ],
+    "address": "Crystal market, near Megapolis circle, hinjewadi phase 3",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5829295,
+    "lon": 73.6913534
+  },
+  {
+    "id": "f5f834f5-229f-434a-9eb1-cf42a628d31a",
+    "name": "Wecrushmedia",
+    "category": "social_media_agency",
+    "phones": [
+      "+918630539006"
+    ],
+    "emails": [
+      "wecrushmedia@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/114663783595015"
+    ],
+    "address": null,
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.5829295,
+    "lon": 73.6913534
+  },
+  {
+    "id": "da5ddb8f-3142-4ff4-a749-6733fabfae48",
+    "name": "Swaraj Green City",
+    "category": "real_estate_service",
+    "phones": [
+      "+919689680000"
+    ],
+    "emails": [
+      "sales@vardaanrealty.com"
+    ],
+    "websites": [
+      "http://www.swarajgreencity.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/106639404242686"
+    ],
+    "address": "Aquatech Systems Asia Pvt, 244",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.5829295,
+    "lon": 73.6913534
+  },
+  {
+    "id": "323b4006-bebd-4ad1-beec-facae954043f",
+    "name": "Chicken Xperience by Venky's",
+    "category": "chicken_restaurant",
+    "phones": [
+      "+917774892715"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/108755013928679"
+    ],
+    "address": "11 Hinjewadi Phase 2 Road",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5829295,
+    "lon": 73.6913534
+  },
+  {
+    "id": "193e9208-8d68-42de-aa09-6b14ae7ed9cc",
+    "name": "KSRTC Ticket Booking Centre",
+    "category": "travel_service",
+    "phones": [
+      "+919860863843"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/116491313121659"
+    ],
+    "address": "No. 7, Rajiv Gandhi Infotech Park, Phase - 1, Midc, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58207252,
+    "lon": 73.69147497
+  },
+  {
+    "id": "1b4c5196-0370-4f91-9a0d-3e71496cee7d",
+    "name": "K.S.Institute pune",
+    "category": "party_and_event_planning",
+    "phones": [
+      "+919823397800"
+    ],
+    "emails": [
+      "ksinstituteielts@gmail.com"
+    ],
+    "websites": [
+      "https://www.linkedin.com/in/gagan-daga-81150a169/"
+    ],
+    "socials": [
+      "https://www.facebook.com/221790417685000"
+    ],
+    "address": "E 1502, Mystic Megapolis, Hinjewadi Phase 3, ",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58278,
+    "lon": 73.69096
+  },
+  {
+    "id": "58b0bf60-48c4-4f27-9a72-5b71067191a8",
+    "name": "Pune Marriage Registration",
+    "category": "government_office",
+    "phones": [
+      "+912027450467"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.marriageregistration.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/229259203794782"
+    ],
+    "address": "28/A, Amrut Vihar Society, Santosh Nagar, Near Chinchwad Railway Station (Lokanya Hospital side), Chinchwad",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411033",
+    "lat": 18.5816637,
+    "lon": 73.6897794
+  },
+  {
+    "id": "66c36821-bf20-4354-956a-1f254108067a",
+    "name": "Axis Bank ATM",
+    "category": "atm",
+    "phones": [
+      "+9118605005555"
+    ],
+    "emails": null,
+    "websites": [
+      "https://branch.axisbank.com/axis-bank-tcs-ltdmaan-atm-pune-maharashtra-55606/Home?utm_source=locator&utm_medium=bing"
+    ],
+    "socials": null,
+    "address": "PN 2 & 3, Rajiv Gandhi Infotech Park, Mann Bhoirwadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.58256,
+    "lon": 73.69225
+  },
+  {
+    "id": "36c996ac-d496-42ae-b604-20f3b3a86c83",
+    "name": "Zolo You 57 - PG in Hinjawadi Phase 3",
+    "category": "hostel",
+    "phones": [
+      "+918884518010"
+    ],
+    "emails": null,
+    "websites": [
+      "https://zolostays.com/pg-hostel-near-hinjewadi_phase_3-in-pune-zolo_you_57-zoyou"
+    ],
+    "socials": null,
+    "address": "Tower B, YOU57, 3/A, Phase 3, Hinjawadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5806733,
+    "lon": 73.6932622
+  },
+  {
+    "id": "bd80c064-7211-4706-8df7-8933f9dd7f11",
+    "name": "Pune Logitech Services",
+    "category": "travel_and_transportation",
+    "phones": [
+      "+918888311611"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/178939072847302"
+    ],
+    "address": "",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58274678,
+    "lon": 73.69372391
+  },
+  {
+    "id": "84315b27-9626-463c-9e87-3662db9d33e7",
+    "name": "iASYS Technology Solutions",
+    "category": "information_technology_company",
+    "phones": [
+      "+919767108175"
+    ],
+    "emails": [
+      "info@iasys.co.in"
+    ],
+    "websites": [
+      "http://iasysgroup.com/"
+    ],
+    "socials": [
+      "https://www.facebook.com/669800396378750"
+    ],
+    "address": "Rajiv Gandhi Infotech Park 9, Plot No. 25/5 Near Capgemini Hinjewadi, Taluka",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59341174,
+    "lon": 73.6892963
+  },
+  {
+    "id": "3da06f07-0c21-489e-8b63-b4836d033c0b",
+    "name": "Apollo Pharmacy Pune Igate Patni",
+    "category": "pharmacy",
+    "phones": [
+      "+917710090488"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.apollopharmacy.in/medical-stores"
+    ],
+    "socials": null,
+    "address": "Plot No 44, Rajiv Gandhi Infotech Park, Hinjewadi, Phase 3, Igate Patni",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5966632,
+    "lon": 73.6930546
+  },
+  {
+    "id": "c71525fa-7de4-4abf-ab42-93a0e7c59fa5",
+    "name": "MJ’s Road Killer",
+    "category": "food_truck_stand",
+    "phones": [
+      "+919823342041"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/903988383129612"
+    ],
+    "address": "Cognizant Deccan Campus",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.594986943774,
+    "lon": 73.690279920689
+  },
+  {
+    "id": "e2b72512-5864-4dcd-9d7b-cbab8176233f",
+    "name": "KPIT Technologies",
+    "category": "software_development",
+    "phones": [
+      "+912067706000"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1669352086448058"
+    ],
+    "address": "MIDC-SEZ, Plot Number-17, Rajiv Gandhi Infotech Park",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59313936,
+    "lon": 73.68552264
+  },
+  {
+    "id": "a397048c-68b5-44b4-8342-449278a9191d",
+    "name": "Ascendas",
+    "category": "party_and_event_planning",
+    "phones": [
+      "+912066022828"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/152917445431520"
+    ],
+    "address": "Plot No 18, International Tech Park, Midc Phase 3, Rajiv Gandhi Infotech Park, Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59225444,
+    "lon": 73.68414332
+  },
+  {
+    "id": "a8b05086-6a81-4c52-ba10-836a4349ec4d",
+    "name": "Synechron Technologies Private Limited",
+    "category": "information_technology_company",
+    "phones": [
+      "+912042901000"
+    ],
+    "emails": null,
+    "websites": [
+      "http://www.synechron.com/"
+    ],
+    "socials": null,
+    "address": "Cedar Building Ascendas, Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Maan",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.592177,
+    "lon": 73.6845219
+  },
+  {
+    "id": "0ede871b-3c62-4e0c-af5c-06cd8619fdef",
+    "name": "Axis Bank",
+    "category": "atm",
+    "phones": [
+      "+9118605005555"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.axisbank.com/",
+      "https://branch.axisbank.com/axis-bank-atm-pune-99727-CITI126/Home"
+    ],
+    "socials": null,
+    "address": "Dlf It Park, Rajiv Gandhi Infotech Park",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.591682,
+    "lon": 73.683787
+  },
+  {
+    "id": "5cc1d74d-116f-4cca-806c-c11dd1ab62eb",
+    "name": "Fulcrum Worldwide",
+    "category": "software_development",
+    "phones": [
+      "+912066766000"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.fulcrumww.com"
+    ],
+    "socials": [
+      "https://www.facebook.com/1552467735074675"
+    ],
+    "address": "Fulcrum Worldwide, 23/4",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.5901817,
+    "lon": 73.68403448
+  },
+  {
+    "id": "a9eb8104-a1c2-428d-9956-bc9971430a6e",
+    "name": "Turf Up",
+    "category": "stadium_arena",
+    "phones": [
+      "+918181852121"
+    ],
+    "emails": [
+      "ryan@turfup.in"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/417444838800038"
+    ],
+    "address": "Next to Ostro Hotel , Wipro chowk Phase 2 Hinjewadi",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.591565286413,
+    "lon": 73.683371543884
+  },
+  {
+    "id": "573e7c6b-9f50-4089-8d82-10305a479fae",
+    "name": "Infosys Phase 3",
+    "category": "party_and_event_planning",
+    "phones": [
+      "+912039827000"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/144794392876249"
+    ],
+    "address": "ASCENDAS, Hinjawadi - Kasarsai Rd",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59120453,
+    "lon": 73.68223449
+  },
+  {
+    "id": "e7560ad0-3372-4874-860c-ccefec727492",
+    "name": "Aditi Restaurant",
+    "category": "restaurant",
+    "phones": [
+      "+917720879797"
+    ],
+    "emails": [
+      "aditipatner@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/116482356426207"
+    ],
+    "address": null,
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "afea67c3-110b-4df2-b4fb-61329953c7ce",
+    "name": "Fusion Music And Dance academy",
+    "category": "music_school",
+    "phones": [
+      "+919028388231"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/108989277344534"
+    ],
+    "address": null,
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "ad710eaf-0f8a-48f1-b73f-4049f47fb0b7",
+    "name": "Andhra Staples",
+    "category": "indian_restaurant",
+    "phones": [
+      "+917506279174"
+    ],
+    "emails": [
+      "katkamravi@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/101563211451017"
+    ],
+    "address": "Wakad",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "7f437e43-b96c-468a-abad-dbd94b7dda62",
+    "name": "Super Samosas",
+    "category": "fast_food_restaurant",
+    "phones": [
+      "+917757009412"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/220521302210090"
+    ],
+    "address": "Hotel Mahadev, Blueridge Paranjpe Schemes, Phase 1, Hinjewadi",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "d620eac8-2f51-4272-ae8f-1de42d2ccac2",
+    "name": "Iconic Design Studio",
+    "category": "interior_design",
+    "phones": [
+      "+919359229094"
+    ],
+    "emails": [
+      "iconicdesignstudio9@gmail.com"
+    ],
+    "websites": [
+      "https://iconicdesignstudio.co.in/"
+    ],
+    "socials": [
+      "https://www.facebook.com/110858907111984"
+    ],
+    "address": null,
+    "locality": "Mulshi",
+    "postcode": null,
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "95f46734-01e2-40fa-8a53-6644af7b38a0",
+    "name": "Cafe Royal Sip",
+    "category": "cafe",
+    "phones": [
+      "+919850028581"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/335671823677532"
+    ],
+    "address": "Cafe ROYAL SIP, below Royal Homes PG, besides Jambulkar Gym, Sakhare Casting Road, Hinjewadi.",
+    "locality": "Hinjawadi",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "fb8ab4e2-3d50-45cd-a31e-bc007be7aa27",
+    "name": "Khushbu Wadapav And Samosa Point",
+    "category": "fast_food_restaurant",
+    "phones": [
+      "+918669092389"
+    ],
+    "emails": [
+      "ag8862052@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/112477656902747"
+    ],
+    "address": "Khushbu Wadapav And Samosa Point ( Famous For Samosa)\\nlaxmi narayan mandir, Marunji Rd, Phase 1, Shinde Vasti, Ravet, Pimpri-Chinchwad, Maharashtra 411057\\n",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "04f3f78b-907c-4d89-a9f0-6f23654514dd",
+    "name": "Colours Preschool - Wakad",
+    "category": "day_care_preschool",
+    "phones": [
+      "+919850488299"
+    ],
+    "emails": [
+      "madhuri.dhere@yahoo.com"
+    ],
+    "websites": [
+      "https://coloursinnovationacademy.org/"
+    ],
+    "socials": [
+      "https://www.facebook.com/1447544558876118"
+    ],
+    "address": "Near Pink City, Opposite Club 29, Kaveri Nagar",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "e099ca51-028a-492b-9b7c-11470cc466d0",
+    "name": "The Delight Cafe Wakad",
+    "category": "fast_food_restaurant",
+    "phones": [
+      "+919665944104"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/113228296759034"
+    ],
+    "address": "Pristine Square, Shop No. 116, 1st Floor, Wakad",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "ffb935cf-d156-478a-83d4-d99f0c952ff8",
+    "name": "US Pizza Official",
+    "category": "pizza_restaurant",
+    "phones": [
+      "+9118604254444"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1965138890183956"
+    ],
+    "address": "TCS, Phase.3, RG info park, Hinwadi, Pune",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "6e7d8fec-d329-49ee-8864-c1314b7e1f01",
+    "name": "Cafe vintage kitchen",
+    "category": "cafe",
+    "phones": [
+      "+917498944236"
+    ],
+    "emails": [
+      "cafevintagekitchens@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/110937780415061"
+    ],
+    "address": "411057, Chinchwad, MH, India",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "74246a44-89f7-499d-9fe6-e3dab43f9e6c",
+    "name": "Lotus Salon Unisex - Hinjewadi",
+    "category": "beauty_salon",
+    "phones": [
+      "+919762084940"
+    ],
+    "emails": [
+      "urmilaramkambla@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/108940600682939"
+    ],
+    "address": null,
+    "locality": "Hinjawadi",
+    "postcode": null,
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "2c3188fb-45eb-449e-96ae-1e684fbbee66",
+    "name": "OM SAI Laundry services",
+    "category": "professional_service",
+    "phones": [
+      "+919665184504"
+    ],
+    "emails": [
+      "sachinbpatil2006@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/110139050545892"
+    ],
+    "address": "Sr. No.85/5, Main GAte of Akshar Elementa, Near Dange Chowk, Waked",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.59203,
+    "lon": 73.68183
+  },
+  {
+    "id": "ce1bc37b-8ecc-4d2e-83de-f086bc274396",
+    "name": "Atmosphere- Project by JRS Associates",
+    "category": "historic_site",
+    "phones": [
+      "+919922993500"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/2139683206253875"
+    ],
+    "address": "Ambegaon, Budruk ,Katraj Bypass",
+    "locality": "Mulshi",
+    "postcode": "411046",
+    "lat": 18.5921585,
+    "lon": 73.6822359
+  },
+  {
+    "id": "4c255d01-8f8f-4118-8f3f-334dd510c61c",
+    "name": "ADMUSE",
+    "category": "marketing_agency",
+    "phones": [
+      "+917517206221"
+    ],
+    "emails": null,
+    "websites": [
+      "https://admuse.io/?utm_source=Bing-Listing&utm_medium=organic"
+    ],
+    "socials": null,
+    "address": "407, White Square, Wakad-Hinjawadi Road, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.59288127468332,
+    "lon": 73.68261171426569
+  },
+  {
+    "id": "088090c7-f822-460a-a46e-62bf210dca3c",
+    "name": "On The House",
+    "category": "information_technology_company",
+    "phones": [
+      "+918329153989"
+    ],
+    "emails": null,
+    "websites": [
+      ""
+    ],
+    "socials": null,
+    "address": "Phase 3, Hinjewadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.589161,
+    "lon": 73.6809509
+  },
+  {
+    "id": "bb75202b-561b-436d-a114-364ddbccf799",
+    "name": "Fox IT",
+    "category": "information_technology_company",
+    "phones": [
+      "+918484844358"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.foxitgroup.com/"
+    ],
+    "socials": null,
+    "address": "Jk Infotech Rajiv Gandhi Midc Rd, Phase 1",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.589161,
+    "lon": 73.6809509
+  },
+  {
+    "id": "5c7ecb84-733a-4bc8-a59a-bcbe0b94f428",
+    "name": "Melange Residences",
+    "category": "lodging",
+    "phones": [
+      "+918669909910"
+    ],
+    "emails": null,
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/1708625462713031"
+    ],
+    "address": "सिराज दोकडिया मार्ग",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58912403,
+    "lon": 73.68081393
+  },
+  {
+    "id": "619dcf57-a5df-467a-9465-8029d1f1d6e0",
+    "name": "Shree astrology",
+    "category": "astrological_advising",
+    "phones": [
+      "+919049052775"
+    ],
+    "emails": [
+      "vandana.s.par@gmail.com"
+    ],
+    "websites": null,
+    "socials": [
+      "https://www.facebook.com/115055400316794"
+    ],
+    "address": "Anika Enclave, Bhoirwadi Rd, near Vitthal Mandir",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.58722332,
+    "lon": 73.68100073
+  },
+  {
+    "id": "ac49069a-e79e-4f1e-8a84-30ceaa68fed3",
+    "name": "Hindustan Petroleum Corporation Limited",
+    "category": "gas_station",
+    "phones": [
+      "+919527398340"
+    ],
+    "emails": null,
+    "websites": [
+      "https://petrolpump.hpretail.in/hindustan-petroleum-corporation-limited-waheguru-petroleum-petrol-pump-maan-pune-97186/Home?utm_source=locator&utm_medium=facebook"
+    ],
+    "socials": [
+      "https://www.facebook.com/100828718756192"
+    ],
+    "address": "30",
+    "locality": "Mulshi",
+    "postcode": "411057",
+    "lat": 18.585935,
+    "lon": 73.6810628
+  },
+  {
+    "id": "95270243-c1f0-4d3b-9e47-00d7fa1d1c8f",
+    "name": "Bank of Maharashtra",
+    "category": "bank_or_credit_union",
+    "phones": [
+      "+9118002334526"
+    ],
+    "emails": null,
+    "websites": [
+      "https://branch-atm-locator.bankofmaharashtra.in/bank-of-maharashtra-marunje-public-sector-bank-marunje-pune-98908/Home?utm_source=locator&utm_medium=bing"
+    ],
+    "socials": null,
+    "address": "Alard Group of Institute, Marunje",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5853201,
+    "lon": 73.6803401
+  },
+  {
+    "id": "438d5b81-a062-4024-a1d8-db99ae0f80b7",
+    "name": "Marquardt India Private Limited",
+    "category": "electronics_store",
+    "phones": [
+      "+912066938000"
+    ],
+    "emails": null,
+    "websites": [
+      "https://in.marquardt.com/"
+    ],
+    "socials": null,
+    "address": "Plot No.21/3, Rajiv Gandhi Infotech Park (SEZ), Hinjawadi Phase 3, Hinjawadi – Maan, Village – Maan, Taluka – Mulshi",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.585313080855,
+    "lon": 73.6803453543219
+  },
+  {
+    "id": "7e2a96f7-b708-4577-9b40-2865e5300fbf",
+    "name": "Zee Institute of Media Arts (ZIMA) - Mulshi",
+    "category": "student_union",
+    "phones": [
+      "+919823087861"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.singleinterface.com/storepages/zee-institute-of-media-arts-zima-mulshi-educational-institution-mulshi-pune-534486"
+    ],
+    "socials": null,
+    "address": "No 810, Gera Imperium Rise, Mulshi,Infotech Park, Hinjewadi Haveli",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.585317,
+    "lon": 73.680341
+  },
+  {
+    "id": "7e6d3be5-6ff9-4f82-a8f9-648bc8d8aaad",
+    "name": "Majha Ghar FOUNDATION- Apna Ghar Ashram Pune",
+    "category": null,
+    "phones": [
+      "+917498550554"
+    ],
+    "emails": null,
+    "websites": [
+      "https://majhaghar.org/"
+    ],
+    "socials": null,
+    "address": "Plot no.50, Behind Gurukrupa Hospital, Near Brahma PG, Laxmi Chowk, Marunji Road, Hinjewadi Phase 1",
+    "locality": "Pune",
+    "postcode": "411057",
+    "lat": 18.5853157,
+    "lon": 73.68034363
+  },
+  {
+    "id": "bdb80af6-0d38-49d6-8981-b92bc71f95eb",
+    "name": "Top B2B Lead Generation Company in India | VSynergize Outsourcing",
+    "category": "information_technology_company",
+    "phones": [
+      "+912067959718"
+    ],
+    "emails": null,
+    "websites": [
+      "https://vsynergizeoutsourcing.com/contact-us/"
+    ],
+    "socials": null,
+    "address": "Ground Floor- IT - 6 Build at Flagship Infra Pvt. Ltd, IT & Ites Special Economic Zone, 4/6 Rajiv Gandhi Infotech Park – Phase-I",
+    "locality": "Hinjewadi, Pune",
+    "postcode": "411057",
+    "lat": 18.5853157,
+    "lon": 73.68034363
+  },
+  {
+    "id": "13c3007e-6d48-422f-b847-0980b8f0a74f",
+    "name": "Ivas Modular Kitchen & Wardrobe - NeoPhoenix Solutions LLP",
+    "category": null,
+    "phones": [
+      "+919900080007"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.ivas.homes/modular-kitchen/"
+    ],
+    "socials": null,
+    "address": "Grd Flr, B Bldg, Ganga Osian Square, Showroom No 3, Beside Surya Electronics",
+    "locality": "Kaspate Wasti, Pune",
+    "postcode": "411057",
+    "lat": 18.5853157,
+    "lon": 73.68034363
+  },
+  {
+    "id": "98fb702e-c715-4b07-850d-ce4cc5439ccf",
+    "name": "Dana Service and Assembly Center (SAC) India",
+    "category": "information_technology_company",
+    "phones": [
+      "+912066902165"
+    ],
+    "emails": null,
+    "websites": [
+      "https://www.dana-industrial.com/map/sac-india/"
+    ],
+    "socials": null,
+    "address": "279, Hinjawadi Phase II, Hinjawadi Rajiv Gandhi Infotech Park, Hinjawadi",
+    "locality": "Pimpri-Chinchwad",
+    "postcode": "411057",
+    "lat": 18.5853157,
+    "lon": 73.68034363
+  }
+]

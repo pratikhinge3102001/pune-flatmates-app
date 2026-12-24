@@ -230,7 +230,7 @@ export default function AdminPage() {
   const [osmLimit, setOsmLimit] = useState(20);
   const [osmReverseGeo, setOsmReverseGeo] = useState(false);
   const [overturePayload, setOverturePayload] = useState("");
-  const [overtureTarget, setOvertureTarget] = useState<"auto" | "service" | "pg">("auto");
+  const [overtureTarget, setOvertureTarget] = useState<"auto" | "service" | "pg" | "flat">("auto");
   const [osmBusy, setOsmBusy] = useState(false);
 
   async function handleOsmImport(e: React.FormEvent) {
@@ -727,12 +727,13 @@ export default function AdminPage() {
                     <label className="block font-semibold mb-1">Import Target</label>
                     <select
                       value={overtureTarget}
-                      onChange={(e) => setOvertureTarget(e.target.value as "auto" | "service" | "pg")}
+                      onChange={(e) => setOvertureTarget(e.target.value as "auto" | "service" | "pg" | "flat")}
                       className="w-full border rounded-lg px-2.5 py-2"
                     >
                       <option value="auto">Auto-detect (Services &amp; PGs)</option>
                       <option value="service">Force Local Services</option>
                       <option value="pg">Force PG / Hostel Listings</option>
+                      <option value="flat">Force Flat / Apartment Listings</option>
                     </select>
                   </div>
                 </div>
