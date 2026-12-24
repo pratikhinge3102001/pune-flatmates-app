@@ -28,22 +28,27 @@ export default function ListingDetailPage() {
       if (!data) return;
       const row = data as Listing;
       setListing(row);
-      if (!user) return;
-      const isOwner = row.owner_id === user.id;
       const isOpenPg = row.listing_category === "pg" && row.status !== "filled";
-      if (isOwner || isAdmin || isOpenPg || (!row.hide_contact && row.status !== "filled")) {
+      if (isOpenPg) {
         setCanSee(true);
       }
-      const { data: rq } = await supabase
-        .from("contact_requests")
-        .select("*")
-        .eq("listing_id", id)
-        .eq("requester_id", user.id)
-        .maybeSingle();
-      if (rq) {
-        const reqRow = rq as ContactRequest;
-        setMyReq(reqRow);
-        if (reqRow.status === "approved" && row.status !== "filled") setCanSee(true);
+      if (!user) return;
+      const isOwner = row.owner_id === user.id;
+      if (isOwner || isAdmin || isOpenPg) {
+        setCanSee(true);
+      }
+      if (row.listing_category !== "pg") {
+        const { data: rq } = await supabase
+          .from("contact_requests")
+          .select("*")
+          .eq("listing_id", id)
+          .eq("requester_id", user.id)
+          .maybeSingle();
+        if (rq) {
+          const reqRow = rq as ContactRequest;
+          setMyReq(reqRow);
+          if (reqRow.status === "approved" && row.status !== "filled") setCanSee(true);
+        }
       }
     });
   }, [id, authReady, user, isAdmin]);
@@ -276,10 +281,10 @@ export default function ListingDetailPage() {
                 No phone or email listed for this property yet — check the address or map above.
               </p>
             );
-          })() : listing.listing_category === "pg" && !user ? (
+          })() : !user ? (
             <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">
-                Sign in to view this PG&apos;s phone number, email &amp; full address.
+                Sign in to request contact details &amp; exact flat address from the poster.
               </span>
               <a
                 href={`/login?next=/listings/${id}`}

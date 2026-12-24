@@ -36,7 +36,7 @@ export function ServiceDetailView({
   const [service, setService] = useState<ServiceProvider>(initialService);
   const [myReq, setMyReq] = useState<ServiceContactRequest | null>(null);
   const [reviews, setReviews] = useState<ServiceReview[]>([]);
-  const [canSee, setCanSee] = useState<boolean>(Boolean(user));
+  const [canSee, setCanSee] = useState<boolean>(true);
   const [reqMsg, setReqMsg] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -76,8 +76,10 @@ export function ServiceDetailView({
     const revRows = (revData || []) as ServiceReview[];
     setReviews(revRows);
 
+    // Services full address & contact details are open publicly (no login required)
+    setCanSee(true);
+
     if (!user) {
-      setCanSee(false);
       return;
     }
 
@@ -87,9 +89,6 @@ export function ServiceDetailView({
       setRating(mineRev.rating);
       setComment(mineRev.comment || "");
     }
-
-    // All logged-in users can view service full address & contact details if available
-    setCanSee(true);
     return;
   }
 
