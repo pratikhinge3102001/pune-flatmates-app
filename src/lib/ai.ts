@@ -23,10 +23,15 @@ export function truncateForAi(text: string): string {
 
 export function stripPrivateContacts(text: string): string {
   return String(text || "")
+    .replace(/\[Imported from Telegram:[^\]]*\]/gi, "")
+    .replace(/https?:\/\/(?:t\.me|telegram\.me)\/[^\s]+/gi, "")
+    .replace(/\b(?:t\.me|telegram\.me)\/[^\s]+/gi, "")
+    .replace(/(?:^|\s)@[a-zA-Z0-9_]{4,}/g, "")
     .replace(/https?:\/\/(?:api\.)?wa\.me\/[^\s]+/gi, "[WhatsApp link removed]")
     .replace(/\bwa\.me\/[^\s]+/gi, "[WhatsApp link removed]")
     .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, "[phone hidden]")
     .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[email hidden]")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 

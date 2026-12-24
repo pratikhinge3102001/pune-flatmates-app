@@ -202,13 +202,24 @@ export function parseTelegramPost(
     areaName
   ).slice(0, 120);
 
+  // Strip Telegram channel links / handles from public title & description
+  const cleanText = text
+    .replace(/\[Imported from Telegram:[^\]]*\]/gi, "")
+    .replace(/https?:\/\/(?:t\.me|telegram\.me)\/[^\s]+/gi, "")
+    .replace(/\b(?:t\.me|telegram\.me)\/[^\s]+/gi, "")
+    .replace(/(?:^|\s)@[a-zA-Z0-9_]{4,}/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
   // Title: first non-empty line trimmed, or fallback
-  const firstLine = lines.find((l) => l.length >= 5);
+  const cleanLines = cleanText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const firstLine = cleanLines.find((l) => l.length >= 5);
   const title = (firstLine || `${areaName} ${room_type.replace("_", " ")} room`).slice(0, 100);
 
-  const description = opts?.sourceUrl
-    ? `${text}\n\n[Imported from Telegram: ${opts.sourceUrl}]`
-    : text;
+  const description = cleanText;
 
   return {
     sourceId: opts?.sourceId,
