@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/AppShell";
 import { LocationMap } from "@/components/LocationMap";
+import { PaginationBar } from "@/components/PaginationBar";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -34,6 +35,8 @@ export function ServicesFeed({
   const [gender, setGender] = useState("all");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"top" | "contact" | "rating" | "newest" | "price_asc">("top");
+  const [page, setPage] = useState(1);
   const [mapServiceId, setMapServiceId] = useState<string | null>(null);
   const [activeService, setActiveService] = useState<ServiceProvider | null>(null);
   const [aiQuery, setAiQuery] = useState("");
@@ -132,6 +135,37 @@ export function ServicesFeed({
     return true;
   });
 
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === "contact") {
+      const aHas = a.phone || a.whatsapp || a.email ? 1 : 0;
+      const bHas = b.phone || b.whatsapp || b.email ? 1 : 0;
+      if (bHas !== aHas) return bHas - aHas;
+    }
+    if (sortBy === "rating" || sortBy === "top") {
+      if (sortBy === "top" && b.is_verified !== a.is_verified) {
+        return b.is_verified ? 1 : -1;
+      }
+      const aScore = Number(a.avg_rating || 0) * 10 + Number(a.review_count || 0);
+      const bScore = Number(b.avg_rating || 0) * 10 + Number(b.review_count || 0);
+      if (bScore !== aScore) return bScore - aScore;
+    }
+    if (sortBy === "price_asc") {
+      const ap = a.starting_price ?? Number.MAX_SAFE_INTEGER;
+      const bp = b.starting_price ?? Number.MAX_SAFE_INTEGER;
+      if (ap !== bp) return ap - bp;
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+
+  const PAGE_SIZE = 24;
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [areaQuery, category, mode, gender, verifiedOnly, query, sortBy]);
+
   const hasFilters = Boolean(
     areaQuery.trim() || category !== "all" || mode !== "all" || gender !== "all" || verifiedOnly || query.trim()
   );
@@ -170,7 +204,7 @@ export function ServicesFeed({
           <div className="max-w-xl space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] font-semibold tracking-wide">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>PuneSettle Services &bull; {initialServices.length} live providers</span>
+              <span>PuneSettle Services &bull; {services.length} live providers</span>
             </div>
             <h1 className="text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
               Trusted Day-to-Day Local Services
@@ -325,8 +359,31 @@ export function ServicesFeed({
         )}
       </div>
 
+      {/* Compact Summary + Sort Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-600 dark:text-slate-400">
+          {sorted.length === 0
+            ? "0 matching services"
+            : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(sorted.length, safePage * PAGE_SIZE)} of ${sorted.length} services`}
+        </span>
+        <div className="flex items-center gap-2">
+          <label className="text-slate-500 dark:text-slate-400 font-medium">Sort:</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "top" | "contact" | "rating" | "newest" | "price_asc")}
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="top">🔥 Top Verified &amp; Rated</option>
+            <option value="contact">📞 With Phone / Email First</option>
+            <option value="rating">⭐ Highest Rated</option>
+            <option value="newest">🆕 Newest First</option>
+            <option value="price_asc">💰 Price: Low to High</option>
+          </select>
+        </div>
+      </div>
+
       {/* Results Grid or Empty State */}
-      {filtered.length === 0 ? (
+      {sorted.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center space-y-3">
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {supabaseConfigured
@@ -341,8 +398,9 @@ export function ServicesFeed({
           </Link>
         </div>
       ) : (
+        <>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((s) => {
+          {paginated.map((s) => {
             const cat = getServiceCategory(s.category);
             const hasShopMap = Boolean(s.lat && s.lng);
             const showMap = mapServiceId === s.id;
@@ -449,6 +507,15 @@ export function ServicesFeed({
             );
           })}
         </div>
+        <PaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={sorted.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+          label="services"
+        />
+        </>
       )}
 
       {/* Detail Modal (portaled to document.body so it always centers in the viewport) */}

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LocationMap } from "@/components/LocationMap";
+import { PaginationBar } from "@/components/PaginationBar";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
@@ -35,6 +36,8 @@ export function HomeFeed({
   const [gender, setGender] = useState("all");
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
   const [maxRent, setMaxRent] = useState(40000);
+  const [sortBy, setSortBy] = useState<"newest" | "verified" | "rent_asc" | "rent_desc">("newest");
+  const [page, setPage] = useState(1);
   const [mapListing, setMapListing] = useState<Listing | null>(null);
   const [aiQuery, setAiQuery] = useState("");
   const [aiSummary, setAiSummary] = useState("");
@@ -90,6 +93,32 @@ export function HomeFeed({
 
   const flatCount = initialListings.filter((l) => (l.listing_category || "flat") === "flat").length;
   const pgCount = initialListings.filter((l) => l.listing_category === "pg").length;
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === "verified") {
+      const av = a.profiles?.verified ? 1 : 0;
+      const bv = b.profiles?.verified ? 1 : 0;
+      if (bv !== av) return bv - av;
+    }
+    if (sortBy === "rent_asc") {
+      const ar = a.rent > 0 ? a.rent : Number.MAX_SAFE_INTEGER;
+      const br = b.rent > 0 ? b.rent : Number.MAX_SAFE_INTEGER;
+      if (ar !== br) return ar - br;
+    }
+    if (sortBy === "rent_desc") {
+      if (b.rent !== a.rent) return b.rent - a.rent;
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+
+  const PAGE_SIZE = 24;
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [category, areaQuery, gender, noBrokerOnly, maxRent, sortBy]);
+
   const hasFilters = Boolean(areaQuery.trim() || gender !== "all" || noBrokerOnly || maxRent !== 40000);
 
   return (
@@ -276,15 +305,38 @@ export function HomeFeed({
         )}
       </div>
 
-      {filtered.length === 0 ? (
+      {/* Summary & Sort Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-600 dark:text-slate-400">
+          {sorted.length === 0
+            ? "0 matching listings"
+            : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(sorted.length, safePage * PAGE_SIZE)} of ${sorted.length} listings`}
+        </span>
+        <div className="flex items-center gap-2">
+          <label className="text-slate-500 dark:text-slate-400 font-medium">Sort:</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "newest" | "verified" | "rent_asc" | "rent_desc")}
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="newest">🆕 Newest First</option>
+            <option value="verified">✅ Verified Owners First</option>
+            <option value="rent_asc">💰 Rent: Low to High</option>
+            <option value="rent_desc">💰 Rent: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      {sorted.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
           {supabaseConfigured
             ? "No matching listings yet. Try clearing filters or post a room!"
             : "Connect Supabase in .env.local to load live listings."}
         </div>
       ) : (
+        <>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((l) => {
+          {paginated.map((l) => {
             const cover = l.listing_photos?.[0]?.public_url;
             return (
               <article
@@ -445,6 +497,15 @@ export function HomeFeed({
             );
           })}
         </div>
+        <PaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          totalItems={sorted.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+          label="listings"
+        />
+        </>
       )}
     </div>
   );
