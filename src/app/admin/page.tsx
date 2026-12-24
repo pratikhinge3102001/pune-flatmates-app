@@ -1733,7 +1733,9 @@ export default function AdminPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
                     {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
-                    {detailModal.data.email && <span><strong>Email:</strong> {detailModal.data.email}</span>}
+                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && (
+                      <span><strong>Email:</strong> {detailModal.data.email}</span>
+                    )}
                   </div>
                 </div>
                 <AiRiskBadge
@@ -1771,7 +1773,9 @@ export default function AdminPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
                     {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
-                    {detailModal.data.email && <span className="break-all"><strong>Email:</strong> {detailModal.data.email}</span>}
+                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && (
+                      <span className="break-all"><strong>Email:</strong> {detailModal.data.email}</span>
+                    )}
                     <span><strong>Privacy:</strong> {detailModal.data.hide_contact ? "Hidden until approved" : "Public shop"}</span>
                   </div>
                   {detailModal.data.source_ref && (
@@ -1820,7 +1824,9 @@ export default function AdminPage() {
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
                       {detailModal.data.listings.phone && <span><strong>Phone:</strong> {detailModal.data.listings.phone}</span>}
                       {detailModal.data.listings.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.listings.whatsapp}</span>}
-                      {detailModal.data.listings.email && <span><strong>Email:</strong> {detailModal.data.listings.email}</span>}
+                      {detailModal.data.listings.email && !detailModal.data.listings.email.toLowerCase().endsWith("@punesettle.local") && (
+                        <span><strong>Email:</strong> {detailModal.data.listings.email}</span>
+                      )}
                     </div>
                   </div>
                 )}

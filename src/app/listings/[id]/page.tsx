@@ -243,25 +243,36 @@ export default function ListingDetailPage() {
             ⚠️ {SCAM_WARNING}
           </div>
 
-          {canSee ? (
-            <div className="grid sm:grid-cols-3 gap-2 pt-2">
-              {listing.phone && (
-                <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                  📞 Call: {listing.phone}
-                </a>
-              )}
-              {listing.whatsapp && (
-                <a href={`https://wa.me/${listing.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-green-600 text-white hover:bg-green-700">
-                  💬 WhatsApp: {listing.whatsapp}
-                </a>
-              )}
-              {listing.email && (
-                <a href={`mailto:${listing.email}`} className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-teal-600 text-white hover:bg-teal-700 truncate">
-                  ✉️ {listing.email}
-                </a>
-              )}
-            </div>
-          ) : listing.listing_category === "pg" && !user ? (
+          {canSee ? (() => {
+            const realEmail =
+              listing.email && !listing.email.toLowerCase().endsWith("@punesettle.local")
+                ? listing.email
+                : null;
+            const hasAnyContact = Boolean(listing.phone || listing.whatsapp || realEmail);
+            return hasAnyContact ? (
+              <div className="grid sm:grid-cols-3 gap-2 pt-2">
+                {listing.phone && (
+                  <a href={`tel:${listing.phone}`} className="text-center text-sm font-semibold py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    📞 Call: {listing.phone}
+                  </a>
+                )}
+                {listing.whatsapp && (
+                  <a href={`https://wa.me/${listing.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                    💬 WhatsApp: {listing.whatsapp}
+                  </a>
+                )}
+                {realEmail && (
+                  <a href={`mailto:${realEmail}`} className="text-center text-sm font-semibold py-2 px-3 rounded-lg bg-teal-600 text-white hover:bg-teal-700 truncate">
+                    ✉️ {realEmail}
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                No phone or email listed for this property yet — check the address or map above.
+              </p>
+            );
+          })() : listing.listing_category === "pg" && !user ? (
             <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">
                 Sign in to view this PG&apos;s phone number, email &amp; full address.
