@@ -142,7 +142,7 @@ export default function AdminPage() {
   }
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
-  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft" | "bulk_paste">("osm_pgs");
+  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft" | "bulk_paste" | "tg_seekers">("osm_pgs");
   const [pgLocality, setPgLocality] = useState("Wakad");
   const [pgCustomQuery, setPgCustomQuery] = useState("");
   const [pgRadius, setPgRadius] = useState(3000);
@@ -150,6 +150,19 @@ export default function AdminPage() {
   const [tgDraftChannel, setTgDraftChannel] = useState("");
   const [tgDraftLimit, setTgDraftLimit] = useState(15);
   const [bulkPasteText, setBulkPasteText] = useState("");
+  const [seekerLeads, setSeekerLeads] = useState<
+    {
+      postId: string;
+      channel: string;
+      sourceUrl: string;
+      areaName: string;
+      budget: string | null;
+      gender: string | null;
+      snippet: string;
+      suggestedReply: string;
+    }[]
+  >([]);
+  const [copiedLeadId, setCopiedLeadId] = useState<string | null>(null);
   const [roomImportBusy, setRoomImportBusy] = useState(false);
 
   useEffect(() => {
@@ -209,6 +222,15 @@ export default function AdminPage() {
         setMsg("Syncing public Telegram channel(s) into Pending Review...");
         endpoint = "/api/admin/import/telegram-rooms";
         payload = { channel: tgDraftChannel, limit: tgDraftLimit };
+      } else if (roomImportMode === "tg_seekers") {
+        try {
+          localStorage.setItem("ps-admin-tg-channels", tgDraftChannel);
+        } catch {
+          // ignore
+        }
+        setMsg("Scanning public Telegram channel(s) for room seeker leads...");
+        endpoint = "/api/admin/import/telegram-seekers";
+        payload = { channel: tgDraftChannel, limit: Math.max(20, tgDraftLimit) };
       } else {
         setMsg("Parsing & drafting multiple flat/PG posts into Pending Review...");
         endpoint = "/api/admin/import/bulk-paste";
@@ -223,6 +245,9 @@ export default function AdminPage() {
       const json = await res.json();
       if (!res.ok) {
         setMsg(json.error || "Import failed.");
+      } else if (roomImportMode === "tg_seekers") {
+        setSeekerLeads(json.leads || []);
+        setMsg(`Found ${json.count || 0} seeker lead(s) across ${(json.channels || []).length} channel(s). Copy a reply below to invite them to PuneSettle!`);
       } else {
         setMsg(
           `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
@@ -1223,6 +1248,13 @@ export default function AdminPage() {
           >
             📋 Bulk Multi-Post Paste
           </button>
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("tg_seekers")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "tg_seekers" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            🎯 Seeker Leads (TG)
+          </button>
         </div>
 
         <form onSubmit={handleRoomAutoImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
@@ -1272,7 +1304,7 @@ export default function AdminPage() {
             </>
           )}
 
-          {roomImportMode === "tg_draft" && (
+          {(roomImportMode === "tg_draft" || roomImportMode === "tg_seekers") && (
             <>
               <div className="sm:col-span-3">
                 <label className="block font-semibold mb-1">
@@ -1318,7 +1350,7 @@ export default function AdminPage() {
           )}
 
           <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-            {roomImportMode !== "tg_draft" && roomImportMode !== "bulk_paste" ? (
+            {roomImportMode !== "tg_draft" && roomImportMode !== "bulk_paste" && roomImportMode !== "tg_seekers" ? (
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1336,10 +1368,73 @@ export default function AdminPage() {
               disabled={roomImportBusy}
               className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
             >
-              {roomImportBusy ? "Importing..." : "Fetch & Save Pending Drafts"}
+              {roomImportBusy
+                ? "Running..."
+                : roomImportMode === "tg_seekers"
+                  ? "Find Seeker Leads"
+                  : "Fetch & Save Pending Drafts"}
             </button>
           </div>
         </form>
+
+        {roomImportMode === "tg_seekers" && seekerLeads.length > 0 && (
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Found {seekerLeads.length} Seeker Lead(s) — reply on Telegram with your matching PuneSettle area link:
+            </div>
+            <div className="grid gap-2.5 max-h-96 overflow-y-auto pr-1">
+              {seekerLeads.map((lead) => (
+                <div
+                  key={lead.postId}
+                  className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-bold">
+                        📍 {lead.areaName}
+                      </span>
+                      {lead.budget && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-semibold">
+                          💰 {lead.budget}
+                        </span>
+                      )}
+                      {lead.gender && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 font-semibold">
+                          {lead.gender}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-slate-400">@{lead.channel}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={lead.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+                      >
+                        Open Post ↗
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(lead.suggestedReply);
+                          setCopiedLeadId(lead.postId);
+                          setTimeout(() => setCopiedLeadId(null), 2000);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold transition"
+                      >
+                        {copiedLeadId === lead.postId ? "✓ Copied Reply!" : "📋 Copy Reply"}
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300 whitespace-pre-line line-clamp-3">
+                    {lead.snippet}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Free Telegram Importer */}

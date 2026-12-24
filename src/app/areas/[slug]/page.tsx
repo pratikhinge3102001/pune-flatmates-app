@@ -326,6 +326,24 @@ export default async function AreaLandingPage({
         )}
       </section>
 
+      {/* Seeker Conversion CTA */}
+      <section className="rounded-2xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-bold text-teal-900 dark:text-teal-200">
+            🔍 Still looking for a room or flatmate in {area.name}?
+          </h2>
+          <p className="text-xs text-teal-800/85 dark:text-teal-300/80">
+            Post your budget &amp; preferred move-in date once — let verified flatmates &amp; owners contact you directly.
+          </p>
+        </div>
+        <Link
+          href="/seekers"
+          className="shrink-0 text-center px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition"
+        >
+          Post Requirement (Free) →
+        </Link>
+      </section>
+
       {/* Nearby Areas Internal SEO Links */}
       <section className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
         <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">
