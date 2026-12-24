@@ -29,27 +29,52 @@ export default async function ServicesPage() {
   if (supabaseConfigured) {
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("service_providers_public")
-        .select("*")
-        .eq("status", "live")
-        .order("is_verified", { ascending: false })
-        .order("created_at", { ascending: false });
-      if (!error && data) {
-        initialServices = data as ServiceProvider[];
-      } else {
-        // Fallback if SSR auth cookie JWT is expired (Server Components cannot refresh cookies)
-        const { createClient: createAnonClient } = await import("@supabase/supabase-js");
-        const anon = createAnonClient(supabaseUrl!, supabaseKey!);
-        const { data: anonData } = await anon
+      const [p1, p2] = await Promise.all([
+        supabase
           .from("service_providers_public")
           .select("*")
           .eq("status", "live")
           .order("is_verified", { ascending: false })
-          .order("created_at", { ascending: false });
-        if (anonData) {
-          initialServices = anonData as ServiceProvider[];
-        }
+          .order("created_at", { ascending: false })
+          .range(0, 999),
+        supabase
+          .from("service_providers_public")
+          .select("*")
+          .eq("status", "live")
+          .order("is_verified", { ascending: false })
+          .order("created_at", { ascending: false })
+          .range(1000, 1999),
+      ]);
+
+      if (!p1.error && p1.data) {
+        initialServices = [
+          ...(p1.data as ServiceProvider[]),
+          ...((p2.data || []) as ServiceProvider[]),
+        ];
+      } else {
+        // Fallback if SSR auth cookie JWT is expired (Server Components cannot refresh cookies)
+        const { createClient: createAnonClient } = await import("@supabase/supabase-js");
+        const anon = createAnonClient(supabaseUrl!, supabaseKey!);
+        const [a1, a2] = await Promise.all([
+          anon
+            .from("service_providers_public")
+            .select("*")
+            .eq("status", "live")
+            .order("is_verified", { ascending: false })
+            .order("created_at", { ascending: false })
+            .range(0, 999),
+          anon
+            .from("service_providers_public")
+            .select("*")
+            .eq("status", "live")
+            .order("is_verified", { ascending: false })
+            .order("created_at", { ascending: false })
+            .range(1000, 1999),
+        ]);
+        initialServices = [
+          ...((a1.data || []) as ServiceProvider[]),
+          ...((a2.data || []) as ServiceProvider[]),
+        ];
       }
     } catch {
       initialServices = [];

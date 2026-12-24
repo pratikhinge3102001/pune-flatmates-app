@@ -27,15 +27,18 @@ export function ServiceDetailView({
   initialService,
   isModal = false,
   onClose,
+  onSelectService,
 }: {
   initialService: ServiceProvider;
   isModal?: boolean;
   onClose?: () => void;
+  onSelectService?: (svc: ServiceProvider) => void;
 }) {
   const { user, isAdmin, authReady } = useAuth();
   const [service, setService] = useState<ServiceProvider>(initialService);
   const [myReq, setMyReq] = useState<ServiceContactRequest | null>(null);
   const [reviews, setReviews] = useState<ServiceReview[]>([]);
+  const [similarServices, setSimilarServices] = useState<ServiceProvider[]>([]);
   const [canSee, setCanSee] = useState<boolean>(true);
   const [reqMsg, setReqMsg] = useState("");
   const [rating, setRating] = useState(5);
@@ -58,7 +61,7 @@ export function ServiceDetailView({
     if (!isSupabaseConfigured()) return;
     const supabase = createClient();
 
-    const [{ data: fresh }, { data: revData }] = await Promise.all([
+    const [{ data: fresh }, { data: revData }, { data: simData }] = await Promise.all([
       supabase
         .from("service_providers_public")
         .select("*")
@@ -69,12 +72,35 @@ export function ServiceDetailView({
         .select("*, profiles(full_name, verified)")
         .eq("service_id", initialService.id)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("service_providers_public")
+        .select("*")
+        .eq("status", "live")
+        .eq("category", initialService.category)
+        .neq("id", initialService.id)
+        .order("is_verified", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(20),
     ]);
 
     const current = (fresh as ServiceProvider | null) || initialService;
     setService(current);
     const revRows = (revData || []) as ServiceReview[];
     setReviews(revRows);
+
+    // Prioritize similar services in the same area/locality, then with phone numbers
+    const myAreas = new Set((current.areas_served || []).map((a) => a.toLowerCase()));
+    const rankedSimilar = ((simData || []) as ServiceProvider[])
+      .sort((a, b) => {
+        const aMatch = (a.areas_served || []).some((x) => myAreas.has(x.toLowerCase())) ? 1 : 0;
+        const bMatch = (b.areas_served || []).some((x) => myAreas.has(x.toLowerCase())) ? 1 : 0;
+        if (bMatch !== aMatch) return bMatch - aMatch;
+        const aPhone = a.phone || a.whatsapp ? 1 : 0;
+        const bPhone = b.phone || b.whatsapp ? 1 : 0;
+        return bPhone - aPhone;
+      })
+      .slice(0, 4);
+    setSimilarServices(rankedSimilar);
 
     // Services full address & contact details are open publicly (no login required)
     setCanSee(true);
@@ -535,6 +561,65 @@ export function ServiceDetailView({
           </div>
         )}
       </div>
+
+      {/* Similar Services Nearby */}
+      {similarServices.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">
+              {cat.icon} Similar {cat.label} Nearby
+            </h2>
+            <Link
+              href="/services"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline"
+            >
+              See all →
+            </Link>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            {similarServices.map((sim) => {
+              const areaText = (sim.areas_served || []).slice(0, 2).map(areaSlugToName).join(", ") || sim.city;
+              const inner = (
+                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 bg-slate-50/70 dark:bg-slate-800/50 transition text-left space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white line-clamp-1">
+                      {sim.business_name}
+                    </span>
+                    {sim.is_verified && <VerifiedBadge />}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                    📍 {areaText}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                    <span className="font-bold text-teal-700 dark:text-teal-300">
+                      {formatServicePrice(sim.starting_price, sim.pricing_unit)}
+                    </span>
+                    {sim.phone && (
+                      <span className="text-slate-600 dark:text-slate-300 font-semibold truncate">
+                        📞 {sim.phone}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+              return onSelectService ? (
+                <button
+                  key={sim.id}
+                  type="button"
+                  onClick={() => onSelectService(sim)}
+                  className="w-full"
+                >
+                  {inner}
+                </button>
+              ) : (
+                <Link key={sim.id} href={`/services/${sim.id}`} className="block">
+                  {inner}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
