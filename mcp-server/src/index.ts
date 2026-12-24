@@ -114,6 +114,56 @@ server.tool(
 );
 
 server.tool(
+  "import_geoapify_places",
+  "Fetch public shops, hospitals, banks, services, or PGs/hostels from Geoapify Places API (free 3,000 req/day) with phone/email when available and save as pending_review drafts.",
+  {
+    locality: z.string().describe("Pune/PCMC locality name (e.g., Wakad, Baner, Kothrud, Hinjewadi)"),
+    category: z.string().describe("App category (hospital_clinic, pharmacy, bank_atm, grocery_supermarket, restaurant_cafe, salon_barber, pg, shop, etc.)"),
+    target: z.enum(["service", "pg"]).optional().default("service").describe("Save into services ('service') or PG listings ('pg')"),
+    radius_meters: z.number().int().min(300).max(5000).optional().default(2500),
+    limit: z.number().int().min(1).max(100).optional().default(30),
+  },
+  async ({ locality, category, target, radius_meters, limit }) => {
+    const result = await callAdminApi("/api/admin/import/geoapify", "POST", {
+      locality,
+      category,
+      target,
+      radius_meters,
+      limit,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "import_foursquare_places",
+  "Fetch public shops, clinics, banks, services, or PGs/hostels from Foursquare Places API (includes phone, email, website, timings) and save as pending_review drafts.",
+  {
+    locality: z.string().describe("Pune/PCMC locality name (e.g., Wakad, Baner, Kothrud, Hinjewadi)"),
+    category: z.string().describe("App category or search term"),
+    custom_query: z.string().optional().describe("Optional custom search keyword (e.g., 'dentist', 'girls PG', 'HDFC bank')"),
+    target: z.enum(["service", "pg"]).optional().default("service").describe("Save into services ('service') or PG listings ('pg')"),
+    radius_meters: z.number().int().min(300).max(5000).optional().default(2500),
+    limit: z.number().int().min(1).max(50).optional().default(25),
+  },
+  async ({ locality, category, custom_query, target, radius_meters, limit }) => {
+    const result = await callAdminApi("/api/admin/import/foursquare", "POST", {
+      locality,
+      category,
+      custom_query,
+      target,
+      radius_meters,
+      limit,
+    });
+    return {
+      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+    };
+  }
+);
+
+server.tool(
   "parse_and_draft_post",
   "Parse permissioned WhatsApp/Telegram text into a privacy-stripped, AI-pre-moderated pending_review draft.",
   {

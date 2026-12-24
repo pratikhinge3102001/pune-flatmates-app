@@ -52,7 +52,7 @@ export default function AdminPage() {
   const [detailModal, setDetailModal] = useState<AdminDetailItem | null>(null);
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
-  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "tg_draft">("osm_pgs");
+  const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft">("osm_pgs");
   const [pgLocality, setPgLocality] = useState("Wakad");
   const [pgCustomQuery, setPgCustomQuery] = useState("");
   const [pgRadius, setPgRadius] = useState(3000);
@@ -73,6 +73,27 @@ export default function AdminPage() {
         payload = {
           locality: pgLocality,
           custom_query: pgCustomQuery.trim() || undefined,
+          radius_meters: pgRadius,
+          limit: pgLimit,
+        };
+      } else if (roomImportMode === "geoapify_pgs") {
+        setMsg(`Fetching Geoapify PGs & Hostels in ${pgLocality}...`);
+        endpoint = "/api/admin/import/geoapify";
+        payload = {
+          locality: pgLocality,
+          category: "pg",
+          target: "pg",
+          radius_meters: pgRadius,
+          limit: pgLimit,
+        };
+      } else if (roomImportMode === "foursquare_pgs") {
+        setMsg(`Fetching Foursquare PGs & Hostels (with phone numbers) in ${pgLocality}...`);
+        endpoint = "/api/admin/import/foursquare";
+        payload = {
+          locality: pgLocality,
+          category: "pg",
+          custom_query: pgCustomQuery.trim() || undefined,
+          target: "pg",
           radius_meters: pgRadius,
           limit: pgLimit,
         };
@@ -105,45 +126,88 @@ export default function AdminPage() {
     }
   }
 
-  // Admin OSM Importer state
+  // Admin Services Places Importer state (OSM + Geoapify + Foursquare + Overture Maps)
+  const [svcSource, setSvcSource] = useState<"osm" | "geoapify" | "foursquare" | "overture">("osm");
   const [osmLocality, setOsmLocality] = useState("Wakad");
   const [osmCategory, setOsmCategory] = useState("hospital_clinic");
   const [osmCustomQuery, setOsmCustomQuery] = useState("");
   const [osmRadius, setOsmRadius] = useState(2000);
   const [osmLimit, setOsmLimit] = useState(20);
   const [osmReverseGeo, setOsmReverseGeo] = useState(false);
+  const [overturePayload, setOverturePayload] = useState("");
+  const [overtureTarget, setOvertureTarget] = useState<"auto" | "service" | "pg">("auto");
   const [osmBusy, setOsmBusy] = useState(false);
 
   async function handleOsmImport(e: React.FormEvent) {
     e.preventDefault();
     setOsmBusy(true);
-    setMsg(`Fetching public OpenStreetMap places for ${osmLocality}...`);
     try {
-      const res = await fetch("/api/admin/import/osm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      let endpoint = "/api/admin/import/osm";
+      let body: Record<string, unknown> = {};
+
+      if (svcSource === "osm") {
+        setMsg(`Fetching OpenStreetMap places for ${osmLocality}...`);
+        endpoint = "/api/admin/import/osm";
+        body = {
           locality: osmLocality,
           category: osmCategory,
           custom_query: osmCategory === "custom" ? osmCustomQuery.trim() : undefined,
           radius_meters: osmRadius,
           limit: osmLimit,
           reverse_geocode: osmReverseGeo,
-        }),
+        };
+      } else if (svcSource === "geoapify") {
+        setMsg(`Fetching Geoapify places for ${osmLocality}...`);
+        endpoint = "/api/admin/import/geoapify";
+        body = {
+          locality: osmLocality,
+          category: osmCategory,
+          target: "service",
+          radius_meters: osmRadius,
+          limit: osmLimit,
+        };
+      } else if (svcSource === "foursquare") {
+        setMsg(`Fetching Foursquare places (with phones & emails) for ${osmLocality}...`);
+        endpoint = "/api/admin/import/foursquare";
+        body = {
+          locality: osmLocality,
+          category: osmCategory,
+          custom_query: osmCategory === "custom" ? osmCustomQuery.trim() : undefined,
+          target: "service",
+          radius_meters: osmRadius,
+          limit: Math.min(50, osmLimit),
+        };
+      } else {
+        setMsg("Importing Overture Maps JSON/GeoJSON records...");
+        endpoint = "/api/admin/import/overture";
+        body = {
+          locality: osmLocality,
+          target: overtureTarget,
+          records: overturePayload,
+        };
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       });
       const json = await res.json();
       if (!res.ok) {
-        setMsg(json.error || "OSM import failed.");
+        setMsg(json.error || "Import failed.");
       } else {
         setMsg(
-          `OSM Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
+          `Import done (${json.source || svcSource}): fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
+            json.failed ? `, failed ${json.failed}` : ""
+          }${json.first_error ? ` (${json.first_error})` : ""}${
             json.reverse_geocoded ? `, reverse-geocoded ${json.reverse_geocoded}` : ""
           }.`
         );
+        if (svcSource === "overture") setOverturePayload("");
         load();
       }
     } catch {
-      setMsg("OSM import request failed.");
+      setMsg("Import request failed.");
     } finally {
       setOsmBusy(false);
     }
@@ -507,14 +571,92 @@ export default function AdminPage() {
 
       {adminTab === "services" ? (
         <div className="space-y-8">
-          {/* OpenStreetMap Overpass Business Importer */}
+          {/* Multi-Source Public Places & Services Importer */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
             <div>
-              <h2 className="text-base font-bold">🗺️ Import Public Shops from OpenStreetMap (Overpass API)</h2>
+              <h2 className="text-base font-bold">🗺️ Import Public Shops &amp; Services (Admin Only)</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Fetches public OSM shops once per area/category and saves them as <strong>pending_review</strong> drafts (never auto-published; personal phone numbers are never exposed).
+                Fetch public shops, hospitals, banks &amp; local services (with phone/email when available) into <strong>Pending Review</strong>.
               </p>
             </div>
+            <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold w-fit">
+              <button
+                type="button"
+                onClick={() => setSvcSource("osm")}
+                className={`px-3 py-1.5 rounded-lg transition ${svcSource === "osm" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+              >
+                🗺️ OpenStreetMap
+              </button>
+              <button
+                type="button"
+                onClick={() => setSvcSource("geoapify")}
+                className={`px-3 py-1.5 rounded-lg transition ${svcSource === "geoapify" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+              >
+                📍 Geoapify (3k/day)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSvcSource("foursquare")}
+                className={`px-3 py-1.5 rounded-lg transition ${svcSource === "foursquare" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+              >
+                🔷 Foursquare (Phones)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSvcSource("overture")}
+                className={`px-3 py-1.5 rounded-lg transition ${svcSource === "overture" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+              >
+                🌍 Overture Maps (JSON)
+              </button>
+            </div>
+
+            {svcSource === "overture" ? (
+              <form onSubmit={handleOsmImport} className="space-y-2.5 text-xs">
+                <p className="text-slate-500 dark:text-slate-400">
+                  Run <code>node scripts/import-overture-pune.mjs --phones-only --limit 100</code> locally to stream Overture Maps (Meta + Microsoft + TomTom open data with phones &amp; socials) directly here, OR paste an Overture JSON / GeoJSON / NDJSON export below:
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-semibold mb-1">Default Locality</label>
+                    <input
+                      value={osmLocality}
+                      onChange={(e) => setOsmLocality(e.target.value)}
+                      placeholder="Pune"
+                      className="w-full border rounded-lg px-2.5 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Import Target</label>
+                    <select
+                      value={overtureTarget}
+                      onChange={(e) => setOvertureTarget(e.target.value as "auto" | "service" | "pg")}
+                      className="w-full border rounded-lg px-2.5 py-2"
+                    >
+                      <option value="auto">Auto-detect (Services &amp; PGs)</option>
+                      <option value="service">Force Local Services</option>
+                      <option value="pg">Force PG / Hostel Listings</option>
+                    </select>
+                  </div>
+                </div>
+                <textarea
+                  required
+                  rows={4}
+                  value={overturePayload}
+                  onChange={(e) => setOverturePayload(e.target.value)}
+                  placeholder='Paste Overture JSON array, GeoJSON FeatureCollection, or NDJSON...'
+                  className="w-full border rounded-lg px-2.5 py-2 font-mono text-[11px]"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={osmBusy || !overturePayload.trim()}
+                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-60 transition"
+                  >
+                    {osmBusy ? "Importing..." : "Import Overture Drafts"}
+                  </button>
+                </div>
+              </form>
+            ) : (
             <form onSubmit={handleOsmImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
               <div>
                 <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
@@ -604,24 +746,33 @@ export default function AdminPage() {
                 />
               </div>
               <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={osmReverseGeo}
-                    onChange={(e) => setOsmReverseGeo(e.target.checked)}
-                    className="accent-teal-600"
-                  />
-                  <span>Fill missing street/pincode via Nominatim reverse-geocode (throttled 1 req/s, max 10)</span>
-                </label>
+                {svcSource === "osm" ? (
+                  <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={osmReverseGeo}
+                      onChange={(e) => setOsmReverseGeo(e.target.checked)}
+                      className="accent-teal-600"
+                    />
+                    <span>Fill missing street/pincode via Nominatim reverse-geocode (throttled 1 req/s, max 10)</span>
+                  </label>
+                ) : (
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {svcSource === "geoapify"
+                      ? "Requires GEOAPIFY_API_KEY (free 3,000 req/day at myprojects.geoapify.com)"
+                      : "Requires FOURSQUARE_API_KEY (free at foursquare.com/developers — includes phones & emails)"}
+                  </span>
+                )}
                 <button
                   type="submit"
                   disabled={osmBusy}
                   className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-60 transition"
                 >
-                  {osmBusy ? "Importing..." : "Fetch OSM Drafts"}
+                  {osmBusy ? "Importing..." : `Fetch ${svcSource.toUpperCase()} Drafts`}
                 </button>
               </div>
             </form>
+            )}
           </section>
 
           <section className="space-y-3">
@@ -832,6 +983,20 @@ export default function AdminPage() {
           </button>
           <button
             type="button"
+            onClick={() => setRoomImportMode("geoapify_pgs")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "geoapify_pgs" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            📍 Geoapify PGs
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoomImportMode("foursquare_pgs")}
+            className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "foursquare_pgs" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
+          >
+            🔷 Foursquare PGs (Phones)
+          </button>
+          <button
+            type="button"
             onClick={() => setRoomImportMode("tg_draft")}
             className={`px-3 py-1.5 rounded-lg transition ${roomImportMode === "tg_draft" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}
           >
@@ -840,7 +1005,7 @@ export default function AdminPage() {
         </div>
 
         <form onSubmit={handleRoomAutoImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
-          {roomImportMode === "osm_pgs" && (
+          {(roomImportMode === "osm_pgs" || roomImportMode === "geoapify_pgs" || roomImportMode === "foursquare_pgs") && (
             <>
               <div>
                 <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
