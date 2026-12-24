@@ -5,6 +5,16 @@ export function fmtINR(n: number): string {
   return "₹" + Number(n || 0).toLocaleString("en-IN");
 }
 
+export function fmtListingRent(rent: number, category?: string): string {
+  if (category === "pg" && (!rent || rent <= 0)) return "Rent Varies";
+  return `${fmtINR(rent)}/mo`;
+}
+
+export function fmtListingDeposit(deposit: number, category?: string): string {
+  if (category === "pg" && (!deposit || deposit <= 0)) return "Varies";
+  return fmtINR(deposit);
+}
+
 export function roomLabel(t: string): string {
   return (
     ({

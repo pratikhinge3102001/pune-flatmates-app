@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { fmtINR } from "@/lib/format";
+import { fmtListingRent } from "@/lib/format";
 import {
   formatServicePrice,
   getServiceCategory,
@@ -259,7 +259,7 @@ export default function MyListingsPage() {
               <div className="flex gap-2 items-center mb-1 flex-wrap">
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{l.status}</span>
                 <span className="text-xs font-semibold">#{l.channel_slug}</span>
-                <span className="text-xs font-bold">{fmtINR(l.rent)}/mo</span>
+                <span className="text-xs font-bold">{fmtListingRent(l.rent, l.listing_category)}</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
                   {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
                 </span>

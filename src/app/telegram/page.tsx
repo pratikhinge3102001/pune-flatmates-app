@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SCAM_WARNING } from "@/lib/constants";
-import { fmtINR, formatPublicAddress } from "@/lib/format";
+import { fmtListingDeposit, fmtListingRent, formatPublicAddress } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Listing } from "@/lib/types";
 
@@ -35,7 +35,7 @@ export default function TelegramFeedPage() {
               {l.profiles?.verified && <VerifiedBadge />}
             </div>
             <div className="font-bold">{l.title}</div>
-            <div>💰 {fmtINR(l.rent)}/mo &bull; Deposit {fmtINR(l.deposit)}</div>
+            <div>💰 {fmtListingRent(l.rent, l.listing_category)} &bull; Deposit {fmtListingDeposit(l.deposit, l.listing_category)}</div>
             <div className="text-xs text-slate-600 dark:text-slate-400">📍 {formatPublicAddress(l)}</div>
             <div className="text-xs text-amber-800 dark:text-amber-300">⚠️ {SCAM_WARNING}</div>
             <Link href={`/listings/${l.id}`} className="inline-block mt-1 text-xs font-semibold px-3 py-1.5 rounded-xl bg-telegram text-white hover:brightness-110 transition">

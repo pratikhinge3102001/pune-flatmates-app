@@ -7,7 +7,7 @@ import { LocationMap } from "@/components/LocationMap";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PG_MEAL_OPTIONS, PG_RULES_LIST, PG_SERVICES_LIST, SCAM_WARNING } from "@/lib/constants";
-import { fmtINR, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, pgOccupantLabel, pgSharingLabel, roomLabel } from "@/lib/format";
+import { fmtINR, fmtListingDeposit, fmtListingRent, formatFullAddress, formatPublicAddress, furnishLabel, genderLabel, pgOccupantLabel, pgSharingLabel, roomLabel } from "@/lib/format";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ContactRequest, Listing } from "@/lib/types";
 
@@ -88,12 +88,16 @@ export default function ListingDetailPage() {
     <div className="max-w-3xl space-y-4">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ mo</span></span>
+            {listing.listing_category === "pg" && (!listing.rent || listing.rent <= 0) ? (
+              <span className="text-xl font-extrabold text-teal-700 dark:text-teal-300">Rent Varies</span>
+            ) : (
+              <span className="text-2xl font-extrabold">{fmtINR(listing.rent)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">/ mo</span></span>
+            )}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtINR(listing.deposit)}</span>
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Deposit: {fmtListingDeposit(listing.deposit, listing.listing_category)}</span>
               <ShareButton
                 title={listing.title}
-                text={`${listing.listing_category === "pg" ? "PG" : "Flat/Room"} in ${listing.area_name || listing.channel_slug} — ${fmtINR(listing.rent)}/mo: ${listing.title}`}
+                text={`${listing.listing_category === "pg" ? "PG" : "Flat/Room"} in ${listing.area_name || listing.channel_slug} — ${fmtListingRent(listing.rent, listing.listing_category)}: ${listing.title}`}
                 path={`/listings/${listing.id}`}
               />
             </div>

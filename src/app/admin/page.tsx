@@ -7,7 +7,7 @@ import { AiRiskBadge } from "@/components/AiRiskBadge";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
-import { fmtINR, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
+import { fmtListingDeposit, fmtListingRent, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
 import {
   areaSlugToName,
   formatServicePrice,
@@ -1667,8 +1667,8 @@ export default function AdminPage() {
                     </div>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap">
-                    <div className="font-bold">{fmtINR(l.rent)}/mo</div>
-                    <div className="text-slate-500 dark:text-slate-400">Dep: {fmtINR(l.deposit)}</div>
+                    <div className="font-bold">{fmtListingRent(l.rent, l.listing_category)}</div>
+                    <div className="text-slate-500 dark:text-slate-400">Dep: {fmtListingDeposit(l.deposit, l.listing_category)}</div>
                   </td>
                   <td className="py-3 px-3 min-w-[150px]">
                     <AiRiskBadge
@@ -1786,7 +1786,7 @@ export default function AdminPage() {
                     #{l.area_name || l.channel_slug}
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap font-bold">
-                    {fmtINR(l.rent)}/mo
+                    {fmtListingRent(l.rent, l.listing_category)}
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex gap-1.5 justify-end">
@@ -2034,7 +2034,7 @@ export default function AdminPage() {
                   <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(detailModal.data.gender_pref)}</span>
                   <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{furnishLabel(detailModal.data.furnishing)}</span>
                   <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
-                    {fmtINR(detailModal.data.rent)}/mo (Dep: {fmtINR(detailModal.data.deposit)})
+                    {fmtListingRent(detailModal.data.rent, detailModal.data.listing_category)} (Dep: {fmtListingDeposit(detailModal.data.deposit, detailModal.data.listing_category)})
                   </span>
                   {detailModal.data.available_from && (
                     <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">From: {detailModal.data.available_from}</span>

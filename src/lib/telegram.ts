@@ -1,5 +1,5 @@
 import { SCAM_WARNING } from "./constants";
-import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "./format";
+import { fmtListingDeposit, fmtListingRent, formatPublicAddress, furnishLabel, genderLabel, roomLabel } from "./format";
 import {
   areaSlugToName,
   formatServicePrice,
@@ -33,7 +33,7 @@ export async function broadcastListingToTelegram(
   const text = [
     `${localityTag} ${listing.is_broker ? "#BrokerListed" : "#NoBroker"}`,
     `🏠 <b>${escapeHtml(listing.title)}</b>`,
-    `💰 Rent: ${fmtINR(listing.rent)}/mo | Deposit: ${fmtINR(listing.deposit)} | Vacancies: ${vacancyCount}`,
+    `💰 Rent: ${fmtListingRent(listing.rent, listing.listing_category)} | Deposit: ${fmtListingDeposit(listing.deposit, listing.listing_category)} | Vacancies: ${vacancyCount}`,
     `🛏 ${roomLabel(listing.room_type)} | ${genderLabel(listing.gender_pref)} | ${furnishLabel(listing.furnishing)} | From: ${listing.available_from}`,
     `📍 ${escapeHtml(formatPublicAddress(listing))}`,
     `🔒 Contact &amp; exact flat address protected — request inside web app.`,

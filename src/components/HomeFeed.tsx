@@ -6,7 +6,7 @@ import { LocationMap } from "@/components/LocationMap";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
-import { fmtINR, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
+import { fmtINR, fmtListingRent, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
 import type { Listing } from "@/lib/types";
 
 function RoomGraphicPlaceholder() {
@@ -335,11 +335,17 @@ export function HomeFeed({
                 <div className="px-0.5 space-y-1.5 flex-1 flex flex-col">
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="text-xl font-extrabold text-slate-900 dark:text-white">
-                      {l.listing_category === "pg" && (l.pg_room_options?.length || 0) > 1 && (
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">From</span>
+                      {l.listing_category === "pg" && (!l.rent || l.rent <= 0) ? (
+                        <span className="text-base text-teal-700 dark:text-teal-300">Rent Varies</span>
+                      ) : (
+                        <>
+                          {l.listing_category === "pg" && (l.pg_room_options?.length || 0) > 1 && (
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">From</span>
+                          )}
+                          {fmtINR(l.rent)}
+                          <span className="text-xs font-medium text-slate-500 dark:text-slate-400"> / mo</span>
+                        </>
                       )}
-                      {fmtINR(l.rent)}
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400"> / mo</span>
                     </div>
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300">
                       {l.vacancies ?? 1} {(l.vacancies ?? 1) === 1 ? "Vacancy" : "Vacancies"}
@@ -424,7 +430,7 @@ export function HomeFeed({
                     <ShareButton
                       compact
                       title={l.title}
-                      text={`${l.listing_category === "pg" ? "PG" : "Flat/Room"} in ${l.area_name || l.channel_slug} — ${fmtINR(l.rent)}/mo: ${l.title}`}
+                      text={`${l.listing_category === "pg" ? "PG" : "Flat/Room"} in ${l.area_name || l.channel_slug} — ${fmtListingRent(l.rent, l.listing_category)}: ${l.title}`}
                       path={`/listings/${l.id}`}
                     />
                     <Link
