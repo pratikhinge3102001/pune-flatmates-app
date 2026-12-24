@@ -828,6 +828,11 @@ export default function AdminPage() {
                   onChange={(e) => setOsmCategory(e.target.value)}
                   className="w-full border rounded-lg px-2.5 py-2"
                 >
+                  <optgroup label="Daily Help (Maids, Cooks &amp; Tiffins)">
+                    <option value="maid_housekeeping">🧹 Maid / Housekeeping</option>
+                    <option value="cook_home_chef">🍳 Cook / Home Chef</option>
+                    <option value="tiffin_mess">🍱 Tiffin / Mess Service</option>
+                  </optgroup>
                   <optgroup label="Healthcare &amp; Banks">
                     <option value="hospital_clinic">🏥 Hospital / Clinic</option>
                     <option value="pharmacy">💊 Medical / Pharmacy</option>

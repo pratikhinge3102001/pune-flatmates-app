@@ -26,6 +26,7 @@ export const SERVICE_CATEGORIES: readonly ServiceCategoryDef[] = [
   // Daily Help
   { id: "maid_housekeeping", label: "Maid / Housekeeping", group: "Daily Help", icon: "🧹" },
   { id: "cook_home_chef", label: "Cook / Home Chef", group: "Daily Help", icon: "🍳" },
+  { id: "tiffin_mess", label: "Tiffin / Mess Service", group: "Daily Help", icon: "🍱" },
   { id: "laundry_ironing", label: "Laundry / Ironing", group: "Daily Help", icon: "🧺" },
   // Repairs & Home
   { id: "plumber", label: "Plumber", group: "Repairs & Home", icon: "🔧" },

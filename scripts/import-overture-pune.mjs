@@ -47,7 +47,9 @@ const env = { ...loadEnvLocal(), ...process.env };
 const baseUrl = (getArg("--url", env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app")).replace(/\/+$/, "");
 const secret = env.ADMIN_API_SECRET;
 const limit = Math.min(200, Math.max(1, Number(getArg("--limit", "100")) || 100));
-const categoryFilter = getArg("--category", "").trim().toLowerCase().replace(/[^a-z0-9_ ]/g, "");
+const categoryFilter = getArg("--category", "").trim().toLowerCase().replace(/[^a-z0-9_ |]/g, "");
+const matchTerms = getArg("--match", "").trim().toLowerCase().replace(/[^a-z0-9_ ,|]/g, "");
+const saveCategory = getArg("--save-category", "").trim();
 const target = getArg("--target", "auto");
 const outFile = getArg("--out", "").trim();
 const phonesOnly = hasFlag("--phones-only");
@@ -104,6 +106,21 @@ if (phonesOnly) {
 }
 if (categoryFilter) {
   whereClauses.push(`lower(coalesce(taxonomy."primary", basic_category, '')) LIKE '%${categoryFilter}%'`);
+}
+if (matchTerms) {
+  const parts = matchTerms
+    .split(/[,|]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (parts.length > 0) {
+    const orSql = parts
+      .map(
+        (t) =>
+          `(lower(coalesce(names."primary", '')) LIKE '%${t}%' OR lower(coalesce(taxonomy."primary", basic_category, '')) LIKE '%${t}%')`
+      )
+      .join(" OR ");
+    whereClauses.push(`(${orSql})`);
+  }
 }
 
 const sql = `
@@ -169,6 +186,7 @@ const res = await fetch(`${baseUrl}/api/admin/import/overture`, {
   },
   body: JSON.stringify({
     target,
+    ...(saveCategory ? { category: saveCategory } : {}),
     records,
   }),
 });

@@ -31,6 +31,9 @@ function mapOvertureCategory(raw: string): { appCategory: string; isPg: boolean 
   if (/(pharmacy|drugstore|chemist)/.test(c)) return { appCategory: "pharmacy", isPg: false };
   if (/(bank|atm|credit_union|financial)/.test(c)) return { appCategory: "bank_atm", isPg: false };
   if (/(supermarket|grocery|convenience|market|produce)/.test(c)) return { appCategory: "grocery_supermarket", isPg: false };
+  if (/(tiffin|mess|dabba|meal_delivery)/.test(c)) return { appCategory: "tiffin_mess", isPg: false };
+  if (/(cook|chef|catering)/.test(c)) return { appCategory: "cook_home_chef", isPg: false };
+  if (/(maid|housekeep|domestic|cleaning|janitor)/.test(c)) return { appCategory: "maid_housekeeping", isPg: false };
   if (/(restaurant|cafe|coffee|fast_food|diner|eatery|food)/.test(c)) return { appCategory: "restaurant_cafe", isPg: false };
   if (/(bakery|dairy|dessert|sweet|pastry)/.test(c)) return { appCategory: "bakery_dairy", isPg: false };
   if (/(gym|fitness|yoga|sports_club)/.test(c)) return { appCategory: "gym_fitness", isPg: false };

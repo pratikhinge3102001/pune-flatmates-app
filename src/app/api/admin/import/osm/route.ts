@@ -12,6 +12,22 @@ interface OsmCategoryConfig {
 }
 
 const OSM_CATEGORY_MAP: Record<string, OsmCategoryConfig> = {
+  // Daily Help
+  maid_housekeeping: {
+    categoryId: "maid_housekeeping",
+    osmFilters: ['"name"~"maid|housekeep|domestic|cleaning",i'],
+    searchTerm: "housekeeping",
+  },
+  cook_home_chef: {
+    categoryId: "cook_home_chef",
+    osmFilters: ['"name"~"cook|chef|cater",i'],
+    searchTerm: "home cook",
+  },
+  tiffin_mess: {
+    categoryId: "tiffin_mess",
+    osmFilters: ['"name"~"tiffin|mess|dabba|poli bhaji",i'],
+    searchTerm: "tiffin",
+  },
   // Healthcare & Banks
   hospital_clinic: {
     categoryId: "hospital_clinic",

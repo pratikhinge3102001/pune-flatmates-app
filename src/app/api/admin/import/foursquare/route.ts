@@ -7,6 +7,9 @@ import { authorizeAdminRequest } from "@/lib/supabase/admin";
 export const maxDuration = 60;
 
 const FOURSQUARE_QUERY_MAP: Record<string, { categoryId: string; query: string }> = {
+  maid_housekeeping: { categoryId: "maid_housekeeping", query: "maid housekeeping domestic help cleaning" },
+  cook_home_chef: { categoryId: "cook_home_chef", query: "home cook chef cooking service" },
+  tiffin_mess: { categoryId: "tiffin_mess", query: "tiffin mess dabba home food" },
   hospital_clinic: { categoryId: "hospital_clinic", query: "hospital clinic doctor" },
   pharmacy: { categoryId: "pharmacy", query: "pharmacy medical store" },
   bank_atm: { categoryId: "bank_atm", query: "bank ATM" },
