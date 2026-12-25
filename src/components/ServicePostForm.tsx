@@ -26,6 +26,42 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
   const [aiRawText, setAiRawText] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNotice, setAiNotice] = useState("");
+  const [polishBusy, setPolishBusy] = useState(false);
+
+  async function handlePolishService() {
+    if (!user) return;
+    setErr("");
+    setAiNotice("");
+    setPolishBusy(true);
+    try {
+      const res = await fetch("/api/ai/polish-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "service",
+          title: form.business_name,
+          description: form.description,
+          area: form.areas_input || "Pune",
+          category: form.category,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "Could not polish text with AI.");
+      } else {
+        setForm((prev) => ({
+          ...prev,
+          business_name: json.title || prev.business_name,
+          description: json.description || prev.description,
+        }));
+        setAiNotice("Polished service name & description with AI! Review before submitting.");
+      }
+    } catch {
+      setErr("Could not reach AI Polisher.");
+    } finally {
+      setPolishBusy(false);
+    }
+  }
 
   async function handleAiAutoFill() {
     if (!aiRawText.trim()) return;
@@ -524,7 +560,19 @@ export function ServicePostForm({ editServiceId }: { editServiceId: string | nul
       </div>
 
       <div className="sm:col-span-2">
-        <label className="block text-xs font-semibold mb-1">Service Description *</label>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <label className="block text-xs font-semibold">Service Description *</label>
+          {user && (
+            <button
+              type="button"
+              disabled={polishBusy || (!form.business_name.trim() && !form.description.trim())}
+              onClick={handlePolishService}
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 hover:bg-teal-100 disabled:opacity-50 transition"
+            >
+              {polishBusy ? "Polishing..." : "🪄 Polish with AI"}
+            </button>
+          )}
+        </div>
         <textarea
           required
           minLength={10}

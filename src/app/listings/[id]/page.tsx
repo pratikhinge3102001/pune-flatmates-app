@@ -20,6 +20,60 @@ export default function ListingDetailPage() {
   const [canSee, setCanSee] = useState(false);
   const [intro, setIntro] = useState("");
   const [msg, setMsg] = useState("");
+  const [fairRentBusy, setFairRentBusy] = useState(false);
+  const [fairRentErr, setFairRentErr] = useState("");
+  const [fairRentRes, setFairRentRes] = useState<{
+    verdict: string;
+    estimated_range: string;
+    summary: string;
+    tips: string[];
+  } | null>(null);
+  const [introBusy, setIntroBusy] = useState(false);
+
+  async function runFairRentCheck() {
+    if (!listing || !user) return;
+    setFairRentErr("");
+    setFairRentBusy(true);
+    try {
+      const res = await fetch("/api/ai/fair-rent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: listing.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) setFairRentErr(json.error || "Could not run Fair-Rent check.");
+      else setFairRentRes(json.result);
+    } catch {
+      setFairRentErr("Could not reach AI Fair-Rent Checker.");
+    } finally {
+      setFairRentBusy(false);
+    }
+  }
+
+  async function writeIntroWithAi() {
+    if (!listing || !user) return;
+    setIntroBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/ai/write-intro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "listing",
+          title: listing.title,
+          area: listing.area_name || listing.channel_slug,
+          userNote: intro,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) setMsg(json.error || "Could not generate intro.");
+      else if (json.message) setIntro(json.message);
+    } catch {
+      setMsg("Could not reach AI Intro Writer.");
+    } finally {
+      setIntroBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!isSupabaseConfigured() || !id || !authReady) return;
@@ -110,6 +164,61 @@ export default function ListingDetailPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-bold">{listing.title}</h1>
             {listing.profiles?.verified && <VerifiedBadge />}
+          </div>
+
+          {/* AI Fair-Rent & Deal Checker (Logged-in users only) */}
+          <div className="rounded-xl border border-teal-200/80 dark:border-teal-900/70 bg-teal-50/40 dark:bg-teal-950/20 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-bold text-teal-900 dark:text-teal-200">
+                💰 AI Fair-Rent &amp; Deal Checker
+              </span>
+              {!user ? (
+                <a
+                  href={`/login?next=/listings/${id}`}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition"
+                >
+                  🔒 Sign in to check rent
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={fairRentBusy}
+                  onClick={runFairRentCheck}
+                  className="text-[11px] font-bold px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition"
+                >
+                  {fairRentBusy ? "Analyzing..." : fairRentRes ? "Re-check with AI" : "✨ Is this rent fair?"}
+                </button>
+              )}
+            </div>
+            {fairRentErr && <p className="text-xs text-red-700 dark:text-red-300">{fairRentErr}</p>}
+            {fairRentRes && (
+              <div className="space-y-1.5 text-xs pt-1 border-t border-teal-200/60 dark:border-teal-800/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-bold ${
+                      fairRentRes.verdict === "Great Deal"
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                        : fairRentRes.verdict === "Suspiciously Low" || fairRentRes.verdict === "Slightly High"
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                          : "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300"
+                    }`}
+                  >
+                    {fairRentRes.verdict}
+                  </span>
+                  <span className="text-slate-600 dark:text-slate-300 font-semibold">
+                    Est. Market Range: {fairRentRes.estimated_range}
+                  </span>
+                </div>
+                <p className="text-slate-700 dark:text-slate-300">{fairRentRes.summary}</p>
+                {fairRentRes.tips.length > 0 && (
+                  <ul className="list-disc pl-4 text-slate-600 dark:text-slate-400 space-y-0.5">
+                    {fairRentRes.tips.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
           {listing.listing_photos && listing.listing_photos.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -297,6 +406,19 @@ export default function ListingDetailPage() {
             <div className="text-xs bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 p-3 rounded-xl">Your contact request is waiting for approval.</div>
           ) : (
             <div className="space-y-2 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Your intro message
+                </span>
+                <button
+                  type="button"
+                  disabled={introBusy}
+                  onClick={writeIntroWithAi}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 hover:bg-teal-100 disabled:opacity-50 transition"
+                >
+                  {introBusy ? "Writing..." : "✨ Write Intro with AI"}
+                </button>
+              </div>
               <textarea
                 value={intro}
                 onChange={(e) => setIntro(e.target.value)}

@@ -47,6 +47,34 @@ export function ServiceDetailView({
   const [feedback, setFeedback] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [aiOpenerBusy, setAiOpenerBusy] = useState(false);
+  const [aiOpenerText, setAiOpenerText] = useState("");
+  const [aiOpenerCopied, setAiOpenerCopied] = useState(false);
+
+  async function generateServiceOpener() {
+    if (!user) return;
+    setAiOpenerBusy(true);
+    setErr("");
+    try {
+      const res = await fetch("/api/ai/write-intro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "service",
+          title: service.business_name,
+          category: cat.label,
+          area: (service.areas_served || []).slice(0, 2).map(areaSlugToName).join(", ") || service.city,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) setErr(json.error || "Could not generate inquiry message.");
+      else if (json.message) setAiOpenerText(json.message);
+    } catch {
+      setErr("Could not reach AI Writer.");
+    } finally {
+      setAiOpenerBusy(false);
+    }
+  }
 
   const cat = getServiceCategory(service.category);
   const primaryChannelSlug = service.areas_served?.[0] || "baner";
@@ -326,40 +354,98 @@ export function ServiceDetailView({
 
         {/* Contact Section */}
         {canSee ? (
-          service.phone || service.whatsapp || service.email ? (
-            <div className="grid sm:grid-cols-3 gap-2 pt-1">
-              {service.phone && (
-                <a
-                  href={`tel:${service.phone}`}
-                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition truncate"
-                >
-                  📞 {service.phone}
-                </a>
-              )}
-              {service.whatsapp && (
-                <a
-                  href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-green-600 text-white hover:bg-green-700 transition truncate"
-                >
-                  💬 {service.whatsapp}
-                </a>
-              )}
-              {service.email && (
-                <a
-                  href={`mailto:${service.email}`}
-                  className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
-                >
-                  ✉️ {service.email}
-                </a>
+          <div className="space-y-2.5 pt-1">
+            {service.phone || service.whatsapp || service.email ? (
+              <div className="grid sm:grid-cols-3 gap-2">
+                {service.phone && (
+                  <a
+                    href={`tel:${service.phone}`}
+                    className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition truncate"
+                  >
+                    📞 {service.phone}
+                  </a>
+                )}
+                {service.whatsapp && (
+                  <a
+                    href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}${aiOpenerText ? `?text=${encodeURIComponent(aiOpenerText)}` : ""}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-green-600 text-white hover:bg-green-700 transition truncate"
+                  >
+                    💬 {service.whatsapp}
+                  </a>
+                )}
+                {service.email && (
+                  <a
+                    href={`mailto:${service.email}`}
+                    className="text-center text-sm font-semibold py-2.5 px-3 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
+                  >
+                    ✉️ {service.email}
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No phone, WhatsApp or email listed for this service yet.
+              </p>
+            )}
+
+            {/* AI Inquiry / WhatsApp Opener (Logged-in users only) */}
+            <div className="rounded-xl border border-teal-200/70 dark:border-teal-900/70 bg-teal-50/40 dark:bg-teal-950/20 p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11px] font-bold text-teal-900 dark:text-teal-200">
+                  ✍️ AI Inquiry Message Writer
+                </span>
+                {!user ? (
+                  <Link
+                    href={`/login?next=/services/${service.id}`}
+                    className="text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline"
+                  >
+                    🔒 Sign in to draft message
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={aiOpenerBusy}
+                    onClick={generateServiceOpener}
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-50 transition"
+                  >
+                    {aiOpenerBusy ? "Drafting..." : aiOpenerText ? "Regenerate" : "✨ Draft Message"}
+                  </button>
+                )}
+              </div>
+              {aiOpenerText && (
+                <div className="space-y-1.5">
+                  <p className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-slate-700 dark:text-slate-200">
+                    {aiOpenerText}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(aiOpenerText);
+                        setAiOpenerCopied(true);
+                        setTimeout(() => setAiOpenerCopied(false), 1800);
+                      }}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      {aiOpenerCopied ? "✓ Copied!" : "📋 Copy Message"}
+                    </button>
+                    {service.whatsapp && (
+                      <a
+                        href={`https://wa.me/${service.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(aiOpenerText)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700"
+                      >
+                        Send on WhatsApp →
+                      </a>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
-          ) : (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              No phone, WhatsApp or email listed for this service yet.
-            </p>
-          )
+          </div>
         ) : !user ? (
           <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs text-teal-900 dark:text-teal-200 font-medium">

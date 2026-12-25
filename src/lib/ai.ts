@@ -296,6 +296,27 @@ export async function checkAndLogAiQuota(
   return { allowed: true, used: used + 1, limit };
 }
 
+export async function checkAndRecordAiQuota(
+  supabase: SupabaseClient,
+  userId: string,
+  feature: "paste_to_post" | "smart_search" | "moderation"
+): Promise<{ allowed: boolean; remaining: number; error?: string }> {
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  const res = await checkAndLogAiQuota(supabase, userId, prof?.role || "member", feature);
+  if (!res.allowed) {
+    return {
+      allowed: false,
+      remaining: 0,
+      error: `Daily AI limit reached (${res.used}/${res.limit}). Resets at midnight UTC.`,
+    };
+  }
+  return { allowed: true, remaining: Math.max(0, res.limit - res.used) };
+}
+
 export async function runPreModeration(input: {
   type: "room" | "service";
   title: string;

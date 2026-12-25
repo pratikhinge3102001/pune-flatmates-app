@@ -110,6 +110,42 @@ function PublishForm() {
   const [aiRawText, setAiRawText] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNotice, setAiNotice] = useState("");
+  const [polishBusy, setPolishBusy] = useState(false);
+
+  async function handlePolishWithAi() {
+    if (!user) return;
+    setErr("");
+    setAiNotice("");
+    setPolishBusy(true);
+    try {
+      const res = await fetch("/api/ai/polish-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: "room",
+          title: form.title,
+          description: form.description,
+          area: form.area_name || "Pune",
+          category: form.listing_category,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "Could not polish text with AI.");
+      } else {
+        setForm((prev) => ({
+          ...prev,
+          title: json.title || prev.title,
+          description: json.description || prev.description,
+        }));
+        setAiNotice("Polished title & description with AI! Review before submitting.");
+      }
+    } catch {
+      setErr("Could not reach AI Polisher.");
+    } finally {
+      setPolishBusy(false);
+    }
+  }
 
   async function handleAiAutoFill() {
     if (!aiRawText.trim()) return;
@@ -914,7 +950,19 @@ function PublishForm() {
             <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold mb-1">Description *</label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-semibold">Description *</label>
+              {user && (
+                <button
+                  type="button"
+                  disabled={polishBusy || (!form.title.trim() && !form.description.trim())}
+                  onClick={handlePolishWithAi}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 hover:bg-teal-100 disabled:opacity-50 transition"
+                >
+                  {polishBusy ? "Polishing..." : "🪄 Polish Title & Description with AI"}
+                </button>
+              )}
+            </div>
             <textarea required minLength={10} rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full border rounded-lg px-3 py-2" />
           </div>
           <div className="sm:col-span-2">

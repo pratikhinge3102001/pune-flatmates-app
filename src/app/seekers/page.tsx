@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { ServiceSeekersTab } from "@/components/ServiceSeekersTab";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { fmtINR, genderLabel, roomLabel } from "@/lib/format";
+import { fmtINR, fmtListingRent, genderLabel, roomLabel } from "@/lib/format";
 import { areaSlugToName } from "@/lib/services";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
@@ -21,6 +21,53 @@ export default function SeekersPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [matchBusy, setMatchBusy] = useState(false);
+  const [matchErr, setMatchErr] = useState("");
+  const [aiMatches, setAiMatches] = useState<
+    Array<{
+      listing: {
+        id: number;
+        title: string;
+        listing_category: string;
+        area_name?: string | null;
+        channel_slug: string;
+        rent: number;
+        room_type: string;
+      };
+      reason: string;
+    }>
+  >([]);
+
+  async function runAiRoomMatch() {
+    if (!user) return;
+    setMatchErr("");
+    setMatchBusy(true);
+    try {
+      const res = await fetch("/api/ai/match-rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          preferredAreas: form.preferred_areas_input || filterAreaQuery || "Pune",
+          maxBudget: form.max_budget || 15000,
+          roomType: form.room_type || "any",
+          gender: form.gender || "any",
+          about: form.about || "",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) setMatchErr(json.error || "Could not find AI matches.");
+      else {
+        setAiMatches(json.matches || []);
+        if ((json.matches || []).length === 0) {
+          setMatchErr(json.note || "No matching live rooms found right now.");
+        }
+      }
+    } catch {
+      setMatchErr("Could not reach AI Room Matcher.");
+    } finally {
+      setMatchBusy(false);
+    }
+  }
 
   // Filters for publishers
   const [filterAreaQuery, setFilterAreaQuery] = useState("");
@@ -287,6 +334,60 @@ export default function SeekersPage() {
           {msg}
         </div>
       )}
+
+      {/* AI Seeker-to-Room Auto-Matcher (Logged-in users only) */}
+      <section className="bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-teal-900/70 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-teal-900 dark:text-teal-200">
+              🎯 AI Seeker-to-Room Auto-Matcher
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Matches your budget, area &amp; preferences against live Pune &amp; PCMC flats and PGs.
+            </p>
+          </div>
+          {!user ? (
+            <Link
+              href="/login?next=/seekers"
+              className="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition"
+            >
+              🔒 Sign in to Match Rooms
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={matchBusy}
+              onClick={runAiRoomMatch}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white text-xs font-bold disabled:opacity-50 transition"
+            >
+              {matchBusy ? "Matching..." : "✨ Match Me with Live Rooms"}
+            </button>
+          )}
+        </div>
+        {matchErr && <p className="text-xs text-amber-700 dark:text-amber-300">{matchErr}</p>}
+        {aiMatches.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+            {aiMatches.map((m) => (
+              <Link
+                key={m.listing.id}
+                href={`/listings/${m.listing.id}`}
+                className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-500 transition space-y-1"
+              >
+                <div className="text-[11px] font-bold text-teal-700 dark:text-teal-300">
+                  {m.listing.listing_category === "pg" ? "🛏️ PG" : `🏢 ${roomLabel(m.listing.room_type)}`} &bull; {m.listing.area_name || m.listing.channel_slug}
+                </div>
+                <div className="font-bold text-xs line-clamp-1">{m.listing.title}</div>
+                <div className="text-xs font-extrabold">
+                  {fmtListingRent(m.listing.rent, m.listing.listing_category)}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                  ✨ {m.reason}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Seeker Profile Form */}
       {showForm && (
