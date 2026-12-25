@@ -18,10 +18,9 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
 
   // Importer state
-  const [source, setSource] = useState<"open" | "adzuna" | "telegram" | "bulk_paste">("open");
+  const [source, setSource] = useState<"open" | "telegram" | "bulk_paste">("open");
   const [openProvider, setOpenProvider] = useState<"all_free" | "pune_companies" | "remotive" | "jobicy">("pune_companies");
   const [query, setQuery] = useState("");
-  const [where, setWhere] = useState("Pune");
   const [tgChannel, setTgChannel] = useState("");
   const [bulkText, setBulkText] = useState("");
   const [limit, setLimit] = useState(30);
@@ -54,10 +53,6 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
       let payload: Record<string, unknown> = { provider: openProvider, query, limit };
       if (source === "open") {
         onMsg(`Fetching 100% free jobs (${openProvider}, no API key needed)...`);
-      } else if (source === "adzuna") {
-        onMsg(`Fetching Pune/PCMC jobs from Adzuna India API (${query || "all"})...`);
-        endpoint = "/api/admin/import/jobs-adzuna";
-        payload = { query, where, limit };
       } else if (source === "telegram") {
         onMsg("Fetching jobs from public Telegram channel(s)...");
         endpoint = "/api/admin/import/jobs-telegram";
@@ -148,13 +143,6 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
           </button>
           <button
             type="button"
-            onClick={() => setSource("adzuna")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "adzuna" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
-          >
-            🔎 Adzuna India API (Pune)
-          </button>
-          <button
-            type="button"
             onClick={() => setSource("telegram")}
             className={`px-3 py-1.5 rounded-lg transition ${source === "telegram" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
@@ -170,23 +158,21 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
         </div>
 
         <form onSubmit={handleImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
-          {(source === "open" || source === "adzuna") && (
+          {source === "open" && (
             <>
-              {source === "open" && (
-                <div>
-                  <label className="block font-semibold mb-1">Free Source (No Key)</label>
-                  <select
-                    value={openProvider}
-                    onChange={(e) => setOpenProvider(e.target.value as "all_free" | "pune_companies" | "remotive" | "jobicy")}
-                    className="w-full border rounded-lg px-2.5 py-2"
-                  >
-                    <option value="pune_companies">🏢 Direct Pune Companies (Bosch, PubMatic, Druva, Sutherland)</option>
-                    <option value="all_free">✨ All Free Sources (Pune + Remote)</option>
-                    <option value="remotive">🌐 Remotive (Remote / India)</option>
-                    <option value="jobicy">🌐 Jobicy (Remote / India)</option>
-                  </select>
-                </div>
-              )}
+              <div>
+                <label className="block font-semibold mb-1">Free Source (No Key)</label>
+                <select
+                  value={openProvider}
+                  onChange={(e) => setOpenProvider(e.target.value as "all_free" | "pune_companies" | "remotive" | "jobicy")}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                >
+                  <option value="pune_companies">🏢 Direct Pune Companies (Bosch, PubMatic, Druva, Sutherland)</option>
+                  <option value="all_free">✨ All Free Sources (Pune + Remote)</option>
+                  <option value="remotive">🌐 Remotive (Remote / India)</option>
+                  <option value="jobicy">🌐 Jobicy (Remote / India)</option>
+                </select>
+              </div>
               <div className="sm:col-span-2">
                 <label className="block font-semibold mb-1">Role / Skill Keyword (Optional)</label>
                 <input
@@ -196,17 +182,6 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
-              {source === "adzuna" && (
-                <div>
-                  <label className="block font-semibold mb-1">Location</label>
-                  <input
-                    value={where}
-                    onChange={(e) => setWhere(e.target.value)}
-                    placeholder="Pune, Hinjewadi, PCMC"
-                    className="w-full border rounded-lg px-2.5 py-2"
-                  />
-                </div>
-              )}
               <div>
                 <label className="block font-semibold mb-1">Max Results</label>
                 <input

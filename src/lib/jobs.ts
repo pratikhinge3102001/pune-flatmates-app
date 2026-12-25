@@ -99,13 +99,56 @@ export function experienceLabel(e: ExperienceLevel): string {
   }
 }
 
-export function formatJobSalary(job: Pick<JobListing, "salary_min" | "salary_max" | "salary_text">): string {
-  if (job.salary_text?.trim()) return job.salary_text.trim();
-  if (job.salary_min && job.salary_max) {
-    return `${fmtINR(job.salary_min)} – ${fmtINR(job.salary_max)}`;
+const USD_TO_INR = 85;
+
+function formatInrCompact(amountInr: number): string {
+  if (amountInr >= 100_000) {
+    const lakhs = amountInr / 100_000;
+    return `₹${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)} LPA`;
   }
-  if (job.salary_min) return `From ${fmtINR(job.salary_min)}`;
-  if (job.salary_max) return `Up to ${fmtINR(job.salary_max)}`;
+  return fmtINR(Math.round(amountInr));
+}
+
+function convertDollarTextToInr(raw: string): string {
+  const s = raw.trim();
+  if (!/(\$|usd)/i.test(s)) return s;
+
+  // Match salary numbers like $80,000 - $120,000 or USD 60k-90k or $50/hr
+  const nums = Array.from(s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi)).map((m) => {
+    const base = Number(m[1].replace(/,/g, ""));
+    return m[2] ? base * 1000 : base;
+  });
+  const valid = nums.filter((n) => Number.isFinite(n) && n > 0);
+  if (valid.length === 0) return "Salary in ₹ (Varies)";
+
+  const isHourly = /\/\s*h(?:r|our)?\b|per\s+hour/i.test(s);
+  const isMonthly = /\/\s*mo(?:nth)?\b|per\s+month/i.test(s);
+
+  if (isHourly) {
+    const min = Math.round(valid[0] * USD_TO_INR);
+    const max = valid[1] ? Math.round(valid[1] * USD_TO_INR) : null;
+    return max ? `${fmtINR(min)} – ${fmtINR(max)}/hr` : `${fmtINR(min)}/hr`;
+  }
+  if (isMonthly) {
+    const min = Math.round(valid[0] * USD_TO_INR);
+    const max = valid[1] ? Math.round(valid[1] * USD_TO_INR) : null;
+    return max ? `${fmtINR(min)} – ${fmtINR(max)}/mo` : `${fmtINR(min)}/mo`;
+  }
+
+  const minInr = valid[0] * USD_TO_INR;
+  const maxInr = valid[1] ? valid[1] * USD_TO_INR : null;
+  return maxInr
+    ? `${formatInrCompact(minInr)} – ${formatInrCompact(maxInr)}`
+    : formatInrCompact(minInr);
+}
+
+export function formatJobSalary(job: Pick<JobListing, "salary_min" | "salary_max" | "salary_text">): string {
+  if (job.salary_text?.trim()) return convertDollarTextToInr(job.salary_text);
+  if (job.salary_min && job.salary_max) {
+    return `${formatInrCompact(job.salary_min)} – ${formatInrCompact(job.salary_max)}`;
+  }
+  if (job.salary_min) return `From ${formatInrCompact(job.salary_min)}`;
+  if (job.salary_max) return `Up to ${formatInrCompact(job.salary_max)}`;
   return "Salary Not Disclosed";
 }
 

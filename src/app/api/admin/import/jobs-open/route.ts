@@ -236,9 +236,14 @@ async function fetchJobicy(query: string, limit: number): Promise<NormalizedJob[
       .map((j) => {
         const title = stripHtml(String(j.jobTitle || "")).slice(0, 120);
         const company = stripHtml(String(j.companyName || "Remote Employer")).slice(0, 80);
+        const minUsd = Number(j.annualSalaryMin);
+        const maxUsd = Number(j.annualSalaryMax);
+        const isUsd = !j.salaryCurrency || j.salaryCurrency.toUpperCase() === "USD";
         const sal =
-          j.annualSalaryMin && j.annualSalaryMax
-            ? `${j.salaryCurrency || "USD"} ${j.annualSalaryMin}–${j.annualSalaryMax}/yr`
+          Number.isFinite(minUsd) && minUsd > 0 && Number.isFinite(maxUsd) && maxUsd > 0
+            ? isUsd
+              ? `₹${((minUsd * 85) / 100_000).toFixed(1)} LPA – ₹${((maxUsd * 85) / 100_000).toFixed(1)} LPA`
+              : `₹${Math.round(minUsd).toLocaleString("en-IN")} – ₹${Math.round(maxUsd).toLocaleString("en-IN")}/yr`
             : null;
         return {
           title,
