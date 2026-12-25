@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { callFreeAI, checkAndLogAiQuota, parseJsonSafely, truncateForAi } from "@/lib/ai";
 import { CHANNELS } from "@/lib/constants";
+import { guessJobCategory, JOB_CATEGORIES } from "@/lib/jobs";
 import { SERVICE_CATEGORIES } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 
@@ -69,10 +70,22 @@ function deterministicServicesSearch(q: string) {
 export async function POST(req: Request) {
   const body = await req.json();
   const query = truncateForAi(String(body?.query || ""));
-  const scope = body?.scope === "services" ? "services" : "stays";
+  const scope =
+    body?.scope === "services" ? "services" : body?.scope === "jobs" ? "jobs" : "stays";
 
   if (query.length < 2) {
     return NextResponse.json({ error: "Enter a search query." }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Sign in to use AI Smart Search (or use the normal filters below)." },
+      { status: 401 }
+    );
   }
 
   // Fast deterministic match for simple 1-2 word area queries (no AI call needed)
@@ -88,20 +101,11 @@ export async function POST(req: Request) {
       filters:
         scope === "stays"
           ? { area: simpleArea.name, category: "all", gender: "all", noBrokerOnly: false, maxRent: 40000 }
-          : { area: simpleArea.name, category: "all", mode: "all", gender: "all", verifiedOnly: false, keyword: "" },
+          : scope === "jobs"
+            ? { area: simpleArea.name, category: "all", workMode: "all", expLevel: "all", keyword: "" }
+            : { area: simpleArea.name, category: "all", mode: "all", gender: "all", verifiedOnly: false, keyword: "" },
       summary: `Filtered: ${simpleArea.name}`,
     });
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json(
-      { error: "Sign in to use AI Smart Search (or use the normal filters below)." },
-      { status: 401 }
-    );
   }
 
   const { data: profile } = await supabase
@@ -159,6 +163,70 @@ export async function POST(req: Request) {
       filters.gender !== "all" ? (filters.gender === "female" ? "Female" : "Male") : null,
       filters.maxRent < 40000 ? `≤ ₹${filters.maxRent.toLocaleString("en-IN")}` : null,
       filters.noBrokerOnly ? "No Broker" : null,
+    ].filter(Boolean);
+
+    return NextResponse.json({
+      ok: true,
+      provider: parsed ? aiRes.provider : "regex_fallback",
+      filters,
+      summary: parts.length ? `Filtered: ${parts.join(" • ")}` : `Filtered: ${query}`,
+    });
+  }
+
+  if (scope === "jobs") {
+    const lower = query.toLowerCase();
+    const detArea = extractFreeformArea(query);
+    const detCat = guessJobCategory(query);
+    const detMode = /\bremote\b/.test(lower) ? "remote" : /\bhybrid\b/.test(lower) ? "hybrid" : /\bonsite|on-site|office\b/.test(lower) ? "onsite" : "all";
+    const detExp = /\bfresher|intern|graduate|0-1\b/.test(lower) ? "fresher" : /\b1-3|2 yr|3 yr\b/.test(lower) ? "1_3_yrs" : /\b3-5|4 yr\b/.test(lower) ? "3_5_yrs" : /\b5\+|senior|lead\b/.test(lower) ? "5_plus_yrs" : "all";
+
+    const jobCatIds = JOB_CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ");
+    const aiRes = await callFreeAI({
+      jsonMode: true,
+      system:
+        `Convert a natural-language Pune/PCMC job search into strict JSON filters: ` +
+        `{"area":string,"category":"all"|categoryId,"workMode":"all"|"onsite"|"hybrid"|"remote","expLevel":"all"|"fresher"|"1_3_yrs"|"3_5_yrs"|"5_plus_yrs","keyword":string}. ` +
+        `Valid categoryIds: ${jobCatIds}. Put core role/skill terms (like React, Python, Java, QA, BPO) into keyword.`,
+      prompt: query,
+    });
+
+    const parsed = aiRes.ok && aiRes.text ? parseJsonSafely<Record<string, unknown>>(aiRes.text) : null;
+    const validCat =
+      typeof parsed?.category === "string" &&
+      (parsed.category === "all" || JOB_CATEGORIES.some((c) => c.id === parsed.category))
+        ? parsed.category
+        : detCat === "other_job"
+          ? "all"
+          : detCat;
+
+    const filters = {
+      area: typeof parsed?.area === "string" ? parsed.area.trim() : detArea,
+      category: validCat,
+      workMode:
+        parsed?.workMode === "onsite" || parsed?.workMode === "hybrid" || parsed?.workMode === "remote" || parsed?.workMode === "all"
+          ? parsed.workMode
+          : detMode,
+      expLevel:
+        parsed?.expLevel === "fresher" ||
+        parsed?.expLevel === "1_3_yrs" ||
+        parsed?.expLevel === "3_5_yrs" ||
+        parsed?.expLevel === "5_plus_yrs" ||
+        parsed?.expLevel === "all"
+          ? parsed.expLevel
+          : detExp,
+      keyword: typeof parsed?.keyword === "string" ? parsed.keyword.trim() : "",
+    };
+
+    const catLabel =
+      filters.category !== "all"
+        ? JOB_CATEGORIES.find((c) => c.id === filters.category)?.label || filters.category
+        : null;
+    const parts = [
+      filters.area || null,
+      catLabel,
+      filters.workMode !== "all" ? filters.workMode : null,
+      filters.expLevel !== "all" ? filters.expLevel.replace(/_/g, " ") : null,
+      filters.keyword || null,
     ].filter(Boolean);
 
     return NextResponse.json({

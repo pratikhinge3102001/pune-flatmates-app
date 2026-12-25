@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AppShell";
+import { JobPostForm } from "@/components/JobPostForm";
 import { ServicePostForm } from "@/components/ServicePostForm";
 import {
   CHANNELS,
@@ -61,8 +62,12 @@ function PublishForm() {
   const editId = editIdParam ? Number(editIdParam) : null;
   const editServiceId = searchParams.get("editService");
   const typeParam = searchParams.get("type");
-  const [postKind, setPostKind] = useState<"room_pg" | "service">(
-    typeParam === "service" || editServiceId ? "service" : "room_pg"
+  const [postKind, setPostKind] = useState<"room_pg" | "service" | "job">(
+    typeParam === "job"
+      ? "job"
+      : typeParam === "service" || editServiceId
+        ? "service"
+        : "room_pg"
   );
 
   const { user, isBanned, authReady } = useAuth();
@@ -544,9 +549,9 @@ function PublishForm() {
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm max-w-3xl">
-        {/* Single Clean 3-Way Post Type Selector */}
+        {/* Single Clean 4-Way Post Type Selector */}
         {!editId && !editServiceId && (
-          <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-5 text-[11px] sm:text-sm font-bold">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-5 text-[11px] sm:text-sm font-bold">
             <button
               type="button"
               onClick={() => {
@@ -589,10 +594,30 @@ function PublishForm() {
               <span>🛠️</span>
               <span>Local Service</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setPostKind("job")}
+              className={`py-2 px-1.5 sm:py-2.5 sm:px-2 rounded-xl transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-center ${
+                postKind === "job"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <span>💼</span>
+              <span>Pune Job</span>
+            </button>
           </div>
         )}
 
-        {postKind === "service" ? (
+        {postKind === "job" ? (
+          <div>
+            <h1 className="text-lg font-bold mb-1">Post a Pune / PCMC Job</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Share a job opening or internship in Pune, PCMC, or Remote. Enters Pending Review before going live.
+            </p>
+            <JobPostForm />
+          </div>
+        ) : postKind === "service" ? (
           <div>
             <h1 className="text-lg font-bold mb-1">
               {editServiceId ? "Edit Local Service" : "List a Local Service"}
