@@ -76,7 +76,7 @@ async function fetchPuneCompanies(query: string, limit: number, customCompany?: 
     ...srBoards.map(async (b) => {
       try {
         const res = await fetch(
-          `https://api.smartrecruiters.com/v1/companies/${b.slug}/postings?q=Pune&limit=${Math.min(40, limit)}`,
+          `https://api.smartrecruiters.com/v1/companies/${b.slug}/postings?q=Pune&limit=${Math.min(100, limit)}`,
           { headers: { Accept: "application/json" }, cache: "no-store" }
         );
         if (!res.ok) return;
@@ -344,7 +344,7 @@ export async function POST(req: Request) {
   const provider = String(body?.provider || "pune_companies").trim();
   const query = String(body?.query || "").trim();
   const customCompany = String(body?.custom_company || "").trim();
-  const limit = Math.min(120, Math.max(1, Number(body?.limit) || 60));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 100));
 
   let collected: NormalizedJob[] = [];
   if (provider === "pune_companies") {
@@ -363,7 +363,11 @@ export async function POST(req: Request) {
     collected = [...pune, ...rem, ...job].slice(0, limit);
   }
 
-  const { data: existingRows } = await auth.supabase.from("jobs").select("source_ref, title, company");
+  const { data: existingRows } = await auth.supabase
+    .from("jobs")
+    .select("source_ref, title, company")
+    .order("created_at", { ascending: false })
+    .limit(2000);
   const existingRefs = new Set<string>();
   const existingKeys = new Set<string>();
   for (const r of existingRows || []) {
@@ -377,6 +381,7 @@ export async function POST(req: Request) {
   let skippedDuplicates = 0;
   let failed = 0;
   let firstError: string | null = null;
+  const rowsToInsert: Record<string, unknown>[] = [];
 
   for (const j of collected) {
     const key = `${j.title.toLowerCase()}|${j.company.toLowerCase()}`;
@@ -385,7 +390,10 @@ export async function POST(req: Request) {
       continue;
     }
 
-    const { error } = await auth.supabase.from("jobs").insert({
+    existingRefs.add(j.source_ref);
+    existingKeys.add(key);
+
+    rowsToInsert.push({
       owner_id: auth.adminUserId,
       title: j.title,
       company: j.company,
@@ -403,14 +411,22 @@ export async function POST(req: Request) {
       source_type: "remotive",
       source_ref: j.source_ref,
     });
+  }
 
+  for (let i = 0; i < rowsToInsert.length; i += 50) {
+    const chunk = rowsToInsert.slice(i, i + 50);
+    const { error } = await auth.supabase.from("jobs").insert(chunk);
     if (!error) {
-      inserted++;
-      existingRefs.add(j.source_ref);
-      existingKeys.add(key);
+      inserted += chunk.length;
     } else {
-      failed++;
-      if (!firstError) firstError = error.message;
+      for (const row of chunk) {
+        const { error: rowErr } = await auth.supabase.from("jobs").insert(row);
+        if (!rowErr) inserted++;
+        else {
+          failed++;
+          if (!firstError) firstError = rowErr.message;
+        }
+      }
     }
   }
 

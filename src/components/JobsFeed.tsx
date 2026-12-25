@@ -165,31 +165,31 @@ export function JobsFeed({
   return (
     <div className="space-y-4">
       {/* Top Hero */}
-      <section className="rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-5 shadow-md space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1 max-w-2xl">
+      <section className="rounded-2xl bg-gradient-to-br from-slate-900 via-teal-900 to-emerald-900 text-white p-4 sm:p-5 shadow-md space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="space-y-1 max-w-2xl min-w-0">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>PuneSettle Jobs &bull; {jobs.length} live openings</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">
               💼 Pune &amp; PCMC Jobs Portal (AI-Powered)
             </h1>
             <p className="text-xs sm:text-sm text-teal-100/85">
               IT, Freshers, Internships, BPO, Engineering &amp; Remote openings across Hinjewadi, Kharadi, Magarpatta, Wakad &amp; Baner.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setShowAiMatcher((p) => !p)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shadow transition"
+              className="px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shadow transition text-center"
             >
-              🎯 AI Job Matcher {showAiMatcher ? "▴" : "▾"}
+              🎯 AI Matcher {showAiMatcher ? "▴" : "▾"}
             </button>
             <Link
               href="/publish?type=job"
-              className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs transition"
+              className="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs transition text-center"
             >
               + Post a Job
             </Link>
@@ -328,7 +328,7 @@ export function JobsFeed({
       )}
 
       {/* Category Pills */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 overflow-x-auto pb-1.5 -mx-1 px-1 snap-x">
         <button
           type="button"
           onClick={() => setCategory("all")}
@@ -435,14 +435,14 @@ export function JobsFeed({
               return (
                 <article
                   key={j.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg hover:border-teal-500/60 transition flex flex-col gap-2.5"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg hover:border-teal-500/60 transition flex flex-col gap-2.5 min-w-0 overflow-hidden"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 max-w-full truncate">
                       <span>{cat.icon}</span>
-                      <span>{cat.label}</span>
+                      <span className="truncate">{cat.label}</span>
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       {j.is_verified && <VerifiedBadge />}
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                         {workModeLabel(j.work_mode)}
@@ -450,21 +450,21 @@ export function JobsFeed({
                     </div>
                   </div>
 
-                  <div>
-                    <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white line-clamp-2">
+                  <div className="min-w-0">
+                    <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white line-clamp-2 break-words">
                       {j.title}
                     </h2>
-                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
                       🏢 {j.company}
                     </div>
                   </div>
 
-                  <div className="text-xs font-extrabold text-teal-700 dark:text-teal-300">
+                  <div className="text-xs font-extrabold text-teal-700 dark:text-teal-300 break-words">
                     💰 {formatJobSalary(j)}
                   </div>
 
                   <div className="flex flex-wrap gap-1 text-[11px] text-slate-600 dark:text-slate-400">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 max-w-full truncate">
                       📍 {j.area_name}
                     </span>
                     <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
@@ -475,7 +475,7 @@ export function JobsFeed({
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 break-words">
                     {j.description}
                   </p>
 

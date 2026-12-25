@@ -25,19 +25,11 @@ export async function POST(req: Request) {
   const body = await req.json();
   const query = String(body?.query || "").trim();
   const where = String(body?.location || body?.where || "Pune").trim() || "Pune";
-  // Max 50 results per call to get maximum value from Adzuna's free monthly quota
-  const limit = Math.min(50, Math.max(1, Number(body?.limit) || 50));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 50));
+  const maxPages = Math.min(10, Math.ceil(limit / 50));
+  const deadlineMs = Date.now() + 45_000;
 
-  const url =
-    `https://api.adzuna.com/v1/api/jobs/in/search/1` +
-    `?app_id=${encodeURIComponent(appId)}` +
-    `&app_key=${encodeURIComponent(appKey)}` +
-    `&results_per_page=${limit}` +
-    `&where=${encodeURIComponent(where)}` +
-    (query ? `&what=${encodeURIComponent(query)}` : "") +
-    `&content-type=application/json`;
-
-  let results: Array<{
+  const results: Array<{
     id?: string;
     title?: string;
     company?: { display_name?: string };
@@ -51,21 +43,46 @@ export async function POST(req: Request) {
   }> = [];
 
   try {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
-    if (!res.ok) {
-      const txt = await res.text();
-      return NextResponse.json(
-        { error: `Adzuna India API returned HTTP ${res.status}: ${txt.slice(0, 160)}` },
-        { status: 502 }
-      );
+    for (let page = 1; page <= maxPages && results.length < limit; page++) {
+      if (Date.now() > deadlineMs) break;
+      const perPage = Math.min(50, limit - results.length);
+      const url =
+        `https://api.adzuna.com/v1/api/jobs/in/search/${page}` +
+        `?app_id=${encodeURIComponent(appId)}` +
+        `&app_key=${encodeURIComponent(appKey)}` +
+        `&results_per_page=${perPage}` +
+        `&where=${encodeURIComponent(where)}` +
+        (query ? `&what=${encodeURIComponent(query)}` : "") +
+        `&content-type=application/json`;
+
+      const res = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+      if (!res.ok) {
+        if (page === 1) {
+          const txt = await res.text();
+          return NextResponse.json(
+            { error: `Adzuna India API returned HTTP ${res.status}: ${txt.slice(0, 160)}` },
+            { status: 502 }
+          );
+        }
+        break;
+      }
+      const json = (await res.json()) as { results?: typeof results };
+      const batch = json.results || [];
+      if (batch.length === 0) break;
+      results.push(...batch);
+      if (batch.length < perPage) break;
     }
-    const json = (await res.json()) as { results?: typeof results };
-    results = json.results || [];
   } catch {
-    return NextResponse.json({ error: "Could not reach Adzuna India Jobs API." }, { status: 502 });
+    if (results.length === 0) {
+      return NextResponse.json({ error: "Could not reach Adzuna India Jobs API." }, { status: 502 });
+    }
   }
 
-  const { data: existingRows } = await auth.supabase.from("jobs").select("source_ref, title, company");
+  const { data: existingRows } = await auth.supabase
+    .from("jobs")
+    .select("source_ref, title, company")
+    .order("created_at", { ascending: false })
+    .limit(2000);
   const existingRefs = new Set<string>();
   const existingKeys = new Set<string>();
   for (const r of existingRows || []) {
@@ -79,8 +96,9 @@ export async function POST(req: Request) {
   let skippedDuplicates = 0;
   let failed = 0;
   let firstError: string | null = null;
+  const rowsToInsert: Record<string, unknown>[] = [];
 
-  for (const j of results) {
+  for (const j of results.slice(0, limit)) {
     const title = String(j.title || "").replace(/<[^>]+>/g, "").trim().slice(0, 120);
     const company = String(j.company?.display_name || "Pune Employer").trim().slice(0, 80);
     if (title.length < 4) continue;
@@ -92,11 +110,14 @@ export async function POST(req: Request) {
       continue;
     }
 
+    if (sourceRef) existingRefs.add(sourceRef);
+    existingKeys.add(key);
+
     const cleanDesc = String(j.description || title).replace(/<[^>]+>/g, "").trim().slice(0, 1800);
     const areaName = j.location?.display_name?.trim() || where || "Pune";
     const lowerAll = `${title} ${cleanDesc}`.toLowerCase();
 
-    const { error } = await auth.supabase.from("jobs").insert({
+    rowsToInsert.push({
       owner_id: auth.adminUserId,
       title,
       company,
@@ -115,14 +136,22 @@ export async function POST(req: Request) {
       source_type: "adzuna",
       source_ref: sourceRef,
     });
+  }
 
+  for (let i = 0; i < rowsToInsert.length; i += 50) {
+    const chunk = rowsToInsert.slice(i, i + 50);
+    const { error } = await auth.supabase.from("jobs").insert(chunk);
     if (!error) {
-      inserted++;
-      if (sourceRef) existingRefs.add(sourceRef);
-      existingKeys.add(key);
+      inserted += chunk.length;
     } else {
-      failed++;
-      if (!firstError) firstError = error.message;
+      for (const row of chunk) {
+        const { error: rowErr } = await auth.supabase.from("jobs").insert(row);
+        if (!rowErr) inserted++;
+        else {
+          failed++;
+          if (!firstError) firstError = rowErr.message;
+        }
+      }
     }
   }
 

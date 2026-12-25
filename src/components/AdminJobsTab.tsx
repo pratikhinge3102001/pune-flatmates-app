@@ -38,7 +38,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
       .from("jobs")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(300);
+      .limit(1000);
     setJobs((data || []) as JobListing[]);
     setLoading(false);
   }
@@ -58,7 +58,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
       } else if (source === "adzuna") {
         onMsg(`Fetching up to ${limit} Pune/PCMC jobs from Adzuna India API...`);
         endpoint = "/api/admin/import/jobs-adzuna";
-        payload = { query, location, limit: Math.min(50, limit) };
+        payload = { query, location, limit };
       } else if (source === "open") {
         onMsg(`Fetching 100% free jobs (${openProvider}, no API key needed)...`);
         endpoint = "/api/admin/import/jobs-open";
@@ -148,45 +148,45 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold w-fit">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-[11px] sm:text-xs font-semibold w-full">
           <button
             type="button"
             onClick={() => setSource("jooble")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "jooble" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center truncate ${source === "jooble" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
-            🔎 Jooble (ALL Pune — 500/day)
+            🔎 Jooble (ALL Pune)
           </button>
           <button
             type="button"
             onClick={() => setSource("adzuna")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "adzuna" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center truncate ${source === "adzuna" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
-            🇮🇳 Adzuna India (50/hit Free)
+            🇮🇳 Adzuna India
           </button>
           <button
             type="button"
             onClick={() => setSource("open")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "open" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center truncate ${source === "open" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
-            🏢 Direct Pune &amp; Remote (No Key)
+            🏢 Direct &amp; Remote
           </button>
           <button
             type="button"
             onClick={() => setSource("telegram")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "telegram" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+            className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center truncate ${source === "telegram" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
-            ✈️ Telegram Jobs Sync
+            ✈️ Telegram Sync
           </button>
           <button
             type="button"
             onClick={() => setSource("bulk_paste")}
-            className={`px-3 py-1.5 rounded-lg transition ${source === "bulk_paste" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+            className={`col-span-2 sm:col-span-1 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg transition text-center truncate ${source === "bulk_paste" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
             📋 Bulk Paste Jobs
           </button>
         </div>
 
-        <form onSubmit={handleImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+        <form onSubmit={handleImport} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs items-end">
           {(source === "jooble" || source === "adzuna") && (
             <>
               <div className="sm:col-span-2">
@@ -212,7 +212,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                 <input
                   type="number"
                   min={1}
-                  max={50}
+                  max={500}
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
                   className="w-full border rounded-lg px-2.5 py-2"
@@ -259,7 +259,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                 <input
                   type="number"
                   min={1}
-                  max={120}
+                  max={500}
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
                   className="w-full border rounded-lg px-2.5 py-2"
@@ -282,11 +282,11 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Max / Channel</label>
+                <label className="block font-semibold mb-1">Max New / Channel</label>
                 <input
                   type="number"
                   min={1}
-                  max={25}
+                  max={500}
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
                   className="w-full border rounded-lg px-2.5 py-2"
@@ -313,7 +313,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
             <button
               type="submit"
               disabled={importBusy}
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold disabled:opacity-50 transition"
             >
               {importBusy ? "Importing..." : "Fetch & Save Job Drafts"}
             </button>
@@ -384,7 +384,101 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
         ) : jobs.length === 0 ? (
           <p className="text-sm text-slate-500">No jobs yet — run an importer above or post one!</p>
         ) : (
-          <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-2.5">
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 text-xs">
+                <label className="inline-flex items-center gap-2 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={jobs.length > 0 && selectedIds.length === jobs.length}
+                    onChange={(e) => setSelectedIds(e.target.checked ? jobs.map((j) => j.id) : [])}
+                    className="accent-teal-600"
+                  />
+                  <span>Select All ({jobs.length})</span>
+                </label>
+                {selectedIds.length > 0 && (
+                  <span className="font-bold text-teal-700 dark:text-teal-300">{selectedIds.length} selected</span>
+                )}
+              </div>
+
+              {jobs.map((j) => {
+                const cat = getJobCategory(j.category);
+                return (
+                  <div
+                    key={j.id}
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm space-y-2 text-xs min-w-0"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <label className="inline-flex items-center gap-2 flex-wrap">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(j.id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked ? [...prev, j.id] : prev.filter((id) => id !== j.id)
+                            )
+                          }
+                          className="accent-teal-600"
+                        />
+                        <span
+                          className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${
+                            j.status === "live"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                          }`}
+                        >
+                          {j.status}
+                        </span>
+                        {j.is_verified && <VerifiedBadge />}
+                      </label>
+                      <span className="text-[10px] text-slate-400 shrink-0">{j.source_type}</span>
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 dark:text-white break-words">{j.title}</div>
+                      <div className="text-slate-500 dark:text-slate-400 break-words">
+                        🏢 {j.company} &bull; {cat.icon} {cat.label}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded-md">
+                        {formatJobSalary(j)}
+                      </span>
+                      <span className="text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                        📍 {j.area_name}
+                      </span>
+                      <span className="text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                        {workModeLabel(j.work_mode)} &bull; {experienceLabel(j.experience_level)}
+                      </span>
+                    </div>
+
+                    <div className="flex gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                      {j.status !== "live" && (
+                        <button
+                          type="button"
+                          onClick={() => bulkApproveVerify([j.id], "job")}
+                          className="flex-1 py-2 rounded-lg bg-green-600 text-white font-semibold hover:bg-green-700"
+                        >
+                          ✓ Approve
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => bulkDelete([j.id], "job")}
+                        className="flex-1 py-2 rounded-lg border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 font-semibold hover:bg-red-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
                 <tr>
@@ -472,6 +566,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

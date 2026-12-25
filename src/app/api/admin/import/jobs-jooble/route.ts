@@ -39,10 +39,10 @@ export async function POST(req: Request) {
   const rawLocation = String(body?.location || "Pune").trim() || "Pune";
   // Jooble global API requires ", India" to resolve Indian cities reliably
   const location = /india/i.test(rawLocation) ? rawLocation : `${rawLocation}, India`;
-  const page = Math.max(1, Number(body?.page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(body?.limit) || 30));
+  const startPage = Math.max(1, Number(body?.page) || 1);
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 50));
 
-  let rawJobs: Array<{
+  const rawJobs: Array<{
     id?: number | string;
     title?: string;
     location?: string;
@@ -55,37 +55,55 @@ export async function POST(req: Request) {
     updated?: string;
   }> = [];
 
+  const maxPages = Math.min(25, Math.ceil(limit / 20));
+  const deadlineMs = Date.now() + 45_000;
+
   try {
-    const res = await fetch(`https://jooble.org/api/${encodeURIComponent(apiKey)}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        keywords,
-        location,
-        page: String(page),
-        resultonpage: String(limit),
-      }),
-      cache: "no-store",
-    });
+    for (let p = 0; p < maxPages && rawJobs.length < limit; p++) {
+      if (Date.now() > deadlineMs) break;
+      const res = await fetch(`https://jooble.org/api/${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          keywords,
+          location,
+          page: String(startPage + p),
+          resultonpage: String(Math.min(50, limit - rawJobs.length)),
+        }),
+        cache: "no-store",
+      });
 
-    if (!res.ok) {
-      const txt = await res.text();
-      return NextResponse.json(
-        { error: `Jooble API returned HTTP ${res.status}: ${txt.slice(0, 160)}` },
-        { status: 502 }
-      );
+      if (!res.ok) {
+        if (p === 0) {
+          const txt = await res.text();
+          return NextResponse.json(
+            { error: `Jooble API returned HTTP ${res.status}: ${txt.slice(0, 160)}` },
+            { status: 502 }
+          );
+        }
+        break;
+      }
+
+      const json = (await res.json()) as { jobs?: typeof rawJobs };
+      const batch = json.jobs || [];
+      if (batch.length === 0) break;
+      rawJobs.push(...batch);
+      if (batch.length < 15) break;
     }
-
-    const json = (await res.json()) as { jobs?: typeof rawJobs };
-    rawJobs = json.jobs || [];
   } catch {
-    return NextResponse.json({ error: "Could not reach Jooble Jobs API." }, { status: 502 });
+    if (rawJobs.length === 0) {
+      return NextResponse.json({ error: "Could not reach Jooble Jobs API." }, { status: 502 });
+    }
   }
 
-  const { data: existingRows } = await auth.supabase.from("jobs").select("source_ref, title, company");
+  const { data: existingRows } = await auth.supabase
+    .from("jobs")
+    .select("source_ref, title, company")
+    .order("created_at", { ascending: false })
+    .limit(2000);
   const existingRefs = new Set<string>();
   const existingKeys = new Set<string>();
   for (const r of existingRows || []) {
@@ -99,6 +117,7 @@ export async function POST(req: Request) {
   let skippedDuplicates = 0;
   let failed = 0;
   let firstError: string | null = null;
+  const rowsToInsert: Record<string, unknown>[] = [];
 
   for (const j of rawJobs.slice(0, limit)) {
     const title = stripHtml(String(j.title || "")).slice(0, 120);
@@ -112,11 +131,14 @@ export async function POST(req: Request) {
       continue;
     }
 
+    if (sourceRef) existingRefs.add(sourceRef);
+    existingKeys.add(key);
+
     const cleanDesc = stripHtml(String(j.snippet || title)).slice(0, 1800);
     const areaName = String(j.location || location || "Pune").trim();
     const lowerAll = `${title} ${cleanDesc} ${j.type || ""}`.toLowerCase();
 
-    const { error } = await auth.supabase.from("jobs").insert({
+    rowsToInsert.push({
       owner_id: auth.adminUserId,
       title,
       company,
@@ -140,14 +162,22 @@ export async function POST(req: Request) {
       source_type: "admin_import",
       source_ref: sourceRef,
     });
+  }
 
+  for (let i = 0; i < rowsToInsert.length; i += 50) {
+    const chunk = rowsToInsert.slice(i, i + 50);
+    const { error } = await auth.supabase.from("jobs").insert(chunk);
     if (!error) {
-      inserted++;
-      if (sourceRef) existingRefs.add(sourceRef);
-      existingKeys.add(key);
+      inserted += chunk.length;
     } else {
-      failed++;
-      if (!firstError) firstError = error.message;
+      for (const row of chunk) {
+        const { error: rowErr } = await auth.supabase.from("jobs").insert(row);
+        if (!rowErr) inserted++;
+        else {
+          failed++;
+          if (!firstError) firstError = rowErr.message;
+        }
+      }
     }
   }
 

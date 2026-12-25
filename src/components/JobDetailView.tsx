@@ -66,9 +66,9 @@ export function JobDetailView({ job }: { job: JobListing }) {
         ← Back to Pune &amp; PCMC Jobs
       </Link>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300">
                 {cat.icon} {cat.label}
@@ -78,18 +78,20 @@ export function JobDetailView({ job }: { job: JobListing }) {
                 {workModeLabel(job.work_mode)}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white break-words">
               {job.title}
             </h1>
-            <div className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <div className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 break-words">
               🏢 {job.company} &bull; 📍 {job.area_name}
             </div>
           </div>
-          <ShareButton
-            title={`${job.title} at ${job.company}`}
-            text={`Job in ${job.area_name}: ${job.title} at ${job.company} (${formatJobSalary(job)})`}
-            path={`/jobs/${job.id}`}
-          />
+          <div className="shrink-0">
+            <ShareButton
+              title={`${job.title} at ${job.company}`}
+              text={`Job in ${job.area_name}: ${job.title} at ${job.company} (${formatJobSalary(job)})`}
+              path={`/jobs/${job.id}`}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
@@ -117,18 +119,18 @@ export function JobDetailView({ job }: { job: JobListing }) {
           </div>
         )}
 
-        <div className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+        <div className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed break-words overflow-x-auto">
           {job.description}
         </div>
 
         {/* Apply Actions */}
-        <div className="pt-2 flex flex-wrap gap-2">
+        <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2">
           {job.apply_url && (
             <a
               href={job.apply_url}
               target="_blank"
               rel="noreferrer"
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white font-bold text-sm shadow transition"
+              className="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white font-bold text-sm shadow transition"
             >
               Apply Now ↗
             </a>
@@ -140,7 +142,7 @@ export function JobDetailView({ job }: { job: JobListing }) {
                   ? `?subject=${encodeURIComponent(coverNote.subject)}&body=${encodeURIComponent(coverNote.body)}`
                   : `?subject=${encodeURIComponent(`Application for ${job.title}`)}`
               }`}
-              className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition"
+              className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs sm:text-sm transition truncate"
             >
               ✉️ Email: {job.contact_email}
             </a>
@@ -148,7 +150,7 @@ export function JobDetailView({ job }: { job: JobListing }) {
           {job.contact_phone && (
             <a
               href={`tel:${job.contact_phone}`}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition"
             >
               📞 Call: {job.contact_phone}
             </a>
@@ -188,12 +190,12 @@ export function JobDetailView({ job }: { job: JobListing }) {
               placeholder="Optional: Your skills / experience (e.g., 2 yrs React & Node.js in Pune)"
               className="w-full border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm"
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <button
                 type="button"
                 disabled={aiBusy !== null}
                 onClick={() => runAiAssist("cover_note")}
-                className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold disabled:opacity-50 transition"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold disabled:opacity-50 transition"
               >
                 {aiBusy === "cover" ? "Writing..." : "✍️ Write Cover Note / Cold Email"}
               </button>
@@ -201,7 +203,7 @@ export function JobDetailView({ job }: { job: JobListing }) {
                 type="button"
                 disabled={aiBusy !== null}
                 onClick={() => runAiAssist("interview")}
-                className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-xs font-bold disabled:opacity-50 transition"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-xs font-bold disabled:opacity-50 transition"
               >
                 {aiBusy === "interview" ? "Generating..." : "🧠 Generate Interview Prep"}
               </button>
