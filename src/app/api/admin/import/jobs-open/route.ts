@@ -32,20 +32,45 @@ interface NormalizedJob {
   source_ref: string;
 }
 
-async function fetchPuneCompanies(query: string, limit: number): Promise<NormalizedJob[]> {
+async function fetchPuneCompanies(query: string, limit: number, customCompany?: string): Promise<NormalizedJob[]> {
   const qLower = query.toLowerCase();
   const out: NormalizedJob[] = [];
 
-  // 1. SmartRecruiters official public career boards (Pune)
+  // 1. SmartRecruiters official public career boards (verified Pune employers)
   const srBoards = [
     { slug: "BoschGroup", label: "Bosch" },
+    { slug: "Experian", label: "Experian" },
     { slug: "Sutherland", label: "Sutherland" },
   ];
-  // 2. Greenhouse official public career boards (Pune)
+  // 2. Greenhouse official public career boards (verified Pune employers)
   const ghBoards = [
+    { slug: "nice", label: "NICE" },
     { slug: "pubmatic", label: "PubMatic" },
     { slug: "druva", label: "Druva" },
+    { slug: "zscaler", label: "Zscaler" },
+    { slug: "commvault", label: "Commvault" },
+    { slug: "rubrik", label: "Rubrik" },
   ];
+  // 3. Lever official public career boards (verified Pune employers)
+  const lvBoards = [
+    { slug: "mindtickle", label: "Mindtickle" },
+    { slug: "paytm", label: "Paytm" },
+  ];
+
+  // If admin enters a custom company slug/name, probe all 3 ATS platforms for it too
+  const customClean = (customCompany || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (customClean) {
+    const lowerSlug = customClean.toLowerCase();
+    if (!srBoards.some((b) => b.slug.toLowerCase() === lowerSlug)) {
+      srBoards.push({ slug: customClean, label: customClean });
+    }
+    if (!ghBoards.some((b) => b.slug.toLowerCase() === lowerSlug)) {
+      ghBoards.push({ slug: lowerSlug, label: customClean });
+    }
+    if (!lvBoards.some((b) => b.slug.toLowerCase() === lowerSlug)) {
+      lvBoards.push({ slug: lowerSlug, label: customClean });
+    }
+  }
 
   await Promise.all([
     ...srBoards.map(async (b) => {
@@ -129,6 +154,47 @@ async function fetchPuneCompanies(query: string, limit: number): Promise<Normali
             description: `${title} at ${b.label} (${loc}). Direct career opening in Pune — click Apply Now to view full details and apply directly on ${b.label}'s official careers page.`,
             apply_url: item.absolute_url || null,
             source_ref: `gh:${b.slug}:${item.id}`,
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }),
+    ...lvBoards.map(async (b) => {
+      try {
+        const res = await fetch(`https://api.lever.co/v0/postings/${b.slug}?mode=json`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const arr = (await res.json()) as Array<{
+          id?: string;
+          text?: string;
+          hostedUrl?: string;
+          categories?: { location?: string; team?: string; commitment?: string };
+          descriptionPlain?: string;
+        }>;
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          const loc = item.categories?.location || "";
+          if (!/pune/i.test(loc)) continue;
+          const title = String(item.text || "").trim();
+          if (title.length < 4) continue;
+          if (qLower && !`${title} ${item.categories?.team || ""}`.toLowerCase().includes(qLower)) continue;
+          const desc = (item.descriptionPlain || `${title} at ${b.label} (${loc})`).slice(0, 1500);
+          out.push({
+            title: title.slice(0, 120),
+            company: b.label,
+            category: guessJobCategory(`${title} ${item.categories?.team || ""}`),
+            area_name: loc || "Pune",
+            work_mode: /remote/i.test(loc) ? "remote" : "hybrid",
+            job_type: /\bintern\b/i.test(`${title} ${item.categories?.commitment || ""}`) ? "internship" : "full_time",
+            experience_level: /\b(intern|fresher|entry|junior|graduate)\b/i.test(title) ? "fresher" : "any",
+            salary_text: null,
+            skills: item.categories?.team ? [item.categories.team] : [],
+            description: desc.length >= 15 ? desc : `${title} at ${b.label} in ${loc}.`,
+            apply_url: item.hostedUrl || null,
+            source_ref: `lv:${b.slug}:${item.id}`,
           });
         }
       } catch {
@@ -277,11 +343,12 @@ export async function POST(req: Request) {
   const body = await req.json();
   const provider = String(body?.provider || "pune_companies").trim();
   const query = String(body?.query || "").trim();
-  const limit = Math.min(60, Math.max(1, Number(body?.limit) || 30));
+  const customCompany = String(body?.custom_company || "").trim();
+  const limit = Math.min(120, Math.max(1, Number(body?.limit) || 60));
 
   let collected: NormalizedJob[] = [];
   if (provider === "pune_companies") {
-    collected = await fetchPuneCompanies(query, limit);
+    collected = await fetchPuneCompanies(query, limit, customCompany);
   } else if (provider === "remotive") {
     collected = await fetchRemotive(query, limit);
   } else if (provider === "jobicy") {
@@ -289,9 +356,9 @@ export async function POST(req: Request) {
   } else {
     // "all_free" — combine Direct Pune Companies + Remotive + Jobicy
     const [pune, rem, job] = await Promise.all([
-      fetchPuneCompanies(query, Math.ceil(limit * 0.6)),
-      fetchRemotive(query, Math.ceil(limit * 0.25)),
-      fetchJobicy(query, Math.ceil(limit * 0.25)),
+      fetchPuneCompanies(query, Math.ceil(limit * 0.65), customCompany),
+      fetchRemotive(query, Math.ceil(limit * 0.2)),
+      fetchJobicy(query, Math.ceil(limit * 0.2)),
     ]);
     collected = [...pune, ...rem, ...job].slice(0, limit);
   }

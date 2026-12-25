@@ -18,12 +18,14 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
 
   // Importer state
-  const [source, setSource] = useState<"open" | "telegram" | "bulk_paste">("open");
+  const [source, setSource] = useState<"jooble" | "adzuna" | "open" | "telegram" | "bulk_paste">("jooble");
   const [openProvider, setOpenProvider] = useState<"all_free" | "pune_companies" | "remotive" | "jobicy">("pune_companies");
   const [query, setQuery] = useState("");
+  const [location, setLocation] = useState("Pune");
+  const [customCompany, setCustomCompany] = useState("");
   const [tgChannel, setTgChannel] = useState("");
   const [bulkText, setBulkText] = useState("");
-  const [limit, setLimit] = useState(30);
+  const [limit, setLimit] = useState(40);
   const [importBusy, setImportBusy] = useState(false);
 
   async function loadJobs() {
@@ -49,10 +51,23 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
     e.preventDefault();
     setImportBusy(true);
     try {
-      let endpoint = "/api/admin/import/jobs-open";
-      let payload: Record<string, unknown> = { provider: openProvider, query, limit };
-      if (source === "open") {
+      let endpoint = "/api/admin/import/jobs-jooble";
+      let payload: Record<string, unknown> = { query, location, limit };
+      if (source === "jooble") {
+        onMsg(`Fetching ALL companies in ${location} via Jooble API...`);
+      } else if (source === "adzuna") {
+        onMsg(`Fetching up to ${limit} Pune/PCMC jobs from Adzuna India API...`);
+        endpoint = "/api/admin/import/jobs-adzuna";
+        payload = { query, location, limit: Math.min(50, limit) };
+      } else if (source === "open") {
         onMsg(`Fetching 100% free jobs (${openProvider}, no API key needed)...`);
+        endpoint = "/api/admin/import/jobs-open";
+        payload = {
+          provider: openProvider,
+          query,
+          custom_company: customCompany.trim() || undefined,
+          limit,
+        };
       } else if (source === "telegram") {
         onMsg("Fetching jobs from public Telegram channel(s)...");
         endpoint = "/api/admin/import/jobs-telegram";
@@ -136,10 +151,24 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
         <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold w-fit">
           <button
             type="button"
+            onClick={() => setSource("jooble")}
+            className={`px-3 py-1.5 rounded-lg transition ${source === "jooble" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+          >
+            🔎 Jooble (ALL Pune — 500/day)
+          </button>
+          <button
+            type="button"
+            onClick={() => setSource("adzuna")}
+            className={`px-3 py-1.5 rounded-lg transition ${source === "adzuna" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
+          >
+            🇮🇳 Adzuna India (50/hit Free)
+          </button>
+          <button
+            type="button"
             onClick={() => setSource("open")}
             className={`px-3 py-1.5 rounded-lg transition ${source === "open" ? "bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white" : "text-slate-500"}`}
           >
-            🏢 Free Pune &amp; Remote Jobs (No Key)
+            🏢 Direct Pune &amp; Remote (No Key)
           </button>
           <button
             type="button"
@@ -158,6 +187,40 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
         </div>
 
         <form onSubmit={handleImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+          {(source === "jooble" || source === "adzuna") && (
+            <>
+              <div className="sm:col-span-2">
+                <label className="block font-semibold mb-1">Role / Skill Keyword (Optional)</label>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Blank = ALL Pune jobs, or e.g. software, fresher, bpo, sales, mechanical"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Location</label>
+                <input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Pune, Hinjewadi, PCMC, Kharadi"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Max Results</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={limit}
+                  onChange={(e) => setLimit(Number(e.target.value))}
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+            </>
+          )}
+
           {source === "open" && (
             <>
               <div>
@@ -167,18 +230,27 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                   onChange={(e) => setOpenProvider(e.target.value as "all_free" | "pune_companies" | "remotive" | "jobicy")}
                   className="w-full border rounded-lg px-2.5 py-2"
                 >
-                  <option value="pune_companies">🏢 Direct Pune Companies (Bosch, PubMatic, Druva, Sutherland)</option>
-                  <option value="all_free">✨ All Free Sources (Pune + Remote)</option>
+                  <option value="pune_companies">🏢 All 11+ Direct Pune Companies (Bosch, NICE, PubMatic, Mindtickle, Druva...)</option>
+                  <option value="all_free">✨ All Free Sources (Pune Companies + Remote)</option>
                   <option value="remotive">🌐 Remotive (Remote / India)</option>
                   <option value="jobicy">🌐 Jobicy (Remote / India)</option>
                 </select>
               </div>
-              <div className="sm:col-span-2">
-                <label className="block font-semibold mb-1">Role / Skill Keyword (Optional)</label>
+              <div>
+                <label className="block font-semibold mb-1">Role / Skill (Optional)</label>
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Leave blank for all, or e.g. engineer, react, intern"
+                  placeholder="Blank = all, or react, java, qa..."
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Extra Company (Optional)</label>
+                <input
+                  value={customCompany}
+                  onChange={(e) => setCustomCompany(e.target.value)}
+                  placeholder="Any company slug (e.g. stripe)"
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
@@ -187,7 +259,7 @@ export function AdminJobsTab({ onMsg }: { onMsg: (m: string) => void }) {
                 <input
                   type="number"
                   min={1}
-                  max={60}
+                  max={120}
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
                   className="w-full border rounded-lg px-2.5 py-2"
