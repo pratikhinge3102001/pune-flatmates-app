@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { guessJobCategory } from "@/lib/jobs";
+import { insertImportedJobsBatch, loadExistingJobSnapshot } from "@/lib/job-import-dedupe";
 import { SEO_AREAS } from "@/lib/seo-areas";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
@@ -154,28 +155,12 @@ export async function POST(req: Request) {
   const body = await req.json();
   const mode = body?.mode === "bulk_paste" ? "bulk_paste" : "telegram";
 
-  // Load existing jobs FIRST so Telegram pagination can automatically skip already-imported
-  // posts and fetch older unseen messages via ?before=<oldestId>
-  const { data: existingRows } = await auth.supabase
-    .from("jobs")
-    .select("source_ref, title, company, description")
-    .order("created_at", { ascending: false })
-    .limit(2000);
-
-  const existingRefs = new Set<string>();
-  const existingKeys = new Set<string>();
-  const existingFingerprints = new Set<string>();
-
-  for (const r of existingRows || []) {
-    if (r.source_ref) existingRefs.add(String(r.source_ref));
-    if (r.title && r.company && String(r.company).toLowerCase() !== "hiring in pune") {
-      existingKeys.add(`${String(r.title).trim().toLowerCase()}|${String(r.company).trim().toLowerCase()}`);
-    }
-    if (r.description) {
-      const fp = contentFingerprint(String(r.description));
-      if (fp.length >= 25) existingFingerprints.add(fp);
-    }
-  }
+  // Load existing jobs across multiple 1,000-row pages so Telegram pagination can skip
+  // already-imported posts even when the jobs table grows past 1,000 rows
+  const { existingRefs, existingKeys, existingFingerprints } = await loadExistingJobSnapshot(auth.supabase, {
+    includeDescription: true,
+    maxRows: 6000,
+  });
 
   const items: { sourceRef: string | null; text: string }[] = [];
   let alreadySeenSkipped = 0;
@@ -270,10 +255,7 @@ export async function POST(req: Request) {
     );
   }
 
-  let inserted = 0;
   let skippedDuplicates = alreadySeenSkipped;
-  let failed = 0;
-  let firstError: string | null = null;
 
   const rowsToInsert: Record<string, unknown>[] = [];
 
@@ -318,32 +300,15 @@ export async function POST(req: Request) {
     });
   }
 
-  // Batch insert in chunks of 50 for fast 500-row imports (with row-level fallback on error)
-  const BATCH_SIZE = 50;
-  for (let i = 0; i < rowsToInsert.length; i += BATCH_SIZE) {
-    const chunk = rowsToInsert.slice(i, i + BATCH_SIZE);
-    const { error } = await auth.supabase.from("jobs").insert(chunk);
-    if (!error) {
-      inserted += chunk.length;
-    } else {
-      for (const row of chunk) {
-        const { error: rowErr } = await auth.supabase.from("jobs").insert(row);
-        if (!rowErr) inserted++;
-        else {
-          failed++;
-          if (!firstError) firstError = rowErr.message;
-        }
-      }
-    }
-  }
+  const batchRes = await insertImportedJobsBatch(auth.supabase, rowsToInsert);
 
   return NextResponse.json({
     ok: true,
     source: mode,
     fetched: items.length + alreadySeenSkipped,
-    inserted,
-    skipped_duplicates: skippedDuplicates,
-    failed,
-    ...(firstError ? { first_error: firstError } : {}),
+    inserted: batchRes.inserted,
+    skipped_duplicates: skippedDuplicates + batchRes.skippedDuplicates,
+    failed: batchRes.failed,
+    ...(batchRes.firstError ? { first_error: batchRes.firstError } : {}),
   });
 }

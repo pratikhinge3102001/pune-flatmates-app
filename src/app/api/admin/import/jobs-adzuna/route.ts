@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { guessJobCategory } from "@/lib/jobs";
+import { insertImportedJobsBatch, loadExistingJobSnapshot } from "@/lib/job-import-dedupe";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -78,24 +79,9 @@ export async function POST(req: Request) {
     }
   }
 
-  const { data: existingRows } = await auth.supabase
-    .from("jobs")
-    .select("source_ref, title, company")
-    .order("created_at", { ascending: false })
-    .limit(2000);
-  const existingRefs = new Set<string>();
-  const existingKeys = new Set<string>();
-  for (const r of existingRows || []) {
-    if (r.source_ref) existingRefs.add(String(r.source_ref));
-    if (r.title && r.company) {
-      existingKeys.add(`${String(r.title).trim().toLowerCase()}|${String(r.company).trim().toLowerCase()}`);
-    }
-  }
+  const { existingRefs, existingKeys } = await loadExistingJobSnapshot(auth.supabase);
 
-  let inserted = 0;
   let skippedDuplicates = 0;
-  let failed = 0;
-  let firstError: string | null = null;
   const rowsToInsert: Record<string, unknown>[] = [];
 
   for (const j of results.slice(0, limit)) {
@@ -138,30 +124,15 @@ export async function POST(req: Request) {
     });
   }
 
-  for (let i = 0; i < rowsToInsert.length; i += 50) {
-    const chunk = rowsToInsert.slice(i, i + 50);
-    const { error } = await auth.supabase.from("jobs").insert(chunk);
-    if (!error) {
-      inserted += chunk.length;
-    } else {
-      for (const row of chunk) {
-        const { error: rowErr } = await auth.supabase.from("jobs").insert(row);
-        if (!rowErr) inserted++;
-        else {
-          failed++;
-          if (!firstError) firstError = rowErr.message;
-        }
-      }
-    }
-  }
+  const batchRes = await insertImportedJobsBatch(auth.supabase, rowsToInsert);
 
   return NextResponse.json({
     ok: true,
     source: "adzuna",
     fetched: results.length,
-    inserted,
-    skipped_duplicates: skippedDuplicates,
-    failed,
-    ...(firstError ? { first_error: firstError } : {}),
+    inserted: batchRes.inserted,
+    skipped_duplicates: skippedDuplicates + batchRes.skippedDuplicates,
+    failed: batchRes.failed,
+    ...(batchRes.firstError ? { first_error: batchRes.firstError } : {}),
   });
 }

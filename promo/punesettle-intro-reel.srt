@@ -1,0 +1,59 @@
+1
+00:00:00,200 --> 00:00:02,400
+Moving to or living in Pune and PCMC?
+
+2
+00:00:02,400 --> 00:00:04,800
+Tired of Telegram spam, fake brokers, and juggling 5 apps?
+
+3
+00:00:04,800 --> 00:00:07,200
+Meet PuneSettle — one 100% free, zero-brokerage web app.
+
+4
+00:00:07,200 --> 00:00:09,200
+1,480+ local services, 500+ live jobs, and 164+ verified stays.
+
+5
+00:00:09,200 --> 00:00:12,400
+Browse verified flats, rooms & PGs — PG phones open without login.
+
+6
+00:00:12,400 --> 00:00:15,500
+Explore 22 Pune & PCMC area hubs and post free on /seekers.
+
+7
+00:00:15,500 --> 00:00:18,800
+Need a cook, maid, tiffin, plumber, electrician, or mover?
+
+8
+00:00:18,800 --> 00:00:22,000
+Browse 1,480+ local services with direct Call & WhatsApp — no login.
+
+9
+00:00:22,000 --> 00:00:25,200
+New: Pune & PCMC Jobs Portal with 500+ live openings.
+
+10
+00:00:25,200 --> 00:00:28,500
+IT, freshers, internships & remote jobs with INR salaries & AI tools.
+
+11
+00:00:28,500 --> 00:00:31,600
+Sign in free to unlock 9 AI superpowers — including AI Smart Search.
+
+12
+00:00:31,600 --> 00:00:34,800
+AI Settle Planner, Fair-Rent Checker, Scam Guard, Job Matcher & Prep.
+
+13
+00:00:34,800 --> 00:00:37,600
+Why PuneSettle beats Telegram & broker apps: ₹0 brokerage & area filters.
+
+14
+00:00:37,600 --> 00:00:40,500
+Flats, PGs, services, jobs & 9 AI tools — all in one moderated app.
+
+15
+00:00:40,500 --> 00:00:44,800
+Try it free at punesettle.vercel.app — save & share with friends!
