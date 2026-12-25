@@ -392,6 +392,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="truncate">PuneSettle</span>
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
+              <Link
+                href="/ai-planner"
+                className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+                  pathname === "/ai-planner"
+                    ? "bg-teal-600 text-white"
+                    : "bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800"
+                }`}
+              >
+                ✨ AI Plan
+              </Link>
               <InstallPwaButton compact />
               <ThemeToggle compact />
               {!authReady ? (

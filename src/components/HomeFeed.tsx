@@ -167,6 +167,12 @@ export function HomeFeed({
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <Link
+              href="/ai-planner"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs shadow transition"
+            >
+              <span>🤖 AI Settle Planner →</span>
+            </Link>
+            <Link
               href="/seekers"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs transition"
             >
