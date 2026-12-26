@@ -159,6 +159,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isBanned, setIsBanned] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [unreadChats, setUnreadChats] = useState<number>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!authReady || !user) {
@@ -432,50 +437,61 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 flex items-center justify-between gap-2">
-            <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white min-w-0 shrink-0">
-              <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0">
+          <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-4 flex items-center justify-between gap-2">
+            <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white min-w-0 shrink">
+              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
                 PS
               </span>
-              <span className="truncate">PuneSettle</span>
+              <span className="truncate text-sm tracking-tight hidden min-[340px]:inline">PuneSettle</span>
             </Link>
+
             <div className="flex items-center gap-1.5 shrink-0">
               <Link
                 href="/chat"
                 aria-label="Secure Chat"
-                className={`relative text-[11px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap ${
+                className={`relative inline-flex items-center gap-1 text-[11px] font-bold px-2 sm:px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
                   pathname === "/chat"
                     ? "bg-teal-600 text-white"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
                 }`}
               >
-                💬 Chat
+                <NavIcon name="chat" />
+                <span className="hidden sm:inline">Chat</span>
                 {unreadChats > 0 && (
-                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white">
+                  <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white">
                     {unreadChats > 9 ? "9+" : unreadChats}
                   </span>
                 )}
               </Link>
+
               <Link
                 href="/ai-planner"
-                className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 sm:px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
                   pathname === "/ai-planner"
                     ? "bg-teal-600 text-white"
                     : "bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800"
                 }`}
               >
-                ✨ AI Plan
+                <span>✨</span>
+                <span>AI</span>
+                <span className="hidden sm:inline">Plan</span>
               </Link>
-              <InstallPwaButton compact />
+
+              <div className="hidden sm:block">
+                <InstallPwaButton compact />
+              </div>
+
               <ThemeToggle compact />
+
               {!authReady ? (
-                <span className="text-xs text-slate-400">...</span>
+                <span className="text-xs text-slate-400 px-1">...</span>
               ) : userEmail ? (
                 <>
                   {isVerified && <VerifiedBadge className="hidden sm:inline-flex" />}
                   <button
+                    type="button"
                     onClick={handleLogout}
-                    className="text-xs font-semibold px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
+                    className="hidden sm:inline-flex text-xs font-semibold px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
                   >
                     Log Out
                   </button>
@@ -483,13 +499,94 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <Link
                   href="/login"
-                  className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-teal-600 text-white whitespace-nowrap"
+                  className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white transition whitespace-nowrap"
                 >
                   Login
                 </Link>
               )}
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label="Toggle menu"
+                aria-expanded={mobileMenuOpen}
+                className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                {mobileMenuOpen ? (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                )}
+              </button>
             </div>
           </header>
+
+          {/* Responsive Mobile Slide-Down Menu Drawer */}
+          {mobileMenuOpen && (
+            <div className="md:hidden fixed inset-x-0 top-14 z-40 bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xl p-3 space-y-3 animate-fade-in">
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/chat"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                >
+                  <span>💬 Secure Chat</span>
+                  {unreadChats > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white">
+                      {unreadChats}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  href="/ai-planner"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-xs font-semibold text-teal-800 dark:text-teal-200"
+                >
+                  <span>✨ AI Settle Planner</span>
+                </Link>
+                <Link
+                  href="/areas"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                >
+                  <span>📍 22 Pune Areas</span>
+                </Link>
+                <Link
+                  href="/telegram"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                >
+                  <span>✈️ TG Feed</span>
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <InstallPwaButton compact />
+                {userEmail ? (
+                  <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[150px]" title={userEmail}>
+                      {userEmail}
+                    </span>
+                    {isVerified && <VerifiedBadge className="shrink-0" />}
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 transition shrink-0"
+                    >
+                      Log Out
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="text-xs font-bold px-4 py-1.5 rounded-lg bg-teal-600 text-white"
+                  >
+                    Login / Sign Up
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
 
           <main className="flex-1 p-3 sm:p-4 md:p-6 pt-[4.5rem] sm:pt-[4.75rem] md:pt-6 pb-24 md:pb-8 max-w-6xl w-full mx-auto min-w-0 overflow-x-clip">
             {!isSupabaseConfigured() && (
