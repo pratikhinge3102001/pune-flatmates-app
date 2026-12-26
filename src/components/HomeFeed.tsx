@@ -493,6 +493,13 @@ export function HomeFeed({
                       path={`/listings/${l.id}`}
                     />
                     <Link
+                      href={`/chat?listing=${l.id}`}
+                      title="Chat securely inside PuneSettle without sharing phone"
+                      className="text-center text-xs font-semibold px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
+                    >
+                      💬 Chat
+                    </Link>
+                    <Link
                       href={`/listings/${l.id}`}
                       className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition shadow-sm"
                     >

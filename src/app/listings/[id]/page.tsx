@@ -361,6 +361,34 @@ export default function ListingDetailPage() {
             ⚠️ {SCAM_WARNING}
           </div>
 
+          {/* Secure In-App Chat CTA (Safer than Telegram — no phone number exposed) */}
+          <div className="rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/50 border border-emerald-200 dark:border-emerald-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                <span>🛡️</span>
+                <span>Secure In-App Chat (Safer Than Telegram)</span>
+              </div>
+              <p className="text-[11px] text-emerald-800/90 dark:text-emerald-300/85">
+                Message the publisher directly inside PuneSettle with live anti-scam alerts — without sharing your phone number or Telegram handle.
+              </p>
+            </div>
+            {user && user.id === listing.owner_id ? (
+              <a
+                href="/chat"
+                className="shrink-0 text-center text-xs font-bold px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition"
+              >
+                💬 Open Chat Inbox
+              </a>
+            ) : (
+              <a
+                href={user ? `/chat?listing=${listing.id}` : `/login?next=${encodeURIComponent(`/chat?listing=${listing.id}`)}`}
+                className="shrink-0 text-center text-xs font-bold px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+              >
+                💬 {user ? "Chat Securely In-App" : "Sign In to Chat Securely"}
+              </a>
+            )}
+          </div>
+
           {canSee ? (() => {
             const realEmail =
               listing.email && !listing.email.toLowerCase().endsWith("@punesettle.local")

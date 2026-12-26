@@ -30,7 +30,7 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-function NavIcon({ name }: { name: "browse" | "seekers" | "services" | "jobs" | "ai" | "tg" | "post" | "mine" | "admin" }) {
+function NavIcon({ name }: { name: "browse" | "seekers" | "services" | "jobs" | "ai" | "tg" | "post" | "chat" | "mine" | "admin" }) {
   const cls = "w-4 h-4 shrink-0 pointer-events-none";
   switch (name) {
     case "browse":
@@ -80,6 +80,12 @@ function NavIcon({ name }: { name: "browse" | "seekers" | "services" | "jobs" | 
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 8v8M8 12h8" />
+        </svg>
+      );
+    case "chat":
+      return (
+        <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
       );
     case "mine":
@@ -152,6 +158,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isVerified, setIsVerified] = useState<boolean>(false);
   const [isBanned, setIsBanned] = useState<boolean>(false);
   const [authReady, setAuthReady] = useState<boolean>(false);
+  const [unreadChats, setUnreadChats] = useState<number>(0);
+
+  useEffect(() => {
+    if (!authReady || !user) {
+      setUnreadChats(0);
+      return;
+    }
+    let active = true;
+    async function fetchUnread() {
+      try {
+        const res = await fetch("/api/chat/threads", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const json = await res.json();
+        if (active && typeof json.unread_count === "number") {
+          setUnreadChats(json.unread_count);
+        }
+      } catch {
+        // ignore unread fetch error
+      }
+    }
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 30_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [authReady, user, pathname]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -279,7 +312,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const sidebarGroups: {
     heading: string;
-    items: { href: string; label: string; icon: "browse" | "seekers" | "services" | "jobs" | "ai" | "tg" | "post" | "mine" | "admin" }[];
+    items: { href: string; label: string; icon: "browse" | "seekers" | "services" | "jobs" | "ai" | "tg" | "post" | "chat" | "mine" | "admin"; badge?: number }[];
   }[] = [
     {
       heading: "Stays (Flats & PGs)",
@@ -300,6 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       heading: "Manage",
       items: [
+        { href: "/chat", label: "Secure Chat", icon: "chat", badge: unreadChats },
         { href: "/publish", label: "Post", icon: "post" },
         { href: "/my-listings", label: "My Posts", icon: "mine" },
         ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "admin" as const }] : []),
@@ -353,7 +387,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       }`}
                     >
                       <NavIcon name={item.icon} />
-                      <span>{item.label}</span>
+                      <span className="flex-1">{item.label}</span>
+                      {item.badge && item.badge > 0 ? (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-400 text-slate-950">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </span>
+                      ) : null}
                     </Link>
                   );
                 })}
@@ -401,6 +440,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="truncate">PuneSettle</span>
             </Link>
             <div className="flex items-center gap-1.5 shrink-0">
+              <Link
+                href="/chat"
+                aria-label="Secure Chat"
+                className={`relative text-[11px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap ${
+                  pathname === "/chat"
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+                }`}
+              >
+                💬 Chat
+                {unreadChats > 0 && (
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white">
+                    {unreadChats > 9 ? "9+" : unreadChats}
+                  </span>
+                )}
+              </Link>
               <Link
                 href="/ai-planner"
                 className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
