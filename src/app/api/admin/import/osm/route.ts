@@ -185,7 +185,7 @@ export async function POST(req: Request) {
   const customQuery = String(body?.custom_query || "").trim();
   const saveAsCategory = String(body?.save_category || "").trim().toLowerCase();
   const radiusMeters = Math.min(5000, Math.max(200, Number(body?.radius_meters) || 2000));
-  const limit = Math.min(100, Math.max(1, Number(body?.limit) || 30));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 30));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
   let mappedCat: OsmCategoryConfig;

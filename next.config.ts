@@ -42,6 +42,18 @@ const nextConfig: NextConfig = {
         destination: "https://indiasettle.vercel.app/:path*",
         permanent: true,
       },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "punesettle-punepcmcflatmets.vercel.app" }],
+        destination: "https://indiasettle.vercel.app/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "punesettle-git-main-punepcmcflatmets.vercel.app" }],
+        destination: "https://indiasettle.vercel.app/:path*",
+        permanent: true,
+      },
     ];
   },
   async headers() {

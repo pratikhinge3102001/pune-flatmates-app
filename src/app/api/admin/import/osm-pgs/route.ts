@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const locality = String(body?.locality || "").trim();
   const customQuery = String(body?.custom_query || "").trim();
   const radiusMeters = Math.min(5000, Math.max(300, Number(body?.radius_meters) || 3000));
-  const limit = Math.min(100, Math.max(1, Number(body?.limit) || 25));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 25));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
   const rawLat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);

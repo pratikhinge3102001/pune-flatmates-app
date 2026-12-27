@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     .trim()
     .toLowerCase();
   const radiusMeters = Math.min(5000, Math.max(300, Number(body?.radius_meters) || 2500));
-  const limit = Math.min(100, Math.max(1, Number(body?.limit) || 30));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 30));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
   const mapped = GEOAPIFY_CATEGORY_MAP[rawCat] || (target === "pg" ? GEOAPIFY_CATEGORY_MAP.pg : GEOAPIFY_CATEGORY_MAP.shop);

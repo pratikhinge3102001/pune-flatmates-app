@@ -97,7 +97,9 @@ function LoginForm() {
       window.matchMedia("(display-mode: standalone)").matches &&
       /android/i.test(window.navigator.userAgent);
 
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(window.location.origin);
+    const appOrigin = isLocal ? window.location.origin : "https://indiasettle.vercel.app";
+    const redirectTo = `${appOrigin}/auth/callback?next=${encodeURIComponent(nextPath)}${
       isAndroidStandalone ? "&popup=1" : ""
     }`;
 
@@ -166,7 +168,9 @@ function LoginForm() {
 
     setLoading(true);
     const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(window.location.origin);
+    const appOrigin = isLocal ? window.location.origin : "https://indiasettle.vercel.app";
+    const redirectTo = `${appOrigin}/auth/callback?next=/reset-password`;
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
     });

@@ -135,7 +135,7 @@ export async function POST(req: Request) {
     .toLowerCase();
   const customQuery = String(body?.custom_query || "").trim();
   const radiusMeters = Math.min(5000, Math.max(300, Number(body?.radius_meters) || 2500));
-  const limit = Math.min(50, Math.max(1, Number(body?.limit) || 25));
+  const limit = Math.min(500, Math.max(1, Number(body?.limit) || 25));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
   const mapped = FOURSQUARE_QUERY_MAP[rawCat] || {
@@ -160,7 +160,7 @@ export async function POST(req: Request) {
     query: searchQuery,
     ll: `${lat.toFixed(5)},${lon.toFixed(5)}`,
     radius: String(radiusMeters),
-    limit: String(limit),
+    limit: String(Math.min(50, limit)),
   });
 
   const fsqRes = await searchFoursquare(apiKey, params);
