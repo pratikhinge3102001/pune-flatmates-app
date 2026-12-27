@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import {
   CHAT_IMAGE_MIMES,
@@ -8,6 +9,36 @@ import {
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
+
+function matchesMediaMagicBytes(buf: Buffer, mime: string): boolean {
+  if (buf.length < 12) return false;
+  switch (mime) {
+    case "image/jpeg":
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    case "image/png":
+      return (
+        buf[0] === 0x89 &&
+        buf[1] === 0x50 &&
+        buf[2] === 0x4e &&
+        buf[3] === 0x47 &&
+        buf[4] === 0x0d &&
+        buf[5] === 0x0a &&
+        buf[6] === 0x1a &&
+        buf[7] === 0x0a
+      );
+    case "image/webp":
+      return buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP";
+    case "video/mp4":
+    case "video/quicktime": {
+      const box = buf.subarray(4, 8).toString("ascii");
+      return box === "ftyp" || box === "moov" || box === "mdat" || box === "wide";
+    }
+    case "video/webm":
+      return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+    default:
+      return false;
+  }
+}
 
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -75,9 +106,15 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   }
 
   const ext = MIME_TO_EXT[mime] || (isImage ? "jpg" : "mp4");
-  const rand = Math.random().toString(36).slice(2, 10);
-  const storagePath = `${thread.id}/${Date.now()}-${rand}.${ext}`;
+  const storagePath = `${thread.id}/${Date.now()}-${randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+
+  if (!matchesMediaMagicBytes(buffer, mime)) {
+    return NextResponse.json(
+      { error: "File content does not match the declared image/video format." },
+      { status: 400 }
+    );
+  }
 
   const { error: uploadErr } = await supabase.storage.from("chat-media").upload(storagePath, buffer, {
     contentType: mime,
@@ -86,7 +123,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
   if (uploadErr) {
     return NextResponse.json(
-      { error: `Upload failed: ${uploadErr.message}` },
+      { error: "Could not upload media right now. Please try again." },
       { status: 500 }
     );
   }

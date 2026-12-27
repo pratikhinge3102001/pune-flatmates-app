@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runPreModeration } from "@/lib/ai";
+import { checkAndLogAiQuota, runPreModeration } from "@/lib/ai";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(req: Request) {
@@ -25,6 +25,19 @@ export async function POST(req: Request) {
     .eq("id", user.id)
     .maybeSingle();
   const isAdmin = profile?.role === "admin";
+
+  const quota = await checkAndLogAiQuota(
+    supabase,
+    user.id,
+    profile?.role || "member",
+    "moderation"
+  );
+  if (!quota.allowed) {
+    return NextResponse.json(
+      { error: `Daily AI moderation limit reached (${quota.limit}/day).` },
+      { status: 429 }
+    );
+  }
 
   if (type === "service") {
     const { data: svc } = await supabase
@@ -56,11 +69,6 @@ export async function POST(req: Request) {
         ai_checked_at: checkedAt,
       })
       .eq("id", svc.id);
-
-    await supabase.from("ai_usage_logs").insert({
-      user_id: user.id,
-      feature: "moderation",
-    });
 
     return NextResponse.json({
       ok: true,
@@ -102,11 +110,6 @@ export async function POST(req: Request) {
       ai_checked_at: checkedAt,
     })
     .eq("id", listing.id);
-
-  await supabase.from("ai_usage_logs").insert({
-    user_id: user.id,
-    feature: "moderation",
-  });
 
   return NextResponse.json({
     ok: true,

@@ -13,6 +13,7 @@ import {
   workModeLabel,
   type JobListing,
 } from "@/lib/jobs";
+import { safeHttpUrl } from "@/lib/url-safety";
 
 export function JobDetailView({ job }: { job: JobListing }) {
   const { user } = useAuth();
@@ -125,11 +126,11 @@ export function JobDetailView({ job }: { job: JobListing }) {
 
         {/* Apply Actions */}
         <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2">
-          {job.apply_url && (
+          {safeHttpUrl(job.apply_url) && (
             <a
-              href={job.apply_url}
+              href={safeHttpUrl(job.apply_url) || "#"}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white font-bold text-sm shadow transition"
             >
               Apply Now ↗

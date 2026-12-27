@@ -103,6 +103,22 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     }
   }
 
+  // Per-minute anti-spam rate limit (max 20 messages per 60s per user in a thread)
+  const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentCount } = await supabase
+    .from("chat_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("thread_id", id)
+    .eq("sender_id", user.id)
+    .gte("created_at", oneMinuteAgo);
+
+  if ((recentCount || 0) >= 20) {
+    return NextResponse.json(
+      { error: "You are sending messages too quickly. Please wait a few seconds." },
+      { status: 429 }
+    );
+  }
+
   const safetyWarning = text ? detectChatScamWarning(text) : null;
   const { data: msg, error: insErr } = await supabase
     .from("chat_messages")
@@ -118,7 +134,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     .single();
 
   if (insErr || !msg) {
-    return NextResponse.json({ error: insErr?.message || "Could not send message." }, { status: 500 });
+    return NextResponse.json({ error: "Could not send message right now." }, { status: 500 });
   }
 
   const previewText = hasMedia
