@@ -29,7 +29,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
   const { data: messages, error: msgErr } = await supabase
     .from("chat_messages")
-    .select("id, thread_id, sender_id, body, safety_warning, created_at")
+    .select("id, thread_id, sender_id, body, media_url, media_type, safety_warning, created_at")
     .eq("thread_id", id)
     .order("created_at", { ascending: true })
     .limit(200);
@@ -61,8 +61,15 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
   const bodyJson = await req.json();
   const text = String(bodyJson?.body || "").trim();
-  if (!text || text.length > 1500) {
-    return NextResponse.json({ error: "Message must be between 1 and 1,500 characters." }, { status: 400 });
+  const rawMediaUrl = typeof bodyJson?.media_url === "string" ? bodyJson.media_url.trim() : "";
+  const rawMediaType = bodyJson?.media_type === "image" || bodyJson?.media_type === "video" ? bodyJson.media_type : null;
+  const hasMedia = Boolean(rawMediaUrl && rawMediaType);
+
+  if ((!text && !hasMedia) || text.length > 1500) {
+    return NextResponse.json(
+      { error: "Enter a message (up to 1,500 characters) or attach a flat photo/video." },
+      { status: 400 }
+    );
   }
 
   const { data: thread } = await supabase
@@ -81,28 +88,49 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     return NextResponse.json({ error: "This chat is blocked or closed." }, { status: 403 });
   }
 
-  const safetyWarning = detectChatScamWarning(text);
+  // Strictly enforce publisher-only media sending
+  if (hasMedia) {
+    if (thread.publisher_id !== user.id) {
+      return NextResponse.json(
+        { error: "Only the flat publisher can send photos or videos in chat." },
+        { status: 403 }
+      );
+    }
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "") || "";
+    const expectedPrefix = `${supabaseUrl}/storage/v1/object/public/chat-media/${thread.id}/`;
+    if (!supabaseUrl || !rawMediaUrl.startsWith(expectedPrefix)) {
+      return NextResponse.json({ error: "Invalid media attachment URL." }, { status: 400 });
+    }
+  }
+
+  const safetyWarning = text ? detectChatScamWarning(text) : null;
   const { data: msg, error: insErr } = await supabase
     .from("chat_messages")
     .insert({
       thread_id: id,
       sender_id: user.id,
       body: text,
+      media_url: hasMedia ? rawMediaUrl : null,
+      media_type: hasMedia ? rawMediaType : null,
       safety_warning: safetyWarning,
     })
-    .select("id, thread_id, sender_id, body, safety_warning, created_at")
+    .select("id, thread_id, sender_id, body, media_url, media_type, safety_warning, created_at")
     .single();
 
   if (insErr || !msg) {
     return NextResponse.json({ error: insErr?.message || "Could not send message." }, { status: 500 });
   }
 
+  const previewText = hasMedia
+    ? `${rawMediaType === "video" ? "🎥 Video" : "📷 Photo"}${text ? `: ${text}` : ""}`.slice(0, 120)
+    : text.slice(0, 120);
+
   const nowIso = new Date().toISOString();
   const readCol = thread.publisher_id === user.id ? "publisher_last_read_at" : "subscriber_last_read_at";
   await supabase
     .from("chat_threads")
     .update({
-      last_message_preview: text.slice(0, 120),
+      last_message_preview: previewText,
       last_message_at: nowIso,
       [readCol]: nowIso,
     })

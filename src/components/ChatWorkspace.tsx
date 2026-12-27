@@ -39,12 +39,19 @@ export function ChatWorkspace() {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [pendingMedia, setPendingMedia] = useState<{
+    url: string;
+    type: "image" | "video";
+    name: string;
+  } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "subscriber" | "publisher">("all");
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const deepLinkHandledRef = useRef<string>("");
 
   const activeThread = threads.find((t) => t.id === activeId) || null;
@@ -133,6 +140,7 @@ export function ChatWorkspace() {
 
   // Fetch messages when active thread changes + subscribe to Supabase Realtime + 4s fallback poll
   useEffect(() => {
+    setPendingMedia(null);
     if (!activeId || !user) {
       setMessages([]);
       return;
@@ -177,10 +185,57 @@ export function ChatWorkspace() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, activeId]);
 
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !activeId || !activeThread || activeThread.my_role !== "publisher") return;
+
+    const isImg = ["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase());
+    const isVid = ["video/mp4", "video/webm", "video/quicktime"].includes(file.type.toLowerCase());
+    if (!isImg && !isVid) {
+      setError("Allowed formats: JPG, PNG, WebP images (max 5 MB) or MP4, WebM, MOV videos (max 20 MB).");
+      return;
+    }
+    if (isImg && file.size > 5 * 1024 * 1024) {
+      setError("Image must be 5 MB or smaller.");
+      return;
+    }
+    if (isVid && file.size > 20 * 1024 * 1024) {
+      setError("Video must be 20 MB or smaller.");
+      return;
+    }
+
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`/api/chat/threads/${activeId}/upload`, {
+        method: "POST",
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not upload flat photo/video.");
+      } else {
+        setPendingMedia({
+          url: json.media_url,
+          type: json.media_type,
+          name: file.name,
+        });
+      }
+    } catch {
+      setError("Network error while uploading media.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
   async function handleSend(textOverride?: string) {
-    if (!activeId || sending) return;
+    if (!activeId || sending || uploadingMedia) return;
     const body = (textOverride ?? draft).trim();
-    if (!body) return;
+    const mediaToSend = textOverride ? null : pendingMedia;
+    if (!body && !mediaToSend) return;
     setSending(true);
     setError("");
     setNotice("");
@@ -188,18 +243,25 @@ export function ChatWorkspace() {
       const res = await fetch(`/api/chat/threads/${activeId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({
+          body,
+          ...(mediaToSend ? { media_url: mediaToSend.url, media_type: mediaToSend.type } : {}),
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || "Failed to send message.");
       } else if (json.message) {
         setDraft("");
+        if (mediaToSend) setPendingMedia(null);
+        const preview = mediaToSend
+          ? `${mediaToSend.type === "video" ? "🎥 Video" : "📷 Photo"}${body ? `: ${body}` : ""}`.slice(0, 120)
+          : body.slice(0, 120);
         setMessages((prev) => (prev.some((m) => m.id === json.message.id) ? prev : [...prev, json.message]));
         setThreads((prev) =>
           prev.map((t) =>
             t.id === activeId
-              ? { ...t, last_message_preview: body.slice(0, 120), last_message_at: json.message.created_at }
+              ? { ...t, last_message_preview: preview, last_message_at: json.message.created_at }
               : t
           )
         );
@@ -511,15 +573,33 @@ export function ChatWorkspace() {
                     return (
                       <div key={m.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
                         <div
-                          className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm whitespace-pre-wrap break-words ${
+                          className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm whitespace-pre-wrap break-words space-y-2 ${
                             isMine
                               ? "bg-teal-600 text-white rounded-br-sm"
                               : "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-sm"
                           }`}
                         >
-                          {m.body}
+                          {m.media_url && m.media_type === "image" && (
+                            <a href={m.media_url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl">
+                              <img
+                                src={m.media_url}
+                                alt="Flat photo"
+                                className="max-h-72 w-auto rounded-xl object-cover hover:opacity-95 transition"
+                              />
+                            </a>
+                          )}
+                          {m.media_url && m.media_type === "video" && (
+                            <video
+                              src={m.media_url}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="w-full max-w-sm max-h-72 rounded-xl bg-black"
+                            />
+                          )}
+                          {m.body && <div>{m.body}</div>}
                           <div
-                            className={`text-[10px] mt-1 text-right ${
+                            className={`text-[10px] text-right ${
                               isMine ? "text-teal-100" : "text-slate-400"
                             }`}
                           >
@@ -551,21 +631,78 @@ export function ChatWorkspace() {
                   }}
                   className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[10.5px] text-slate-400">
-                      Private in-app chat • Phone number stays hidden
+                      {activeThread.my_role === "publisher"
+                        ? "Publisher mode • Share flat photos (≤5MB) or videos (≤20MB)"
+                        : "Private in-app chat • Phone number stays hidden"}
                     </span>
-                    {activeThread.my_role === "subscriber" && activeThread.listing && (
-                      <button
-                        type="button"
-                        disabled={aiBusy}
-                        onClick={handleAiDraft}
-                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 hover:bg-teal-100 disabled:opacity-50 transition"
-                      >
-                        {aiBusy ? "Drafting..." : "✨ Draft with AI"}
-                      </button>
+                    {activeThread.my_role === "publisher" ? (
+                      <>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                          onChange={handleFileSelect}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          disabled={uploadingMedia || sending}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 disabled:opacity-50 transition"
+                        >
+                          {uploadingMedia ? "Uploading..." : "📷 Photo / 🎥 Video"}
+                        </button>
+                      </>
+                    ) : (
+                      activeThread.listing && (
+                        <button
+                          type="button"
+                          disabled={aiBusy}
+                          onClick={handleAiDraft}
+                          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 hover:bg-teal-100 disabled:opacity-50 transition"
+                        >
+                          {aiBusy ? "Drafting..." : "✨ Draft with AI"}
+                        </button>
+                      )
                     )}
                   </div>
+
+                  {pendingMedia && activeThread.my_role === "publisher" && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {pendingMedia.type === "image" ? (
+                          <img
+                            src={pendingMedia.url}
+                            alt="Preview"
+                            className="w-10 h-10 rounded-lg object-cover shrink-0 border border-emerald-200"
+                          />
+                        ) : (
+                          <span className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center text-base shrink-0">
+                            🎥
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
+                            {pendingMedia.name}
+                          </div>
+                          <div className="text-[10.5px] text-emerald-700 dark:text-emerald-300">
+                            Ready to send • Add an optional caption or tap Send
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPendingMedia(null)}
+                        className="text-xs font-bold px-2 py-1 rounded-lg text-slate-500 hover:text-red-600 hover:bg-white/70 dark:hover:bg-slate-800"
+                        aria-label="Remove attachment"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
+
                   <div className="flex items-end gap-2">
                     <textarea
                       value={draft}
@@ -577,12 +714,16 @@ export function ChatWorkspace() {
                         }
                       }}
                       rows={2}
-                      placeholder="Type a message... (Enter to send)"
+                      placeholder={
+                        pendingMedia
+                          ? "Add an optional caption... (Enter to send)"
+                          : "Type a message... (Enter to send)"
+                      }
                       className="flex-1 resize-none rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                     <button
                       type="submit"
-                      disabled={sending || !draft.trim()}
+                      disabled={sending || uploadingMedia || (!draft.trim() && !pendingMedia)}
                       className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-bold transition shrink-0"
                     >
                       {sending ? "..." : "Send"}

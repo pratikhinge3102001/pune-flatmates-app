@@ -33,9 +33,16 @@ export interface ChatMessageItem {
   thread_id: string;
   sender_id: string;
   body: string;
+  media_url?: string | null;
+  media_type?: "image" | "video" | null;
   safety_warning: string | null;
   created_at: string;
 }
+
+export const CHAT_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+export const CHAT_VIDEO_MIMES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+export const CHAT_MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const CHAT_MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
 
 const SCAM_PATTERNS: { re: RegExp; warning: string }[] = [
   {
