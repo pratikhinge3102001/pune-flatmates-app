@@ -16,42 +16,45 @@ const googleVerificationToken = rawGoogleVerification
   : undefined;
 
 const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://indiasettle.vercel.app"
 ).replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "PuneSettle — Verified Rooms, PGs, Flatmates & Local Services in Pune & PCMC",
-    template: "%s | PuneSettle",
+    default: "IndiaSettle — Zero-Brokerage Flats, PGs, Flatmates & Local Services Across India",
+    template: "%s | IndiaSettle",
   },
   description:
-    "Find admin-verified rooms, PGs, shared flats, flatmates, and trusted local services (maids, cooks, plumbers, electricians) across Pune & PCMC.",
+    "Find admin-verified flats, shared rooms, PGs, flatmates, and 1,400+ trusted local services (maids, cooks, tiffins, plumbers, electricians) across Pune, Bengaluru, Mumbai, Hyderabad, Delhi NCR, Chennai & All India.",
   keywords: [
-    "PuneSettle",
-    "Pune flatmates",
-    "PCMC flatmates",
+    "IndiaSettle",
+    "flatmates India",
+    "no broker rooms India",
     "PG in Pune",
-    "rooms for rent in Pune",
-    "flatmate in Wakad",
-    "flatmate in Hinjewadi",
-    "flatmate in Baner",
-    "no broker rooms Pune",
-    "local services Pune",
+    "PG in Bengaluru",
+    "PG in Mumbai",
+    "PG in Hyderabad",
+    "PG in Delhi NCR",
+    "flatmates Pune",
+    "flatmates Bengaluru",
+    "flatmates Mumbai",
+    "local services India",
+    "cook maid tiffin near me",
   ],
   openGraph: {
     type: "website",
     url: siteUrl,
-    siteName: "PuneSettle",
-    title: "PuneSettle — Verified Rooms, PGs & Local Services in Pune & PCMC",
+    siteName: "IndiaSettle",
+    title: "IndiaSettle — Verified Flats, PGs & Local Services Across India",
     description:
-      "Admin-moderated rooms, PGs, flatmates & hyperlocal day-to-day services across Pune and PCMC with privacy-first contact sharing.",
+      "Admin-moderated flats, PGs, flatmates, secure in-app chat & trusted local services across major Indian cities.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PuneSettle",
+    title: "IndiaSettle — All-India Flats, PGs & Local Services",
     description:
-      "Find verified rooms, PGs, flatmates & local services across Pune & PCMC with privacy-first contact sharing.",
+      "Find verified flats, PGs, flatmates & local services across Pune, Bengaluru, Mumbai, Hyderabad, Delhi NCR & All India.",
   },
   robots: {
     index: true,

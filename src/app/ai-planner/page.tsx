@@ -43,9 +43,10 @@ interface PlannerResult {
 }
 
 const PRESETS = [
-  "Joining Infosys Hinjewadi Ph 2 next month, female, budget 12k, need PG + tiffin + laundry",
-  "Working in EON IT Park Kharadi, male, budget 14k for single room in shared flat + cook + maid",
-  "Student near Viman Nagar / Symbiosis, budget 10k, looking for PG + laundry + nearby clinic",
+  "Joining Infosys Hinjewadi Pune next month, female, budget 12k, need PG + tiffin + laundry",
+  "Moving to Bengaluru Whitefield for IT job, male, budget 16k for single room in shared flat + cook + maid",
+  "Relocating to Hyderabad Gachibowli / HITEC City, budget 13k, looking for PG + tiffin + WiFi",
+  "New job in Mumbai Powai / Andheri, budget 18k, need shared flat + maid + laundry",
 ];
 
 export default function AiPlannerPage() {
@@ -87,10 +88,10 @@ export default function AiPlannerPage() {
           <span>✨ Members-Only Free AI Tool</span>
         </div>
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-          🤖 AI &ldquo;Help Me Settle in Pune&rdquo; Planner
+          🤖 AI &ldquo;Help Me Settle in India&rdquo; Planner
         </h1>
         <p className="text-xs sm:text-sm text-teal-100/85 max-w-2xl">
-          Tell us your workplace or college, budget, and what you need — AI recommends the best Pune &amp; PCMC areas, estimates monthly costs, and pulls matching live PGs, flats &amp; local services for you.
+          Tell us your city (Pune, Bengaluru, Mumbai, Hyderabad, Delhi NCR, Chennai or any Indian city), workplace/college, and budget — AI recommends top neighborhoods, estimates monthly costs, and pulls matching live stays &amp; local services.
         </p>
       </section>
 

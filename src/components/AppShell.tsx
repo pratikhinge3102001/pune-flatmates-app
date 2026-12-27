@@ -360,11 +360,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden md:flex md:w-64 md:flex-col bg-slate-900 dark:bg-slate-950 dark:border-r dark:border-slate-800/80 text-white shrink-0 sticky top-0 h-screen">
           <div className="p-4 border-b border-slate-800/80 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center font-extrabold text-slate-950 shadow-lg shadow-teal-500/20">
-              PS
+              IS
             </div>
             <div>
-              <div className="font-bold text-sm tracking-tight">PuneSettle</div>
-              <div className="text-[11px] text-slate-400">Rooms, Seekers &amp; Local Services</div>
+              <div className="font-bold text-sm tracking-tight">IndiaSettle</div>
+              <div className="text-[11px] text-slate-400">All-India Flats, PGs &amp; Services</div>
             </div>
           </div>
 
@@ -438,9 +438,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <header className="md:hidden fixed top-0 left-0 right-0 z-40 h-14 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-4 flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white min-w-0 shrink">
               <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0 shadow-sm">
-                PS
+                IS
               </span>
-              <span className="truncate text-sm tracking-tight hidden min-[340px]:inline">PuneSettle</span>
+              <span className="truncate text-sm tracking-tight hidden min-[340px]:inline">IndiaSettle</span>
             </Link>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -545,10 +545,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span>✨ AI Settle Planner</span>
                 </Link>
                 <Link
-                  href="/areas"
+                  href="/cities"
                   className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs font-semibold text-slate-800 dark:text-slate-100"
                 >
-                  <span>📍 22 Pune Areas</span>
+                  <span>🇮🇳 All-India Cities</span>
                 </Link>
                 <Link
                   href="/telegram"

@@ -1,16 +1,18 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { INDIA_CITIES } from "@/lib/india-cities";
 import { SEO_AREAS } from "@/lib/seo-areas";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://indiasettle.vercel.app"
   ).replace(/\/+$/, "");
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, lastModified: new Date(), changeFrequency: "hourly", priority: 1.0 },
+    { url: `${siteUrl}/cities`, lastModified: new Date(), changeFrequency: "daily", priority: 0.95 },
     { url: `${siteUrl}/areas`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/services`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/ai-planner`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.85 },
@@ -19,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/publish`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.6 },
     { url: `${siteUrl}/privacy`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
     { url: `${siteUrl}/terms`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
+    ...INDIA_CITIES.map((city) => ({
+      url: `${siteUrl}/cities/${city.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "daily" as const,
+      priority: 0.95,
+    })),
     ...SEO_AREAS.map((area) => ({
       url: `${siteUrl}/areas/${area.slug}`,
       lastModified: new Date(),

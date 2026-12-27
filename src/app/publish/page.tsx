@@ -14,6 +14,7 @@ import {
   PG_SHARING_OPTIONS,
 } from "@/lib/constants";
 import { resolveChannelSlug } from "@/lib/format";
+import { inferChannelSlugForCity } from "@/lib/india-cities";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Listing, ListingCategory, ListingPhoto, PgRoomOption } from "@/lib/types";
 
@@ -352,7 +353,7 @@ function PublishForm() {
     }
 
     const isPg = form.listing_category === "pg";
-    const areaName = form.area_name.trim() || "Pune";
+    const areaName = form.area_name.trim() || form.city.trim() || "India";
     const sanitizedPgOptions = isPg
       ? form.pg_room_options.map((opt) => ({
           sharing: opt.sharing || "double",
@@ -368,7 +369,7 @@ function PublishForm() {
     const payload = {
       ...form,
       area_name: areaName,
-      channel_slug: resolveChannelSlug(areaName),
+      channel_slug: inferChannelSlugForCity(form.city, areaName),
       room_type: isPg
         ? (primaryPgOption?.sharing === "single" ? "private" : "shared")
         : form.room_type,

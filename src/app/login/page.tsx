@@ -292,11 +292,11 @@ function LoginForm() {
       <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 md:p-8 animate-slide-up">
         <div className="flex items-center gap-3 mb-5">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 font-extrabold flex items-center justify-center shadow-md shadow-teal-500/20">
-            PS
+            IS
           </div>
           <div>
-            <h1 className="font-bold text-lg text-slate-900 dark:text-white leading-tight">PuneSettle</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Rooms, PGs, Seekers &amp; Local Services in Pune &amp; PCMC</p>
+            <h1 className="font-bold text-lg text-slate-900 dark:text-white leading-tight">IndiaSettle</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Flats, PGs, Seekers &amp; Local Services Across India</p>
           </div>
         </div>
 

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "PuneSettle — Rooms, PGs & Local Services",
-  "short_name": "PuneSettle",
-  "description": "Moderated Pune & PCMC rooms, PGs, flatmates, and hyperlocal day-to-day services with privacy-first contact sharing.",
+  "name": "IndiaSettle — All-India Flats, PGs & Local Services",
+  "short_name": "IndiaSettle",
+  "description": "Moderated All-India flats, rooms, PGs, flatmates, secure in-app chat, and trusted local services.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

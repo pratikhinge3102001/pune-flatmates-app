@@ -9,6 +9,7 @@ import { PaginationBar } from "@/components/PaginationBar";
 import { ServiceDetailView } from "@/components/ServiceDetailView";
 import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { INDIA_CITIES, matchCityName } from "@/lib/india-cities";
 import { SEO_AREAS } from "@/lib/seo-areas";
 import {
   areaSlugToName,
@@ -31,6 +32,7 @@ export function ServicesFeed({
 }) {
   const { user, authReady } = useAuth();
   const [services, setServices] = useState<ServiceProvider[]>(initialServices);
+  const [cityFilter, setCityFilter] = useState<string>("all");
   const [areaQuery, setAreaQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [mode, setMode] = useState("all");
@@ -152,6 +154,10 @@ export function ServicesFeed({
     const aq = areaQuery.trim().toLowerCase();
     const q = query.trim().toLowerCase();
     return services.filter((s) => {
+      if (cityFilter !== "all") {
+        const cityHay = [s.city, ...(s.areas_served || []), s.address_line1, s.landmark].filter(Boolean).join(" ");
+        if (!matchCityName(cityHay, cityFilter)) return false;
+      }
       if (aq) {
         const areaHaystack = [
           ...(s.areas_served || []),
@@ -187,7 +193,7 @@ export function ServicesFeed({
       }
       return true;
     });
-  }, [services, areaQuery, category, mode, gender, verifiedOnly, withPhoneOnly, query]);
+  }, [services, cityFilter, areaQuery, category, mode, gender, verifiedOnly, withPhoneOnly, query]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => {
@@ -288,10 +294,10 @@ export function ServicesFeed({
           <div>
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{services.length.toLocaleString("en-IN")} live Pune &amp; PCMC providers</span>
+              <span>{services.length.toLocaleString("en-IN")} live providers across India</span>
             </div>
             <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight mt-1">
-              Trusted Day-to-Day Local Services
+              Trusted Day-to-Day Local Services Across India
             </h1>
           </div>
           <button
@@ -331,6 +337,38 @@ export function ServicesFeed({
           )}
         </div>
       )}
+
+      {/* 1-Tap All-India City Filter Rail */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button
+          type="button"
+          onClick={() => setCityFilter("all")}
+          className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
+            cityFilter === "all"
+              ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+          }`}
+        >
+          🇮🇳 All India
+        </button>
+        {INDIA_CITIES.map((c) => {
+          const active = cityFilter === c.slug;
+          return (
+            <button
+              key={c.slug}
+              type="button"
+              onClick={() => setCityFilter(active ? "all" : c.slug)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                active
+                  ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600"
+                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500"
+              }`}
+            >
+              📍 {c.shortLabel}
+            </button>
+          );
+        })}
+      </div>
 
       {/* 1-Tap Quick Category Pill Rail (mobile-friendly horizontal scroll) */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">

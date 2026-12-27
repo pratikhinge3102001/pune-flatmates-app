@@ -343,7 +343,7 @@ export function ChatWorkspace() {
         </div>
         <h1 className="text-xl font-extrabold">Secure In-App Chat</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Connect directly with flat publishers &amp; seekers inside PuneSettle — <strong>without sharing your personal phone number or Telegram handle</strong>, protected by live anti-scam alerts and 1-click blocking.
+          Connect directly with flat publishers &amp; seekers inside IndiaSettle — <strong>without sharing your personal phone number or Telegram handle</strong>, protected by live anti-scam alerts and 1-click blocking.
         </p>
         <Link
           href={`/login?next=${encodeURIComponent(deepLinkListingId ? `/chat?listing=${deepLinkListingId}` : "/chat")}`}
@@ -364,7 +364,7 @@ export function ChatWorkspace() {
         <div className="space-y-0.5 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">
             <span>🛡️</span>
-            <span>PuneSettle Protected Chat — Safer Than Telegram</span>
+            <span>IndiaSettle Protected Chat — Safer Than Telegram</span>
           </div>
           <h1 className="text-base sm:text-xl font-extrabold">In-App Messages</h1>
           <p className="text-[11px] sm:text-xs text-slate-300 hidden sm:block">

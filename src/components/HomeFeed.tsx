@@ -8,6 +8,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS, PG_SERVICES_LIST } from "@/lib/constants";
 import { fmtINR, fmtListingRent, formatPublicAddress, furnishLabel, genderLabel, pgSharingLabel, roomLabel } from "@/lib/format";
+import { INDIA_CITIES, matchCityName } from "@/lib/india-cities";
 import { SEO_AREAS } from "@/lib/seo-areas";
 import type { Listing } from "@/lib/types";
 
@@ -33,6 +34,7 @@ export function HomeFeed({
   supabaseConfigured: boolean;
 }) {
   const [category, setCategory] = useState<"all" | "flat" | "pg">("all");
+  const [cityFilter, setCityFilter] = useState<string>("all");
   const [areaQuery, setAreaQuery] = useState("");
   const [gender, setGender] = useState("all");
   const [noBrokerOnly, setNoBrokerOnly] = useState(false);
@@ -78,6 +80,10 @@ export function HomeFeed({
   const filtered = initialListings.filter((l) => {
     const cat = l.listing_category || "flat";
     if (category !== "all" && cat !== category) return false;
+    if (cityFilter !== "all") {
+      const cityHaystack = [l.city, l.area_name, l.channel_slug, l.address_line1].filter(Boolean).join(" ");
+      if (!matchCityName(cityHaystack, cityFilter)) return false;
+    }
     const q = areaQuery.trim().toLowerCase();
     if (q) {
       const chName = CHANNELS.find((c) => c.slug === l.channel_slug)?.name || "";
@@ -157,13 +163,13 @@ export function HomeFeed({
           <div className="max-w-xl space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] font-semibold tracking-wide">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>PuneSettle Stays &bull; {initialListings.length} verified listings</span>
+              <span>IndiaSettle Stays &bull; {initialListings.length} verified listings across India</span>
             </div>
             <h1 className="text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
-              Verified Flats, Rooms &amp; PGs in Pune &amp; PCMC
+              Verified Flats, Rooms &amp; PGs Across India
             </h1>
             <p className="text-xs md:text-sm text-teal-100/85">
-              Admin-moderated stays with privacy-first contact sharing and Telegram alerts.
+              Zero-brokerage stays with secure in-app chat, privacy-first contact sharing &amp; AI tools.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
@@ -213,22 +219,39 @@ export function HomeFeed({
         ))}
       </div>
 
-      {/* 1-Tap Popular Pune & PCMC Area Chips */}
+      {/* 1-Tap All-India City Chips */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        {["", "Hinjewadi", "Kharadi", "Wakad", "Baner", "Viman Nagar", "Magarpatta", "Kothrud", "Aundh", "Pimpri"].map((hub) => {
-          const active = areaQuery.trim().toLowerCase() === hub.toLowerCase();
+        <button
+          type="button"
+          onClick={() => {
+            setCityFilter("all");
+            setAreaQuery("");
+          }}
+          className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
+            cityFilter === "all"
+              ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500"
+          }`}
+        >
+          🇮🇳 All India
+        </button>
+        {INDIA_CITIES.map((c) => {
+          const active = cityFilter === c.slug;
           return (
             <button
-              key={hub || "all-areas"}
+              key={c.slug}
               type="button"
-              onClick={() => setAreaQuery(hub)}
+              onClick={() => {
+                setCityFilter(active ? "all" : c.slug);
+                setAreaQuery("");
+              }}
               className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
                 active
                   ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600"
                   : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500"
               }`}
             >
-              {hub ? `📍 ${hub}` : "All Areas"}
+              📍 {c.shortLabel}
             </button>
           );
         })}
@@ -287,7 +310,7 @@ export function HomeFeed({
             type="text"
             value={areaQuery}
             onChange={(e) => setAreaQuery(e.target.value)}
-            placeholder="Search area (Wakad, Baner, Hinjewadi)..."
+            placeholder="Search city or area (Pune, Bengaluru, Mumbai, Hinjewadi, Koramangala)..."
             className="flex-1 min-w-0 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
           <button
@@ -580,6 +603,29 @@ export function HomeFeed({
         >
           Post Requirement (Free) →
         </Link>
+      </section>
+
+      {/* All-India Cities SEO Directory Links */}
+      <section className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Explore Flats, PGs &amp; Services Across India
+          </h2>
+          <Link href="/cities" className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline">
+            All {INDIA_CITIES.length} Cities →
+          </Link>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {INDIA_CITIES.map((c) => (
+            <Link
+              key={c.slug}
+              href={`/cities/${c.slug}`}
+              className="px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-teal-500 hover:text-teal-700 dark:hover:text-teal-300 transition"
+            >
+              🇮🇳 {c.shortLabel}
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Popular Pune & PCMC Area SEO Links */}
