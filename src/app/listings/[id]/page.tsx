@@ -375,7 +375,7 @@ export default function ListingDetailPage() {
                 <span>Secure In-App Chat (Safer Than Telegram)</span>
               </div>
               <p className="text-[11px] text-emerald-800/90 dark:text-emerald-300/85">
-                Message the publisher directly inside PuneSettle with live anti-scam alerts — without sharing your phone number or Telegram handle.
+                Message the publisher directly inside IndiaSettle with live anti-scam alerts — without sharing your phone number or Telegram handle.
               </p>
             </div>
             {user && user.id === listing.owner_id ? (
@@ -397,7 +397,7 @@ export default function ListingDetailPage() {
 
           {canSee ? (() => {
             const realEmail =
-              listing.email && !listing.email.toLowerCase().endsWith("@punesettle.local")
+              listing.email && !listing.email.toLowerCase().endsWith("@punesettle.local") && !listing.email.toLowerCase().endsWith("@indiasettle.local")
                 ? listing.email
                 : null;
             const hasAnyContact = Boolean(listing.phone || listing.whatsapp || realEmail);

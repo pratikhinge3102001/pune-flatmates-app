@@ -329,7 +329,7 @@ export async function runPreModeration(input: {
   const aiRes = await callFreeAI({
     jsonMode: true,
     system:
-      "You are a trust & safety pre-moderator for PuneSettle (a Pune & PCMC rooms, PGs & local services community). " +
+      "You are a trust & safety pre-moderator for IndiaSettle (a Pune & PCMC rooms, PGs & local services community). " +
       "Analyze the post for: (1) advance token-money / gate-pass scams, (2) broker language contradicting No Broker, " +
       "(3) suspiciously low rent or spam, (4) personal contact leaks in public text. " +
       'Return strict JSON: {"risk_level":"low"|"medium"|"high","reasons":["short reason"]}. Keep reasons concise (max 4).',

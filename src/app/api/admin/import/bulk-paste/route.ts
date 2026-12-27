@@ -133,7 +133,7 @@ export async function POST(req: Request) {
       country: "India",
       phone,
       whatsapp,
-      email: !phone && !whatsapp ? "admin@punesettle.local" : null,
+      email: !phone && !whatsapp ? "admin@indiasettle.local" : null,
       status: "pending_review",
       ai_risk_level: mod.riskLevel,
       ai_risk_reasons: mod.reasons,

@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   const aiRes = await callFreeAI({
     jsonMode: true,
     system:
-      `You are an editor for PuneSettle (Pune & PCMC rooms, PGs & local services).\n` +
+      `You are an editor for IndiaSettle (Pune & PCMC rooms, PGs & local services).\n` +
       `Rewrite the user's rough title and description into a clean, trustworthy, well-structured, SEO-friendly post.\n` +
       `NEVER include phone numbers, WhatsApp links, or email addresses in the output.\n` +
       `Return STRICT JSON: { "title": "clear title (max 85 chars)", "description": "clean 2-4 sentence description (max 450 chars)" }`,

@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { ChatWorkspace } from "@/components/ChatWorkspace";
 
 export const metadata: Metadata = {
-  title: "Secure In-App Chat | PuneSettle",
+  title: "Secure In-App Chat | IndiaSettle",
   description:
-    "Chat securely with flat publishers and room seekers inside PuneSettle without sharing your phone number or Telegram handle.",
+    "Chat securely with flat publishers and room seekers inside IndiaSettle without sharing your phone number or Telegram handle.",
 };
 
 export default function ChatPage() {

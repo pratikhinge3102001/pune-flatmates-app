@@ -213,7 +213,7 @@ async function fetchRemotive(query: string, limit: number): Promise<NormalizedJo
       query ? `&search=${encodeURIComponent(query)}` : ""
     }`;
     const res = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": "PuneSettleJobs/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "IndiaSettleJobs/1.0" },
       cache: "no-store",
     });
     if (!res.ok) return [];
@@ -274,7 +274,7 @@ async function fetchJobicy(query: string, limit: number): Promise<NormalizedJob[
       query ? `&tag=${encodeURIComponent(query)}` : ""
     }`;
     const res = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": "PuneSettleJobs/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "IndiaSettleJobs/1.0" },
       cache: "no-store",
     });
     if (!res.ok) return [];

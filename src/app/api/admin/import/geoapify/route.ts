@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { CHANNELS } from "@/lib/constants";
-import { resolveChannelSlug } from "@/lib/format";
-import { geocodeAddress, reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { resolveIndiaLocation } from "@/lib/admin-geocode";
+import { reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { inferChannelSlugForCity } from "@/lib/india-cities";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -84,6 +84,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
+  const cityInput = String(body?.city || "").trim();
   const locality = String(body?.locality || "").trim();
   const target = body?.target === "pg" ? "pg" : "service";
   const rawCat = String(body?.category || (target === "pg" ? "pg" : "hospital_clinic"))
@@ -95,34 +96,16 @@ export async function POST(req: Request) {
 
   const mapped = GEOAPIFY_CATEGORY_MAP[rawCat] || (target === "pg" ? GEOAPIFY_CATEGORY_MAP.pg : GEOAPIFY_CATEGORY_MAP.shop);
 
-  let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
-  let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    const ch = CHANNELS.find(
-      (c) =>
-        c.name.toLowerCase() === locality.toLowerCase() ||
-        c.slug === locality.toLowerCase().replace(/\s+/g, "-") ||
-        locality.toLowerCase().includes(c.name.toLowerCase())
+  const rawLat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
+  const rawLon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
+  const resolved = await resolveIndiaLocation(locality, cityInput, rawLat, rawLon);
+  if (!resolved) {
+    return NextResponse.json(
+      { error: `Could not locate "${locality || cityInput}" in India. Enter any Indian city & locality.` },
+      { status: 400 }
     );
-    if (ch) {
-      lat = ch.lat;
-      lon = ch.lng;
-    } else if (locality.length >= 2) {
-      const geo = await geocodeAddress(`${locality}, Pune, Maharashtra, India`);
-      if (geo) {
-        lat = geo.lat;
-        lon = geo.lng;
-      } else {
-        return NextResponse.json(
-          { error: `Could not locate "${locality}" in Pune/PCMC.` },
-          { status: 400 }
-        );
-      }
-    } else {
-      return NextResponse.json({ error: "Please enter a Pune/PCMC locality name." }, { status: 400 });
-    }
   }
+  const { lat, lon, city: resolvedCity, state: resolvedState } = resolved;
 
   const url =
     `https://api.geoapify.com/v2/places?categories=${encodeURIComponent(mapped.geoapifyCats)}` +
@@ -204,13 +187,14 @@ export async function POST(req: Request) {
         }
       }
 
+      const pgCity = (p.city || resolvedCity || "India").trim();
       const { error } = await auth.supabase.from("listings").insert({
         owner_id: auth.adminUserId,
-        channel_slug: resolveChannelSlug(resolvedSuburb),
+        channel_slug: inferChannelSlugForCity(pgCity, resolvedSuburb),
         area_name: resolvedSuburb,
         listing_category: "pg",
         title: safeTitle,
-        description: `${safeTitle} — PG / Hostel in ${resolvedSuburb}, ${p.city || "Pune"}.${p.website ? ` Website: ${p.website}` : ""}`,
+        description: `${safeTitle} — PG / Hostel in ${resolvedSuburb}, ${pgCity}.${p.website ? ` Website: ${p.website}` : ""}`,
         room_type: "shared",
         gender_pref: genderPref,
         furnishing: "semi_furnished",
@@ -229,14 +213,14 @@ export async function POST(req: Request) {
         address_line1: (street || `${safeTitle}, ${resolvedSuburb}`).slice(0, 160),
         landmark: resolvedSuburb.slice(0, 100),
         pincode: postcode || "411057",
-        city: (p.city || "Pune").trim(),
-        state: (p.state || "Maharashtra").trim(),
+        city: pgCity,
+        state: (p.state || resolvedState || "India").trim(),
         country: "India",
         latitude: p.lat ?? null,
         longitude: p.lon ?? null,
         phone,
         whatsapp,
-        email: email || (!phone && !whatsapp ? "admin@punesettle.local" : null),
+        email: email || (!phone && !whatsapp ? "admin@indiasettle.local" : null),
         status: "pending_review",
         ai_risk_level: "low",
         ai_risk_reasons: ["Imported from Geoapify — verify rent & availability before approving."],
@@ -289,7 +273,7 @@ export async function POST(req: Request) {
       const whatsapp = String(raw["contact:whatsapp"] || raw.whatsapp || "").trim().slice(0, 30) || null;
       const email = String(p.contact?.email || raw.email || raw["contact:email"] || "").trim().slice(0, 100) || null;
       const hasPublicContact = Boolean(phone || whatsapp || email);
-      let suburb = (p.suburb || locality || "Pune").trim();
+      let suburb = (p.suburb || locality || resolvedCity || "India").trim();
       let street = (p.address_line1 || p.street || "").trim();
       let postcode = /^[0-9]{6}$/.test(p.postcode || "") ? p.postcode! : null;
 

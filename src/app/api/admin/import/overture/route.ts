@@ -267,7 +267,7 @@ export async function POST(req: Request) {
         longitude: rec.lon ?? null,
         phone,
         whatsapp: null,
-        email: email || (!phone ? "admin@punesettle.local" : null),
+        email: email || (!phone ? "admin@indiasettle.local" : null),
         status: "pending_review",
         ai_risk_level: "low",
         ai_risk_reasons: ["Imported from Overture Maps — verify rent & availability before approving."],

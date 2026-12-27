@@ -44,12 +44,12 @@ export async function POST(req: Request) {
   const aiRes = await callFreeAI({
     jsonMode: false,
     system:
-      `Write a polite, concise, natural 2-3 sentence inquiry message (under 260 characters) for PuneSettle.\n` +
+      `Write a polite, concise, natural 2-3 sentence inquiry message (under 260 characters) for IndiaSettle.\n` +
       `Do NOT include placeholders like [Your Phone] or brackets. Return ONLY the plain message text.`,
     prompt:
       targetType === "service"
-        ? `User (${firstName}) wants to contact a local service on PuneSettle.\nService: ${title} (${category}) in ${area}.\nExtra note: ${userNote || "Ask about availability, charges, and earliest slot."}`
-        : `User (${firstName}) wants to request contact for a room/flat on PuneSettle.\nListing: ${title} in ${area}.\nExtra note: ${userNote || "Interested in visiting this week; ask about move-in date and total monthly expenses."}`,
+        ? `User (${firstName}) wants to contact a local service on IndiaSettle.\nService: ${title} (${category}) in ${area}.\nExtra note: ${userNote || "Ask about availability, charges, and earliest slot."}`
+        : `User (${firstName}) wants to request contact for a room/flat on IndiaSettle.\nListing: ${title} in ${area}.\nExtra note: ${userNote || "Interested in visiting this week; ask about move-in date and total monthly expenses."}`,
   });
 
   if (!aiRes.ok || !aiRes.text) {

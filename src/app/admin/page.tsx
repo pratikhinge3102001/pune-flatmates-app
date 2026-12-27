@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtListingDeposit, fmtListingRent, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
+import { INDIA_CITIES } from "@/lib/india-cities";
 import {
   areaSlugToName,
   formatServicePrice,
@@ -143,6 +144,7 @@ export default function AdminPage() {
 
   // Admin Rooms/PGs/Flatmates Auto-Drafter state
   const [roomImportMode, setRoomImportMode] = useState<"osm_pgs" | "geoapify_pgs" | "foursquare_pgs" | "tg_draft" | "bulk_paste" | "tg_seekers">("osm_pgs");
+  const [pgCity, setPgCity] = useState("Pune");
   const [pgLocality, setPgLocality] = useState("Wakad");
   const [pgCustomQuery, setPgCustomQuery] = useState("");
   const [pgRadius, setPgRadius] = useState(3000);
@@ -181,9 +183,10 @@ export default function AdminPage() {
       let endpoint = "/api/admin/import/osm-pgs";
       let payload: Record<string, unknown> = {};
       if (roomImportMode === "osm_pgs") {
-        setMsg(`Fetching OpenStreetMap PGs & Hostels in ${pgLocality}...`);
+        setMsg(`Fetching OpenStreetMap PGs & Hostels in ${pgLocality}, ${pgCity}...`);
         endpoint = "/api/admin/import/osm-pgs";
         payload = {
+          city: pgCity,
           locality: pgLocality,
           custom_query: pgCustomQuery.trim() || undefined,
           radius_meters: pgRadius,
@@ -191,9 +194,10 @@ export default function AdminPage() {
           reverse_geocode: osmReverseGeo,
         };
       } else if (roomImportMode === "geoapify_pgs") {
-        setMsg(`Fetching Geoapify PGs & Hostels in ${pgLocality}...`);
+        setMsg(`Fetching Geoapify PGs & Hostels in ${pgLocality}, ${pgCity}...`);
         endpoint = "/api/admin/import/geoapify";
         payload = {
+          city: pgCity,
           locality: pgLocality,
           category: "pg",
           target: "pg",
@@ -202,9 +206,10 @@ export default function AdminPage() {
           reverse_geocode: osmReverseGeo,
         };
       } else if (roomImportMode === "foursquare_pgs") {
-        setMsg(`Fetching Foursquare PGs & Hostels (with phone numbers) in ${pgLocality}...`);
+        setMsg(`Fetching Foursquare PGs & Hostels (with phone numbers) in ${pgLocality}, ${pgCity}...`);
         endpoint = "/api/admin/import/foursquare";
         payload = {
+          city: pgCity,
           locality: pgLocality,
           category: "pg",
           custom_query: pgCustomQuery.trim() || undefined,
@@ -247,7 +252,7 @@ export default function AdminPage() {
         setMsg(json.error || "Import failed.");
       } else if (roomImportMode === "tg_seekers") {
         setSeekerLeads(json.leads || []);
-        setMsg(`Found ${json.count || 0} seeker lead(s) across ${(json.channels || []).length} channel(s). Copy a reply below to invite them to PuneSettle!`);
+        setMsg(`Found ${json.count || 0} seeker lead(s) across ${(json.channels || []).length} channel(s). Copy a reply below to invite them to IndiaSettle!`);
       } else {
         setMsg(
           `Import done: fetched ${json.fetched}, inserted ${json.inserted} pending draft(s), skipped ${json.skipped_duplicates} duplicate(s)${
@@ -268,6 +273,7 @@ export default function AdminPage() {
 
   // Admin Services Places Importer state (OSM + Geoapify + Foursquare + Overture Maps)
   const [svcSource, setSvcSource] = useState<"osm" | "geoapify" | "foursquare" | "overture">("osm");
+  const [osmCity, setOsmCity] = useState("Pune");
   const [osmLocality, setOsmLocality] = useState("Wakad");
   const [osmCategory, setOsmCategory] = useState("hospital_clinic");
   const [osmCustomQuery, setOsmCustomQuery] = useState("");
@@ -286,9 +292,10 @@ export default function AdminPage() {
       let body: Record<string, unknown> = {};
 
       if (svcSource === "osm") {
-        setMsg(`Fetching OpenStreetMap places for ${osmLocality}...`);
+        setMsg(`Fetching OpenStreetMap places for ${osmLocality}, ${osmCity}...`);
         endpoint = "/api/admin/import/osm";
         body = {
+          city: osmCity,
           locality: osmLocality,
           category: osmCategory,
           custom_query: osmCategory === "custom" ? osmCustomQuery.trim() : undefined,
@@ -297,9 +304,10 @@ export default function AdminPage() {
           reverse_geocode: osmReverseGeo,
         };
       } else if (svcSource === "geoapify") {
-        setMsg(`Fetching Geoapify places for ${osmLocality}...`);
+        setMsg(`Fetching Geoapify places for ${osmLocality}, ${osmCity}...`);
         endpoint = "/api/admin/import/geoapify";
         body = {
+          city: osmCity,
           locality: osmLocality,
           category: osmCategory,
           target: "service",
@@ -308,9 +316,10 @@ export default function AdminPage() {
           reverse_geocode: osmReverseGeo,
         };
       } else if (svcSource === "foursquare") {
-        setMsg(`Fetching Foursquare places (with phones & emails) for ${osmLocality}...`);
+        setMsg(`Fetching Foursquare places (with phones & emails) for ${osmLocality}, ${osmCity}...`);
         endpoint = "/api/admin/import/foursquare";
         body = {
+          city: osmCity,
           locality: osmLocality,
           category: osmCategory,
           custom_query: osmCategory === "custom" ? osmCustomQuery.trim() : undefined,
@@ -810,14 +819,29 @@ export default function AdminPage() {
                 </div>
               </form>
             ) : (
-            <form onSubmit={handleOsmImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+            <form onSubmit={handleOsmImport} className="grid sm:grid-cols-5 gap-2.5 text-xs items-end">
               <div>
-                <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
+                <label className="block font-semibold mb-1">🇮🇳 City (All India)</label>
+                <input
+                  list="india-cities-list"
+                  value={osmCity}
+                  onChange={(e) => setOsmCity(e.target.value)}
+                  placeholder="e.g., Bengaluru, Mumbai, Pune"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+                <datalist id="india-cities-list">
+                  {INDIA_CITIES.map((c) => (
+                    <option key={c.slug} value={c.name} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Locality / Area</label>
                 <input
                   required
                   value={osmLocality}
                   onChange={(e) => setOsmLocality(e.target.value)}
-                  placeholder="e.g., Wakad, Baner, Kothrud"
+                  placeholder="e.g., Koramangala, Andheri, Wakad"
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
@@ -1262,16 +1286,31 @@ export default function AdminPage() {
           </button>
         </div>
 
-        <form onSubmit={handleRoomAutoImport} className="grid sm:grid-cols-4 gap-2.5 text-xs items-end">
+        <form onSubmit={handleRoomAutoImport} className="grid sm:grid-cols-5 gap-2.5 text-xs items-end">
           {(roomImportMode === "osm_pgs" || roomImportMode === "geoapify_pgs" || roomImportMode === "foursquare_pgs") && (
             <>
               <div>
-                <label className="block font-semibold mb-1">Pune / PCMC Locality</label>
+                <label className="block font-semibold mb-1">🇮🇳 City (All India)</label>
+                <input
+                  list="india-cities-list-pg"
+                  value={pgCity}
+                  onChange={(e) => setPgCity(e.target.value)}
+                  placeholder="e.g., Bengaluru, Hyderabad, Pune"
+                  className="w-full border rounded-lg px-2.5 py-2"
+                />
+                <datalist id="india-cities-list-pg">
+                  {INDIA_CITIES.map((c) => (
+                    <option key={c.slug} value={c.name} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Locality / Area</label>
                 <input
                   required
                   value={pgLocality}
                   onChange={(e) => setPgLocality(e.target.value)}
-                  placeholder="e.g., Wakad, Hinjewadi, Baner"
+                  placeholder="e.g., Whitefield, Gachibowli, Wakad"
                   className="w-full border rounded-lg px-2.5 py-2"
                 />
               </div>
@@ -1385,7 +1424,7 @@ export default function AdminPage() {
         {roomImportMode === "tg_seekers" && seekerLeads.length > 0 && (
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
             <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Found {seekerLeads.length} Seeker Lead(s) — reply on Telegram with your matching PuneSettle area link:
+              Found {seekerLeads.length} Seeker Lead(s) — reply on Telegram with your matching IndiaSettle area link:
             </div>
             <div className="grid gap-2.5 max-h-96 overflow-y-auto pr-1">
               {seekerLeads.map((lead) => (
@@ -2202,7 +2241,7 @@ export default function AdminPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
                     {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
-                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && (
+                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && !detailModal.data.email.toLowerCase().endsWith("@indiasettle.local") && (
                       <span><strong>Email:</strong> {detailModal.data.email}</span>
                     )}
                   </div>
@@ -2242,7 +2281,7 @@ export default function AdminPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     {detailModal.data.phone && <span><strong>Phone:</strong> {detailModal.data.phone}</span>}
                     {detailModal.data.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.whatsapp}</span>}
-                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && (
+                    {detailModal.data.email && !detailModal.data.email.toLowerCase().endsWith("@punesettle.local") && !detailModal.data.email.toLowerCase().endsWith("@indiasettle.local") && (
                       <span className="break-all"><strong>Email:</strong> {detailModal.data.email}</span>
                     )}
                     <span><strong>Privacy:</strong> {detailModal.data.hide_contact ? "Hidden until approved" : "Public shop"}</span>
@@ -2293,7 +2332,7 @@ export default function AdminPage() {
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
                       {detailModal.data.listings.phone && <span><strong>Phone:</strong> {detailModal.data.listings.phone}</span>}
                       {detailModal.data.listings.whatsapp && <span><strong>WhatsApp:</strong> {detailModal.data.listings.whatsapp}</span>}
-                      {detailModal.data.listings.email && !detailModal.data.listings.email.toLowerCase().endsWith("@punesettle.local") && (
+                      {detailModal.data.listings.email && !detailModal.data.listings.email.toLowerCase().endsWith("@punesettle.local") && !detailModal.data.listings.email.toLowerCase().endsWith("@indiasettle.local") && (
                         <span><strong>Email:</strong> {detailModal.data.listings.email}</span>
                       )}
                     </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { CHANNELS } from "@/lib/constants";
-import { resolveChannelSlug } from "@/lib/format";
-import { geocodeAddress, reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { resolveIndiaLocation } from "@/lib/admin-geocode";
+import { reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { inferChannelSlugForCity } from "@/lib/india-cities";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -29,43 +29,23 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
+  const cityInput = String(body?.city || "").trim();
   const locality = String(body?.locality || "").trim();
   const customQuery = String(body?.custom_query || "").trim();
   const radiusMeters = Math.min(5000, Math.max(300, Number(body?.radius_meters) || 3000));
   const limit = Math.min(100, Math.max(1, Number(body?.limit) || 25));
   const reverseGeocode = Boolean(body?.reverse_geocode);
 
-  let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
-  let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    const ch = CHANNELS.find(
-      (c) =>
-        c.name.toLowerCase() === locality.toLowerCase() ||
-        c.slug === locality.toLowerCase().replace(/\s+/g, "-") ||
-        locality.toLowerCase().includes(c.name.toLowerCase())
+  const rawLat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
+  const rawLon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
+  const resolved = await resolveIndiaLocation(locality, cityInput, rawLat, rawLon);
+  if (!resolved) {
+    return NextResponse.json(
+      { error: `Could not locate "${locality || cityInput}" in India. Enter any Indian city & locality.` },
+      { status: 400 }
     );
-    if (ch) {
-      lat = ch.lat;
-      lon = ch.lng;
-    } else if (locality.length >= 2) {
-      const geo = await geocodeAddress(`${locality}, Pune, Maharashtra, India`);
-      if (geo) {
-        lat = geo.lat;
-        lon = geo.lng;
-      } else {
-        return NextResponse.json(
-          { error: `Could not locate "${locality}" in Pune/PCMC. Try a nearby landmark or pass lat/lon.` },
-          { status: 400 }
-        );
-      }
-    } else {
-      return NextResponse.json(
-        { error: "Please enter any Pune/PCMC locality name (or lat/lon)." },
-        { status: 400 }
-      );
-    }
   }
+  const { lat, lon, city: resolvedCity, state: resolvedState } = resolved;
 
   const latDelta = radiusMeters / 111_320;
   const lonDelta = radiusMeters / (111_320 * Math.cos((lat * Math.PI) / 180));
@@ -115,7 +95,7 @@ out center tags ${limit};`;
         headers: {
           Accept: "application/json",
           "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+          "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
         },
         body: `data=${encodeURIComponent(overpassQuery)}`,
         signal: controller.signal,
@@ -153,7 +133,7 @@ out center tags ${limit};`;
         const nomRes = await fetch(nomUrl, {
           headers: {
             Accept: "application/json",
-            "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+            "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
           },
         });
         if (!nomRes.ok) continue;
@@ -255,13 +235,14 @@ out center tags ${limit};`;
     const email = (tags.email || tags["contact:email"] || "").trim().slice(0, 100) || null;
     const genderPref = detectGenderFromName(name);
 
+    const pgCity = (city === "Pune" && resolvedCity && resolvedCity !== "Pune" ? resolvedCity : city || resolvedCity || "India").trim();
     const { error } = await auth.supabase.from("listings").insert({
       owner_id: auth.adminUserId,
-      channel_slug: resolveChannelSlug(resolvedSuburb),
+      channel_slug: inferChannelSlugForCity(pgCity, resolvedSuburb),
       area_name: resolvedSuburb,
       listing_category: "pg",
       title: safeTitle,
-      description: `${safeTitle} — PG / Hostel located in ${resolvedSuburb}, ${city}. Please confirm current rent, sharing options, and availability directly.`,
+      description: `${safeTitle} — PG / Hostel located in ${resolvedSuburb}, ${pgCity}. Please confirm current rent, sharing options, and availability directly.`,
       room_type: "shared",
       gender_pref: genderPref,
       furnishing: "semi_furnished",
@@ -280,14 +261,14 @@ out center tags ${limit};`;
       address_line1: (street || `${safeTitle}, ${resolvedSuburb}`).slice(0, 160),
       landmark: resolvedSuburb.slice(0, 100),
       pincode: postcode || "411057",
-      city,
-      state: (tags["addr:state"] || "Maharashtra").trim(),
+      city: pgCity,
+      state: (tags["addr:state"] || resolvedState || "India").trim(),
       country: "India",
       latitude: elLat,
       longitude: elLon,
       phone,
       whatsapp,
-      email: email || (!phone && !whatsapp ? "admin@punesettle.local" : null),
+      email: email || (!phone && !whatsapp ? "admin@indiasettle.local" : null),
       status: "pending_review",
       ai_risk_level: "low",
       ai_risk_reasons: ["Imported from OpenStreetMap — verify rent & availability before approving."],

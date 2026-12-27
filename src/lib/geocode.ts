@@ -3,7 +3,7 @@ export async function geocodeAddress(query: string): Promise<{ lat: number; lng:
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
     const res = await fetch(url, {
       headers: {
-        "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
       },
     });
     if (!res.ok) return null;
@@ -24,7 +24,7 @@ export async function reverseGeocodeNominatim(
     const res = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
       },
     });
     if (!res.ok) return null;

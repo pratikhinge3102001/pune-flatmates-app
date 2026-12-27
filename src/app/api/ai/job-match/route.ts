@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   const aiRes = await callFreeAI({
     jsonMode: true,
     system:
-      `You are an AI career matcher for Pune & PCMC jobs on PuneSettle.\n` +
+      `You are an AI career matcher for Pune & PCMC jobs on IndiaSettle.\n` +
       `Rank up to 5 best matching jobs for the candidate and give a match score (60-99) and concise reason.\n` +
       `Return STRICT JSON: { "picks": [ { "id": "uuid", "score": 88, "reason": "1-line match reason", "tip": "1 quick resume/skill tip" } ] }`,
     prompt:

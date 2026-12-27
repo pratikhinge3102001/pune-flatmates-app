@@ -85,7 +85,7 @@ export async function POST(req: Request) {
       `Title: ${listing.title}\n` +
       `Room Type: ${roomLabel(listing.room_type)} | Furnishing: ${furnishLabel(listing.furnishing)}\n` +
       `Rent: ${rentStr} | Deposit: ${depStr} | Broker: ${listing.is_broker ? "Yes" : "No"}\n` +
-      (avgRent ? `PuneSettle area average (${validComps.length} listings): ${fmtINR(avgRent)}/mo` : "No area comps yet — use current Pune/PCMC market rates."),
+      (avgRent ? `IndiaSettle area average (${validComps.length} listings): ${fmtINR(avgRent)}/mo` : "No area comps yet — use current Pune/PCMC market rates."),
   });
 
   if (!aiRes.ok || !aiRes.text) {

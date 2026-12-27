@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { CHANNELS } from "@/lib/constants";
-import { resolveChannelSlug } from "@/lib/format";
-import { geocodeAddress, reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { resolveIndiaLocation } from "@/lib/admin-geocode";
+import { reverseGeocodeNominatim, sleepMs } from "@/lib/geocode";
+import { inferChannelSlugForCity } from "@/lib/india-cities";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -127,6 +127,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
+  const cityInput = String(body?.city || "").trim();
   const locality = String(body?.locality || "").trim();
   const target = body?.target === "pg" ? "pg" : "service";
   const rawCat = String(body?.category || (target === "pg" ? "pg" : "hospital_clinic"))
@@ -143,31 +144,16 @@ export async function POST(req: Request) {
   };
   const searchQuery = customQuery || mapped.query;
 
-  let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
-  let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    const ch = CHANNELS.find(
-      (c) =>
-        c.name.toLowerCase() === locality.toLowerCase() ||
-        c.slug === locality.toLowerCase().replace(/\s+/g, "-") ||
-        locality.toLowerCase().includes(c.name.toLowerCase())
+  const rawLat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
+  const rawLon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
+  const resolved = await resolveIndiaLocation(locality, cityInput, rawLat, rawLon);
+  if (!resolved) {
+    return NextResponse.json(
+      { error: `Could not locate "${locality || cityInput}" in India. Enter any Indian city & locality.` },
+      { status: 400 }
     );
-    if (ch) {
-      lat = ch.lat;
-      lon = ch.lng;
-    } else if (locality.length >= 2) {
-      const geo = await geocodeAddress(`${locality}, Pune, Maharashtra, India`);
-      if (geo) {
-        lat = geo.lat;
-        lon = geo.lng;
-      } else {
-        return NextResponse.json({ error: `Could not locate "${locality}" in Pune/PCMC.` }, { status: 400 });
-      }
-    } else {
-      return NextResponse.json({ error: "Please enter a Pune/PCMC locality name." }, { status: 400 });
-    }
   }
+  const { lat, lon, city: resolvedCity, state: resolvedState } = resolved;
 
   // Omit `fields` so Foursquare returns all free Pro fields (fsq_place_id, name, location, latitude, longitude, tel, email, website) without triggering Premium billing
   const params = new URLSearchParams({
@@ -241,13 +227,14 @@ export async function POST(req: Request) {
         }
       }
 
+      const pgCity = (p.location?.locality || resolvedCity || "India").trim();
       const { error } = await auth.supabase.from("listings").insert({
         owner_id: auth.adminUserId,
-        channel_slug: resolveChannelSlug(resolvedSuburb),
+        channel_slug: inferChannelSlugForCity(pgCity, resolvedSuburb),
         area_name: resolvedSuburb,
         listing_category: "pg",
         title: safeTitle,
-        description: `${safeTitle} — PG / Hostel in ${resolvedSuburb}, ${p.location?.locality || "Pune"}.${p.website ? ` Website: ${p.website}` : ""}`,
+        description: `${safeTitle} — PG / Hostel in ${resolvedSuburb}, ${pgCity}.${p.website ? ` Website: ${p.website}` : ""}`,
         room_type: "shared",
         gender_pref: genderPref,
         furnishing: "semi_furnished",
@@ -266,14 +253,14 @@ export async function POST(req: Request) {
         address_line1: (street || `${safeTitle}, ${resolvedSuburb}`).slice(0, 160),
         landmark: resolvedSuburb.slice(0, 100),
         pincode: postcode || "411057",
-        city: (p.location?.locality || "Pune").trim(),
-        state: (p.location?.region || "Maharashtra").trim(),
+        city: pgCity,
+        state: (p.location?.region || resolvedState || "India").trim(),
         country: "India",
         latitude: pLat,
         longitude: pLon,
         phone,
         whatsapp: null,
-        email: email || (!phone ? "admin@punesettle.local" : null),
+        email: email || (!phone ? "admin@indiasettle.local" : null),
         status: "pending_review",
         ai_risk_level: "low",
         ai_risk_reasons: ["Imported from Foursquare — verify rent & availability before approving."],
@@ -345,7 +332,7 @@ export async function POST(req: Request) {
         owner_id: auth.adminUserId,
         category: mapped.categoryId,
         business_name: name.slice(0, 120),
-        description: `${name} — located in ${suburb}, ${p.location?.locality || "Pune"}.${p.website ? ` Website: ${p.website}` : ""}`,
+        description: `${name} — located in ${suburb}, ${(p.location?.locality || resolvedCity || "India").trim()}.${p.website ? ` Website: ${p.website}` : ""}`,
         service_mode: "shop",
         areas_served: [suburb],
         starting_price: null,
@@ -357,8 +344,8 @@ export async function POST(req: Request) {
         address_line1: (street || `${name}, ${suburb}`).slice(0, 160),
         landmark: suburb.slice(0, 100),
         pincode: postcode,
-        city: (p.location?.locality || "Pune").trim(),
-        state: (p.location?.region || "Maharashtra").trim(),
+        city: (p.location?.locality || resolvedCity || "India").trim(),
+        state: (p.location?.region || resolvedState || "India").trim(),
         lat: pLat,
         lng: pLon,
         phone,

@@ -200,7 +200,7 @@ export async function POST(req: Request) {
               ? `https://t.me/s/${username}?before=${beforeId}`
               : `https://t.me/s/${username}`;
             const res = await fetch(url, {
-              headers: { "User-Agent": "Mozilla/5.0 (compatible; PuneSettleJobs/1.0)" },
+              headers: { "User-Agent": "Mozilla/5.0 (compatible; IndiaSettleJobs/1.0)" },
               cache: "no-store",
             });
             if (!res.ok) break;

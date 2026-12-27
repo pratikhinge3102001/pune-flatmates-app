@@ -33,7 +33,7 @@ export async function generateMetadata({
   }
 
   const title = `PGs, Flats, Flatmates & Local Services in ${area.name}, ${area.city}`;
-  const description = `Find verified PGs, no-broker rooms, flatmates, hospitals, pharmacies, banks, salons & daily local services in ${area.name} (${area.highlight}) on PuneSettle.`;
+  const description = `Find verified PGs, no-broker rooms, flatmates, hospitals, pharmacies, banks, salons & daily local services in ${area.name} (${area.highlight}) on IndiaSettle.`;
 
   return {
     title,
@@ -45,18 +45,18 @@ export async function generateMetadata({
       `no broker flat in ${area.name}`,
       `local services in ${area.name}`,
       `${area.name} ${area.city} PG`,
-      "PuneSettle",
+      "IndiaSettle",
     ],
     alternates: { canonical: `/areas/${area.slug}` },
     openGraph: {
-      title: `${title} | PuneSettle`,
+      title: `${title} | IndiaSettle`,
       description,
       type: "website",
       url: `/areas/${area.slug}`,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | PuneSettle`,
+      title: `${title} | IndiaSettle`,
       description,
     },
   };
@@ -72,7 +72,7 @@ export default async function AreaLandingPage({
   if (!area) notFound();
 
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://indiasettle.vercel.app"
   ).replace(/\/+$/, "");
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -182,13 +182,13 @@ export default async function AreaLandingPage({
               PGs, Flats, Flatmates &amp; Local Services in {area.name}
             </h1>
             <p className="text-xs md:text-sm text-teal-100/85">
-              Covering {area.highlight}. Verified stays, zero-brokerage options, and trusted day-to-day local services on PuneSettle.
+              Covering {area.highlight}. Verified stays, zero-brokerage options, and trusted day-to-day local services on IndiaSettle.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <ShareButton
-              title={`PGs, Flats & Services in ${area.name} — PuneSettle`}
-              text={`Explore ${pgCount} PGs, ${flatCount} Flats & ${areaServices.length} Local Services in ${area.name}, ${area.city} on PuneSettle:`}
+              title={`PGs, Flats & Services in ${area.name} — IndiaSettle`}
+              text={`Explore ${pgCount} PGs, ${flatCount} Flats & ${areaServices.length} Local Services in ${area.name}, ${area.city} on IndiaSettle:`}
               path={`/areas/${area.slug}`}
             />
             <Link

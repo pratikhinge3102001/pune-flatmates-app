@@ -539,7 +539,7 @@ export function HomeFeed({
                     <div className="flex gap-2">
                       <Link
                         href={`/chat?listing=${l.id}`}
-                        title="Chat securely inside PuneSettle without sharing phone"
+                        title="Chat securely inside IndiaSettle without sharing phone"
                         className="flex-1 text-center text-xs font-bold py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
                       >
                         💬 Chat

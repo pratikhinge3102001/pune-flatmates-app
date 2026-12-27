@@ -36,7 +36,7 @@ async function fetchChannelPosts(
   try {
     const res = await fetch(`https://t.me/s/${username}`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; PuneSettleImporter/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; IndiaSettleImporter/1.0)",
       },
       cache: "no-store",
     });
@@ -191,7 +191,7 @@ export async function POST(req: Request) {
       country: "India",
       phone,
       whatsapp,
-      email: !phone && !whatsapp ? "admin@punesettle.local" : null,
+      email: !phone && !whatsapp ? "admin@indiasettle.local" : null,
       status: "pending_review",
       ai_risk_level: mod.riskLevel,
       ai_risk_reasons: mod.reasons,

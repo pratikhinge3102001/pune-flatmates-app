@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { CHANNELS } from "@/lib/constants";
-import { geocodeAddress } from "@/lib/geocode";
+import { resolveIndiaLocation } from "@/lib/admin-geocode";
 import { authorizeAdminRequest } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -144,7 +143,7 @@ async function reverseGeocodeNominatim(
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`;
     const res = await fetch(url, {
       headers: {
-        "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+        "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
       },
     });
     if (!res.ok) return null;
@@ -180,6 +179,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
+  const cityInput = String(body?.city || "").trim();
   const locality = String(body?.locality || "").trim();
   const rawCat = String(body?.category || "salon_barber").trim().toLowerCase();
   const customQuery = String(body?.custom_query || "").trim();
@@ -219,39 +219,16 @@ export async function POST(req: Request) {
     };
   }
 
-  let lat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
-  let lon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
-
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    const ch = CHANNELS.find(
-      (c) =>
-        c.name.toLowerCase() === locality.toLowerCase() ||
-        c.slug === locality.toLowerCase().replace(/\s+/g, "-") ||
-        locality.toLowerCase().includes(c.name.toLowerCase())
+  const rawLat = typeof body?.lat === "number" ? body.lat : Number(body?.lat);
+  const rawLon = typeof body?.lon === "number" ? body.lon : Number(body?.lon);
+  const resolved = await resolveIndiaLocation(locality, cityInput, rawLat, rawLon);
+  if (!resolved) {
+    return NextResponse.json(
+      { error: `Could not locate "${locality || cityInput}" in India. Try entering a city & locality (e.g., Koramangala, Bengaluru).` },
+      { status: 400 }
     );
-    if (ch) {
-      lat = ch.lat;
-      lon = ch.lng;
-    } else if (locality.length >= 2) {
-      const geo = await geocodeAddress(`${locality}, Pune, Maharashtra, India`);
-      if (geo) {
-        lat = geo.lat;
-        lon = geo.lng;
-      } else {
-        return NextResponse.json(
-          {
-            error: `Could not locate "${locality}" in Pune/PCMC. Try a nearby landmark or pass lat/lon.`,
-          },
-          { status: 400 }
-        );
-      }
-    } else {
-      return NextResponse.json(
-        { error: "Please enter any Pune/PCMC locality name (or lat/lon)." },
-        { status: 400 }
-      );
-    }
   }
+  const { lat, lon, city: resolvedCity, state: resolvedState, localityLabel } = resolved;
 
   // Use a fast indexed bounding box instead of slow `around:` radius scan
   const latDelta = radiusMeters / 111_320;
@@ -290,7 +267,7 @@ out center tags ${limit};`;
         headers: {
           Accept: "application/json",
           "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+          "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
         },
         body: `data=${encodeURIComponent(overpassQuery)}`,
         signal: controller.signal,
@@ -329,7 +306,7 @@ out center tags ${limit};`;
         const nomRes = await fetch(nomUrl, {
           headers: {
             Accept: "application/json",
-            "User-Agent": "PuneSettleImporter/1.0 (+https://punesettle.vercel.app)",
+            "User-Agent": "IndiaSettleImporter/1.0 (+https://indiasettle.vercel.app)",
           },
         });
         if (!nomRes.ok) return [];
@@ -417,7 +394,7 @@ out center tags ${limit};`;
     let suburb = tags["addr:suburb"]?.trim() || locality || "Pune";
     let city = tags["addr:city"]?.trim() || "Pune";
     let postcode = tags["addr:postcode"]?.trim() || "";
-    let state = tags["addr:state"]?.trim() || "Maharashtra";
+    let state = tags["addr:state"]?.trim() || resolvedState || "India";
 
     // Optional Nominatim reverse-geocode (strictly throttled 1 req/s, max 10 items)
     if (reverseGeocode && (!street || !postcode) && reverseGeocoded < 10) {
@@ -459,7 +436,7 @@ out center tags ${limit};`;
       address_line1: addressLine1.slice(0, 140),
       landmark: suburb.slice(0, 80),
       pincode: /^[0-9]{6}$/.test(postcode) ? postcode : null,
-      city,
+      city: city === "Pune" && resolvedCity && resolvedCity !== "Pune" ? resolvedCity : city || resolvedCity || "India",
       state,
       lat: elLat,
       lng: elLon,

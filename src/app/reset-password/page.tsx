@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
               Set New Password
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Choose a new password for your PuneSettle account
+              Choose a new password for your IndiaSettle account
             </p>
           </div>
         </div>

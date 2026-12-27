@@ -94,7 +94,7 @@ export async function POST(req: Request) {
   }
 
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://punesettle.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://indiasettle.vercel.app"
   ).replace(/\/+$/, "");
 
   const leads: TelegramSeekerLead[] = [];
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
     usernames.map(async (username) => {
       try {
         const res = await fetch(`https://t.me/s/${username}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; PuneSettleImporter/1.0)" },
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; IndiaSettleImporter/1.0)" },
           cache: "no-store",
         });
         if (!res.ok) {

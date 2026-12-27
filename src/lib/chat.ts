@@ -63,7 +63,7 @@ const SCAM_PATTERNS: { re: RegExp; warning: string }[] = [
   {
     re: /\b(brokerage|commission\s*fee|registration\s*fee|refundable\s*visit)\b/i,
     warning:
-      "Safety Alert: PuneSettle is zero-brokerage. Report this chat if someone is demanding brokerage or registration fees.",
+      "Safety Alert: IndiaSettle is zero-brokerage. Report this chat if someone is demanding brokerage or registration fees.",
   },
 ];
 

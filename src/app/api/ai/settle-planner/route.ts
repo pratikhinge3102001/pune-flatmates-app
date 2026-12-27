@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   const aiRes = await callFreeAI({
     jsonMode: true,
     system:
-      `You are PuneSettle's Pune & PCMC relocation advisor. Given a user's situation, return STRICT JSON:\n` +
+      `You are IndiaSettle's Pune & PCMC relocation advisor. Given a user's situation, return STRICT JSON:\n` +
       `{\n` +
       `  "summary": "2-sentence friendly plan tailored to Pune/PCMC",\n` +
       `  "recommended_areas": ["2 to 4 best Pune/PCMC localities near their office/college"],\n` +
