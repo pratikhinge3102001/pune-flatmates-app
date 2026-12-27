@@ -39,6 +39,7 @@ export function HomeFeed({
   const [maxRent, setMaxRent] = useState(40000);
   const [sortBy, setSortBy] = useState<"newest" | "verified" | "rent_asc" | "rent_desc">("newest");
   const [page, setPage] = useState(1);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [mapListing, setMapListing] = useState<Listing | null>(null);
   const [aiQuery, setAiQuery] = useState("");
   const [aiSummary, setAiSummary] = useState("");
@@ -189,7 +190,7 @@ export function HomeFeed({
       </section>
 
       {/* Dedicated Stays Sub-Tabs: All / Flats / PGs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
         {(
           [
             { id: "all", label: `All Stays (${initialListings.length})` },
@@ -210,6 +211,27 @@ export function HomeFeed({
             {tab.label}
           </button>
         ))}
+      </div>
+
+      {/* 1-Tap Popular Pune & PCMC Area Chips */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        {["", "Hinjewadi", "Kharadi", "Wakad", "Baner", "Viman Nagar", "Magarpatta", "Kothrud", "Aundh", "Pimpri"].map((hub) => {
+          const active = areaQuery.trim().toLowerCase() === hub.toLowerCase();
+          return (
+            <button
+              key={hub || "all-areas"}
+              type="button"
+              onClick={() => setAreaQuery(hub)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                active
+                  ? "bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600"
+                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-500"
+              }`}
+            >
+              {hub ? `📍 ${hub}` : "All Areas"}
+            </button>
+          );
+        })}
       </div>
 
       {/* Compact AI Smart Search Bar */}
@@ -258,58 +280,74 @@ export function HomeFeed({
         </div>
       )}
 
-      {/* Clean Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
-        <input
-          type="text"
-          value={areaQuery}
-          onChange={(e) => setAreaQuery(e.target.value)}
-          placeholder="Search area (Wakad, Baner, Hinjewadi)..."
-          className="col-span-2 sm:flex-1 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium min-w-0 sm:min-w-[190px] focus:outline-none focus:ring-2 focus:ring-teal-500"
-        />
-        <select
-          value={gender}
-          onChange={(e) => setGender(e.target.value)}
-          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        >
-          <option value="all">Any Gender</option>
-          <option value="male">Male Only</option>
-          <option value="female">Female Only</option>
-        </select>
-        <select
-          value={maxRent}
-          onChange={(e) => setMaxRent(Number(e.target.value))}
-          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        >
-          <option value={40000}>Any Rent</option>
-          <option value={12000}>Up to ₹12,000</option>
-          <option value={15000}>Up to ₹15,000</option>
-          <option value={20000}>Up to ₹20,000</option>
-          <option value={30000}>Up to ₹30,000</option>
-        </select>
-        <label className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2 text-xs md:text-sm font-medium px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+      {/* Clean Responsive Filter Bar (Collapsible secondary filters on mobile) */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-sm space-y-2">
+        <div className="flex gap-2 items-center">
           <input
-            type="checkbox"
-            checked={noBrokerOnly}
-            onChange={(e) => setNoBrokerOnly(e.target.checked)}
-            className="accent-teal-600"
+            type="text"
+            value={areaQuery}
+            onChange={(e) => setAreaQuery(e.target.value)}
+            placeholder="Search area (Wakad, Baner, Hinjewadi)..."
+            className="flex-1 min-w-0 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
-          <span>No Broker</span>
-        </label>
-        {hasFilters && (
           <button
             type="button"
-            onClick={() => {
-              setAreaQuery("");
-              setGender("all");
-              setMaxRent(40000);
-              setNoBrokerOnly(false);
-            }}
-            className="col-span-2 sm:col-span-1 text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+            onClick={() => setShowMobileFilters((v) => !v)}
+            className={`sm:hidden shrink-0 px-3 py-2 rounded-xl border text-xs font-bold transition ${
+              showMobileFilters || gender !== "all" || maxRent < 40000 || noBrokerOnly
+                ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200"
+                : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+            }`}
           >
-            Clear
+            ⚙️ Filters {showMobileFilters ? "▴" : "▾"}
           </button>
-        )}
+        </div>
+
+        <div className={`${showMobileFilters ? "grid" : "hidden"} sm:flex sm:flex-wrap grid-cols-2 gap-2 items-center`}>
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value="all">Any Gender</option>
+            <option value="male">Male Only</option>
+            <option value="female">Female Only</option>
+          </select>
+          <select
+            value={maxRent}
+            onChange={(e) => setMaxRent(Number(e.target.value))}
+            className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option value={40000}>Any Rent</option>
+            <option value={12000}>Up to ₹12,000</option>
+            <option value={15000}>Up to ₹15,000</option>
+            <option value={20000}>Up to ₹20,000</option>
+            <option value={30000}>Up to ₹30,000</option>
+          </select>
+          <label className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2 text-xs md:text-sm font-medium px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <input
+              type="checkbox"
+              checked={noBrokerOnly}
+              onChange={(e) => setNoBrokerOnly(e.target.checked)}
+              className="accent-teal-600"
+            />
+            <span>No Broker</span>
+          </label>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setAreaQuery("");
+                setGender("all");
+                setMaxRent(40000);
+                setNoBrokerOnly(false);
+              }}
+              className="col-span-2 sm:col-span-1 text-xs font-semibold px-3 py-2 rounded-xl text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Summary & Sort Bar */}
@@ -474,37 +512,41 @@ export function HomeFeed({
                     )}
                   </div>
 
-                  <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMapListing(mapListing?.id === l.id ? null : l)}
-                      className={`flex-1 text-xs font-semibold py-2 rounded-xl border transition ${
-                        mapListing?.id === l.id
-                          ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200"
-                          : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {mapListing?.id === l.id ? "Hide Map" : "📍 Map"}
-                    </button>
-                    <ShareButton
-                      compact
-                      title={l.title}
-                      text={`${l.listing_category === "pg" ? "PG" : "Flat/Room"} in ${l.area_name || l.channel_slug} — ${fmtListingRent(l.rent, l.listing_category)}: ${l.title}`}
-                      path={`/listings/${l.id}`}
-                    />
-                    <Link
-                      href={`/chat?listing=${l.id}`}
-                      title="Chat securely inside PuneSettle without sharing phone"
-                      className="text-center text-xs font-semibold px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
-                    >
-                      💬 Chat
-                    </Link>
-                    <Link
-                      href={`/listings/${l.id}`}
-                      className="flex-1 text-center text-xs font-semibold py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition shadow-sm"
-                    >
-                      View Details
-                    </Link>
+                  <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <div className="flex gap-2">
+                      <Link
+                        href={`/chat?listing=${l.id}`}
+                        title="Chat securely inside PuneSettle without sharing phone"
+                        className="flex-1 text-center text-xs font-bold py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"
+                      >
+                        💬 Chat
+                      </Link>
+                      <Link
+                        href={`/listings/${l.id}`}
+                        className="flex-[1.4] text-center text-xs font-bold py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 transition shadow-sm"
+                      >
+                        View Details →
+                      </Link>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMapListing(mapListing?.id === l.id ? null : l)}
+                        className={`flex-1 text-xs font-semibold py-1.5 rounded-xl border transition ${
+                          mapListing?.id === l.id
+                            ? "border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200"
+                            : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {mapListing?.id === l.id ? "Hide Map" : "📍 Map"}
+                      </button>
+                      <ShareButton
+                        compact
+                        title={l.title}
+                        text={`${l.listing_category === "pg" ? "PG" : "Flat/Room"} in ${l.area_name || l.channel_slug} — ${fmtListingRent(l.rent, l.listing_category)}: ${l.title}`}
+                        path={`/listings/${l.id}`}
+                      />
+                    </div>
                   </div>
                 </div>
               </article>

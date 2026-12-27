@@ -144,8 +144,14 @@ export default function ListingDetailPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+    <div className="max-w-3xl mx-auto space-y-4">
+        <a
+          href="/"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline"
+        >
+          ← Back to Flats &amp; PGs
+        </a>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             {listing.listing_category === "pg" && (!listing.rent || listing.rent <= 0) ? (
               <span className="text-xl font-extrabold text-teal-700 dark:text-teal-300">Rent Varies</span>

@@ -360,22 +360,22 @@ export function ChatWorkspace() {
   return (
     <div className="space-y-3">
       {/* Anti-Scam Trust Header */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-teal-950 to-emerald-950 text-white p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-teal-950 to-emerald-950 text-white p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+        <div className="space-y-0.5 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">
             <span>🛡️</span>
             <span>PuneSettle Protected Chat — Safer Than Telegram</span>
           </div>
-          <h1 className="text-lg sm:text-xl font-extrabold">In-App Messages</h1>
-          <p className="text-xs text-slate-300">
+          <h1 className="text-base sm:text-xl font-extrabold">In-App Messages</h1>
+          <p className="text-[11px] sm:text-xs text-slate-300 hidden sm:block">
             Your phone number stays private. Real-time alerts automatically warn you if anyone asks for visiting fees, gate passes, or UPI advances.
           </p>
         </div>
         <Link
           href="/"
-          className="text-xs font-bold px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition"
+          className="text-xs font-bold px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition shrink-0"
         >
-          Browse Flats &amp; PGs →
+          Browse Stays →
         </Link>
       </div>
 
@@ -391,7 +391,7 @@ export function ChatWorkspace() {
       )}
 
       {/* 2-Pane Responsive Chat Layout */}
-      <div className="grid md:grid-cols-12 gap-3 min-h-[540px] md:h-[68vh]">
+      <div className="grid md:grid-cols-12 gap-3 h-[calc(100dvh-13rem)] min-h-[440px] md:h-[70vh]">
         {/* Left Pane: Thread List */}
         <div
           className={`md:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col overflow-hidden ${

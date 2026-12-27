@@ -41,7 +41,7 @@ export function ServicesFeed({
   const [sortBy, setSortBy] = useState<"top" | "contact" | "rating" | "newest" | "price_asc">("contact");
   const [page, setPage] = useState(1);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [showCategoryHub, setShowCategoryHub] = useState(true);
+  const [showCategoryHub, setShowCategoryHub] = useState(false);
   const [mapServiceId, setMapServiceId] = useState<string | null>(null);
   const [activeService, setActiveService] = useState<ServiceProvider | null>(null);
   const [aiQuery, setAiQuery] = useState("");
@@ -331,6 +331,42 @@ export function ServicesFeed({
           )}
         </div>
       )}
+
+      {/* 1-Tap Quick Category Pill Rail (mobile-friendly horizontal scroll) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button
+          type="button"
+          onClick={() => setCategory("all")}
+          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+            category === "all"
+              ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+          }`}
+        >
+          All ({services.length})
+        </button>
+        {[...SERVICE_CATEGORIES]
+          .filter((c) => (categoryCounts[c.id] || 0) > 0)
+          .sort((a, b) => (categoryCounts[b.id] || 0) - (categoryCounts[a.id] || 0))
+          .slice(0, 12)
+          .map((c) => {
+            const active = category === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCategory(active ? "all" : c.id)}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  active
+                    ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-teal-500"
+                }`}
+              >
+                {c.icon} {c.label} ({categoryCounts[c.id] || 0})
+              </button>
+            );
+          })}
+      </div>
 
       {/* Visual Category Explorer Hub (makes 1,000+ services effortless to browse) */}
       {showCategoryHub && (
