@@ -18,7 +18,7 @@ export function ShareButton({ title, text, path, compact = false }: ShareButtonP
     if (typeof window !== "undefined") {
       return `${window.location.origin}${path}`;
     }
-    return `https://indiasettle.vercel.app${path}`;
+    return `https://punesettle.vercel.app${path}`;
   }
 
   async function handleShareClick() {

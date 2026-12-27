@@ -475,7 +475,7 @@ export function ChatWorkspace() {
               <div className="text-3xl">🛡️</div>
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Select a conversation</p>
               <p className="text-xs max-w-sm">
-                Chat privately with flat owners and room seekers inside IndiaSettle without revealing your phone number until you&apos;re comfortable.
+                Chat privately with flat owners and room seekers inside PuneSettle without revealing your phone number until you&apos;re comfortable.
               </p>
             </div>
           ) : (
