@@ -13,7 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/`, lastModified: new Date(), changeFrequency: "hourly", priority: 1.0 },
     { url: `${siteUrl}/areas`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/services`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${siteUrl}/jobs`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
     { url: `${siteUrl}/ai-planner`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.85 },
     { url: `${siteUrl}/seekers`, lastModified: new Date(), changeFrequency: "daily", priority: 0.8 },
     { url: `${siteUrl}/telegram`, lastModified: new Date(), changeFrequency: "daily", priority: 0.7 },
@@ -39,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const [{ data }, { data: serviceData }, { data: jobsData }] = await Promise.all([
+    const [{ data }, { data: serviceData }] = await Promise.all([
       supabase
         .from("listings")
         .select("id, updated_at")
@@ -52,12 +51,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .eq("status", "live")
         .order("created_at", { ascending: false })
         .limit(2000),
-      supabase
-        .from("jobs")
-        .select("id, updated_at")
-        .eq("status", "live")
-        .order("created_at", { ascending: false })
-        .limit(1000),
     ]);
 
     const listingRoutes: MetadataRoute.Sitemap = (data || []).map((row) => ({
@@ -74,14 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     }));
 
-    const jobRoutes: MetadataRoute.Sitemap = (jobsData || []).map((row) => ({
-      url: `${siteUrl}/jobs/${row.id}`,
-      lastModified: row.updated_at ? new Date(row.updated_at) : new Date(),
-      changeFrequency: "daily",
-      priority: 0.85,
-    }));
-
-    return [...staticRoutes, ...listingRoutes, ...serviceRoutes, ...jobRoutes];
+    return [...staticRoutes, ...listingRoutes, ...serviceRoutes];
   } catch {
     return staticRoutes;
   }

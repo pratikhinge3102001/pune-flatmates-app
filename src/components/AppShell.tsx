@@ -328,10 +328,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ],
     },
     {
-      heading: "Services, Jobs & AI",
+      heading: "Local Services & AI",
       items: [
         { href: "/services", label: "Services", icon: "services" },
-        { href: "/jobs", label: "Pune Jobs", icon: "jobs" },
         { href: "/ai-planner", label: "AI Settle Planner", icon: "ai" },
       ],
     },
@@ -349,7 +348,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobileNavItems: { href: string; label: string; icon: "browse" | "seekers" | "services" | "jobs" | "post" | "mine" | "admin" }[] = [
     { href: "/", label: "Stays", icon: "browse" },
     { href: "/services", label: "Services", icon: "services" },
-    { href: "/jobs", label: "Jobs", icon: "jobs" },
     { href: "/seekers", label: "Seekers", icon: "seekers" },
     { href: "/publish", label: "Post", icon: "post" },
     { href: "/my-listings", label: "My Posts", icon: "mine" },

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AdminJobsTab } from "@/components/AdminJobsTab";
 import { AiRiskBadge } from "@/components/AiRiskBadge";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -39,7 +38,7 @@ type AdminDetailItem =
 
 export default function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
-  const [adminTab, setAdminTab] = useState<"rooms" | "services" | "jobs">("rooms");
+  const [adminTab, setAdminTab] = useState<"rooms" | "services">("rooms");
   const [pending, setPending] = useState<Listing[]>([]);
   const [allListings, setAllListings] = useState<Listing[]>([]);
   const [contactRequests, setContactRequests] = useState<AdminContactRequest[]>([]);
@@ -709,24 +708,11 @@ export default function AdminPage() {
           >
             🛠️ Services ({pendingServicesCount})
           </button>
-          <button
-            type="button"
-            onClick={() => setAdminTab("jobs")}
-            className={`px-3 py-2 rounded-lg transition text-center ${
-              adminTab === "jobs"
-                ? "bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            💼 Jobs
-          </button>
         </div>
       </div>
       {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">{msg}</div>}
 
-      {adminTab === "jobs" ? (
-        <AdminJobsTab onMsg={setMsg} />
-      ) : adminTab === "services" ? (
+      {adminTab === "services" ? (
         <div className="space-y-8">
           {/* Multi-Source Public Places & Services Importer */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-sm space-y-3">
