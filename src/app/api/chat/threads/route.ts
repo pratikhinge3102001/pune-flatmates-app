@@ -15,7 +15,7 @@ export async function GET() {
   const { data: threads, error } = await supabase
     .from("chat_threads")
     .select(
-      "id, listing_id, publisher_id, subscriber_id, status, blocked_by, last_message_preview, last_message_at, publisher_last_read_at, subscriber_last_read_at, created_at"
+      "id, listing_id, context_type, context_title, publisher_id, subscriber_id, status, blocked_by, last_message_preview, last_message_at, publisher_last_read_at, subscriber_last_read_at, created_at"
     )
     .or(`publisher_id.eq.${user.id},subscriber_id.eq.${user.id}`)
     .order("last_message_at", { ascending: false })
@@ -30,18 +30,29 @@ export async function GET() {
     return NextResponse.json({ threads: [], unread_count: 0 });
   }
 
-  const listingIds = Array.from(new Set(rows.map((r) => r.listing_id)));
+  const listingIds = Array.from(new Set(rows.map((r) => r.listing_id).filter((id): id is number => id != null)));
   const otherUserIds = Array.from(
     new Set(rows.map((r) => (r.publisher_id === user.id ? r.subscriber_id : r.publisher_id)))
   );
 
-  const [{ data: listings }, { data: profiles }] = await Promise.all([
-    supabase
-      .from("listings")
-      .select("id, title, rent, listing_category, area_name, channel_slug, status")
-      .in("id", listingIds),
+  const [listingsRes, { data: profiles }] = await Promise.all([
+    listingIds.length > 0
+      ? supabase
+          .from("listings")
+          .select("id, title, rent, listing_category, area_name, channel_slug, status")
+          .in("id", listingIds)
+      : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
     supabase.from("profiles").select("id, full_name, verified").in("id", otherUserIds),
   ]);
+  const listings = (listingsRes.data || []) as Array<{
+    id: number;
+    title: string;
+    rent: number;
+    listing_category: string | null;
+    area_name: string | null;
+    channel_slug: string;
+    status: string;
+  }>;
 
   const listingMap = new Map((listings || []).map((l) => [l.id, l]));
   const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
@@ -93,8 +104,65 @@ export async function POST(req: Request) {
 
   const body = await req.json();
   const listingId = Number(body?.listingId || body?.listing_id);
+  const seekerUserId = typeof body?.seekerUserId === "string" ? body.seekerUserId.trim() : "";
+  const contextType =
+    body?.contextType === "service_seeker"
+      ? "service_seeker"
+      : body?.contextType === "room_seeker"
+        ? "room_seeker"
+        : "listing";
+  const contextTitle = String(body?.contextTitle || "").trim().slice(0, 140) || null;
   const initialMessage = String(body?.message || "").trim().slice(0, 1500);
 
+  // Path A: Direct Seeker Chat (Flat/PG owner or Service Provider -> Room/Service Seeker)
+  if (seekerUserId && (contextType === "room_seeker" || contextType === "service_seeker")) {
+    if (seekerUserId === user.id) {
+      return NextResponse.json(
+        { error: "This is your own seeker post. Check your Chat Inbox to see messages from owners." },
+        { status: 400 }
+      );
+    }
+
+    const { data: existingDirect } = await supabase
+      .from("chat_threads")
+      .select("*")
+      .is("listing_id", null)
+      .eq("publisher_id", user.id)
+      .eq("subscriber_id", seekerUserId)
+      .eq("context_type", contextType)
+      .maybeSingle();
+
+    let thread = existingDirect;
+    if (!thread) {
+      const nowIso = new Date().toISOString();
+      const { data: created, error: createErr } = await supabase
+        .from("chat_threads")
+        .insert({
+          listing_id: null,
+          context_type: contextType,
+          context_title:
+            contextTitle || (contextType === "room_seeker" ? "Room Seeker Inquiry" : "Service Seeker Inquiry"),
+          publisher_id: user.id,
+          subscriber_id: seekerUserId,
+          status: "open",
+          last_message_preview: initialMessage ? initialMessage.slice(0, 120) : null,
+          last_message_at: nowIso,
+          publisher_last_read_at: nowIso,
+          subscriber_last_read_at: initialMessage ? new Date(0).toISOString() : nowIso,
+        })
+        .select("*")
+        .single();
+
+      if (createErr || !created) {
+        return NextResponse.json({ error: createErr?.message || "Could not start chat." }, { status: 500 });
+      }
+      thread = created;
+    }
+
+    return NextResponse.json({ ok: true, thread_id: thread.id, thread });
+  }
+
+  // Path B: Listing Chat (Subscriber -> Flat/PG Publisher)
   if (!Number.isFinite(listingId) || listingId <= 0) {
     return NextResponse.json({ error: "Invalid listing id." }, { status: 400 });
   }

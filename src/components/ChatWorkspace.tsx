@@ -30,6 +30,9 @@ export function ChatWorkspace() {
   const { user, authReady } = useAuth();
   const searchParams = useSearchParams();
   const deepLinkListingId = Number(searchParams.get("listing") || 0);
+  const deepLinkSeekerId = (searchParams.get("seeker") || "").trim();
+  const deepLinkKind = searchParams.get("kind") === "service_seeker" ? "service_seeker" : "room_seeker";
+  const deepLinkTitle = (searchParams.get("title") || "").trim();
   const deepLinkThreadId = searchParams.get("thread") || "";
 
   const [threads, setThreads] = useState<ChatThreadSummary[]>([]);
@@ -126,6 +129,26 @@ export function ChatWorkspace() {
         } else {
           await loadThreads(json.thread_id);
         }
+      } else if (deepLinkSeekerId && deepLinkHandledRef.current !== `seeker:${deepLinkSeekerId}:${deepLinkKind}`) {
+        deepLinkHandledRef.current = `seeker:${deepLinkSeekerId}:${deepLinkKind}`;
+        setLoadingThreads(true);
+        const res = await fetch("/api/chat/threads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            seekerUserId: deepLinkSeekerId,
+            contextType: deepLinkKind,
+            contextTitle: deepLinkTitle || undefined,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (!res.ok) {
+          setError(json.error || "Could not start chat with seeker.");
+          await loadThreads();
+        } else {
+          await loadThreads(json.thread_id);
+        }
       } else {
         await loadThreads();
       }
@@ -136,7 +159,7 @@ export function ChatWorkspace() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authReady, user, deepLinkListingId]);
+  }, [authReady, user, deepLinkListingId, deepLinkSeekerId, deepLinkKind]);
 
   // Fetch messages when active thread changes + subscribe to Supabase Realtime + 4s fallback poll
   useEffect(() => {
@@ -450,7 +473,9 @@ export function ChatWorkspace() {
                       <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300">
                         {t.my_role === "publisher" ? "Seeker" : "Publisher"}
                       </span>
-                      <span className="truncate">{t.listing?.title || `Listing #${t.listing_id}`}</span>
+                      <span className="truncate">
+                        {t.listing?.title || t.context_title || (t.listing_id ? `Listing #${t.listing_id}` : "Direct Seeker Chat")}
+                      </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                       {t.status === "blocked"
@@ -495,14 +520,18 @@ export function ChatWorkspace() {
                       <span className="text-sm font-extrabold truncate">{activeThread.other_user.full_name}</span>
                       {activeThread.other_user.verified && <VerifiedBadge />}
                     </div>
-                    {activeThread.listing && (
+                    {activeThread.listing ? (
                       <Link
                         href={`/listings/${activeThread.listing.id}`}
                         className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline font-medium block truncate"
                       >
                         {activeThread.listing.title} • {fmtListingRent(activeThread.listing.rent, activeThread.listing.listing_category === "pg" ? "pg" : "flat")} ↗
                       </Link>
-                    )}
+                    ) : activeThread.context_title ? (
+                      <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium block truncate">
+                        🛡️ {activeThread.context_title}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">

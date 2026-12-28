@@ -147,11 +147,6 @@ export default function SeekersPage() {
     setMsg("");
     if (!user || isBanned) return;
 
-    if (!form.phone.trim() && !form.whatsapp.trim() && !form.email.trim()) {
-      setErr("Add at least one contact method (Phone, WhatsApp, or Email) so publishers can reach you.");
-      return;
-    }
-
     const parsedAreas = form.preferred_areas_input
       .split(",")
       .map((a) => a.trim())
@@ -168,9 +163,9 @@ export default function SeekersPage() {
       gender: form.gender,
       move_in_date: form.move_in_date || null,
       about: form.about.trim(),
-      phone: form.phone.trim() || null,
-      whatsapp: form.whatsapp.trim() || null,
-      email: form.email.trim() || null,
+      phone: null,
+      whatsapp: null,
+      email: null,
       is_active: form.is_active,
       updated_at: new Date().toISOString(),
     });
@@ -183,7 +178,7 @@ export default function SeekersPage() {
 
     setMsg(
       form.is_active
-        ? "Your seeker profile is live! Room owners & publishers can now contact you directly."
+        ? "Your seeker profile is live! Flat/PG owners can now message you privately via Secure In-App Chat."
         : "Your seeker profile is saved and paused."
     );
     setShowForm(false);
@@ -471,34 +466,8 @@ export default function SeekersPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold mb-1">Phone</label>
-            <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="+91..."
-              className="w-full border rounded-xl px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold mb-1">WhatsApp</label>
-            <input
-              value={form.whatsapp}
-              onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-              placeholder="+91..."
-              className="w-full border rounded-xl px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold mb-1">Email</label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full border rounded-xl px-3 py-2"
-            />
+          <div className="sm:col-span-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
+            🛡️ <strong>Privacy First:</strong> No phone number or email required — flat &amp; PG owners contact you securely via <strong>In-App Chat</strong> without exposing your mobile number.
           </div>
 
           <div className="sm:col-span-2">
@@ -625,32 +594,21 @@ export default function SeekersPage() {
 
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{s.about}</p>
 
-              <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
-                {s.phone && (
-                  <a
-                    href={`tel:${s.phone}`}
-                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2 items-center">
+                {user && user.id === s.user_id ? (
+                  <Link
+                    href="/chat"
+                    className="flex-1 text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
                   >
-                    📞 {s.phone}
-                  </a>
-                )}
-                {s.whatsapp && (
-                  <a
-                    href={`https://wa.me/${s.whatsapp.replace(/\D/g, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-green-600 text-white hover:bg-green-700 transition"
+                    💬 Open My Chat Inbox
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/chat?seeker=${encodeURIComponent(s.user_id)}&kind=room_seeker&title=${encodeURIComponent(`Room Seeker: ${s.full_name} (${fmtINR(s.max_budget)}/mo)`)}`}
+                    className="flex-1 text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 shadow-sm transition"
                   >
-                    💬 WhatsApp
-                  </a>
-                )}
-                {s.email && (
-                  <a
-                    href={`mailto:${s.email}`}
-                    className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
-                  >
-                    ✉️ Email
-                  </a>
+                    🛡️ Chat Securely In-App
+                  </Link>
                 )}
                 {user && (user.id === s.user_id || isAdmin) && (
                   <button

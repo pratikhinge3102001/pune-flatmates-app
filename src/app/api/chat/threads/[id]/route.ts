@@ -51,11 +51,13 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
   if (action === "report") {
     const reason = String(body?.reason || "Suspicious / Scam behavior in in-app chat").slice(0, 300);
-    await supabase.from("listing_reports").insert({
-      listing_id: thread.listing_id,
-      reporter_id: user.id,
-      reason: `[In-App Chat] ${reason}`,
-    });
+    if (thread.listing_id) {
+      await supabase.from("listing_reports").insert({
+        listing_id: thread.listing_id,
+        reporter_id: user.id,
+        reason: `[In-App Chat] ${reason}`,
+      });
+    }
     // Also block the thread immediately for the reporter's safety
     await supabase
       .from("chat_threads")

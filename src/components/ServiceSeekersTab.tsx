@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
@@ -81,11 +82,6 @@ export function ServiceSeekersTab({
     setMsg("");
     if (!user || isBanned) return;
 
-    if (!form.phone.trim() && !form.whatsapp.trim() && !form.email.trim()) {
-      setErr("Add at least one contact method (Phone, WhatsApp, or Email) so service providers can reach you.");
-      return;
-    }
-
     const isCustom = form.service_category === "custom" || form.service_category === "other_service";
     if (form.service_category === "custom" && form.custom_service_name.trim().length < 2) {
       setErr("Please enter the name of the custom service you need.");
@@ -107,9 +103,9 @@ export function ServiceSeekersTab({
       pricing_unit: form.pricing_unit,
       needed_by: form.needed_by || null,
       details: form.details.trim(),
-      phone: form.phone.trim() || null,
-      whatsapp: form.whatsapp.trim() || null,
-      email: form.email.trim() || null,
+      phone: null,
+      whatsapp: null,
+      email: null,
       is_active: true,
     });
     setSaving(false);
@@ -119,7 +115,7 @@ export function ServiceSeekersTab({
       return;
     }
 
-    setMsg("Your service requirement is live! Matching service providers can now contact you directly.");
+    setMsg("Your service requirement is live! Local providers can now message you privately via Secure In-App Chat.");
     setShowForm(false);
     setForm((prev) => ({
       ...prev,
@@ -299,34 +295,8 @@ export function ServiceSeekersTab({
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold mb-1">Phone</label>
-            <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="+91..."
-              className="w-full border rounded-xl px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold mb-1">WhatsApp</label>
-            <input
-              value={form.whatsapp}
-              onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-              placeholder="+91..."
-              className="w-full border rounded-xl px-3 py-2"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold mb-1">Email</label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full border rounded-xl px-3 py-2"
-            />
+          <div className="sm:col-span-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
+            🛡️ <strong>Privacy First:</strong> No mobile number or email needed — service providers message you privately via <strong>Secure In-App Chat</strong>.
           </div>
 
           <div className="sm:col-span-2">
@@ -459,31 +429,20 @@ export function ServiceSeekersTab({
                 </p>
 
                 <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2 items-center">
-                  {s.phone && (
-                    <a
-                      href={`tel:${s.phone}`}
-                      className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  {user && user.id === s.user_id ? (
+                    <Link
+                      href="/chat"
+                      className="flex-1 text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
                     >
-                      📞 {s.phone}
-                    </a>
-                  )}
-                  {s.whatsapp && (
-                    <a
-                      href={`https://wa.me/${s.whatsapp.replace(/\D/g, "")}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-green-600 text-white hover:bg-green-700 transition"
+                      💬 Open My Chat Inbox
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/chat?seeker=${encodeURIComponent(s.user_id)}&kind=service_seeker&title=${encodeURIComponent(`Service Seeker: ${serviceLabel} (${s.area})`)}`}
+                      className="flex-1 text-center text-xs font-bold py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white hover:brightness-110 shadow-sm transition"
                     >
-                      💬 WhatsApp
-                    </a>
-                  )}
-                  {s.email && (
-                    <a
-                      href={`mailto:${s.email}`}
-                      className="flex-1 text-center text-xs font-semibold py-2 px-2.5 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition truncate"
-                    >
-                      ✉️ Email
-                    </a>
+                      🛡️ Chat Securely In-App
+                    </Link>
                   )}
                   {canDelete && (
                     <button

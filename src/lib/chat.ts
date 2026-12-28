@@ -1,6 +1,8 @@
 export interface ChatThreadSummary {
   id: string;
-  listing_id: number;
+  listing_id: number | null;
+  context_type?: "listing" | "room_seeker" | "service_seeker";
+  context_title?: string | null;
   publisher_id: string;
   subscriber_id: string;
   status: "open" | "blocked" | "closed";
