@@ -616,47 +616,50 @@ export function ChatWorkspace() {
               <div className="text-3xl">🛡️</div>
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Select a conversation</p>
               <p className="text-xs max-w-sm">
-                Chat privately with flat owners and room seekers inside PuneSettle without revealing your phone number until you&apos;re comfortable.
+                Chat privately with flat owners and room seekers inside IndiaSettle without revealing your phone number until you&apos;re comfortable.
               </p>
             </div>
           ) : (
             <>
-              {/* Conversation Header */}
-              <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900">
-                <div className="flex items-center gap-2.5 min-w-0">
+              {/* Conversation Header (Responsive: stacks cleanly on mobile so Verified badge & buttons never overlap) */}
+              <div className="p-3 sm:p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 bg-slate-50/70 dark:bg-slate-900">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => setActiveId(null)}
-                    className="md:hidden px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                    aria-label="Back to chat list"
+                    className="md:hidden shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"
                   >
                     ←
                   </button>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-extrabold truncate">{activeThread.other_user.full_name}</span>
-                      {activeThread.other_user.verified && <VerifiedBadge />}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-extrabold truncate max-w-[200px] sm:max-w-none">
+                        {activeThread.other_user.full_name}
+                      </span>
+                      {activeThread.other_user.verified && <VerifiedBadge className="shrink-0" />}
                     </div>
                     {activeThread.listing ? (
                       <Link
                         href={`/listings/${activeThread.listing.id}`}
-                        className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline font-medium block truncate"
+                        className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline font-medium block truncate mt-0.5"
                       >
                         {activeThread.listing.title} • {fmtListingRent(activeThread.listing.rent, activeThread.listing.listing_category === "pg" ? "pg" : "flat")} ↗
                       </Link>
                     ) : activeThread.context_title ? (
-                      <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium block truncate">
+                      <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium block truncate mt-0.5">
                         🛡️ {activeThread.context_title}
                       </span>
                     ) : null}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap lg:justify-end">
                   {activeThread.status === "blocked" ? (
                     activeThread.blocked_by === user.id && (
                       <button
                         type="button"
                         onClick={() => handleModeration("unblock")}
-                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                       >
                         Unblock
                       </button>
@@ -666,14 +669,14 @@ export function ChatWorkspace() {
                       <button
                         type="button"
                         onClick={() => handleModeration("block")}
-                        className="text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
                       >
                         🚫 Block
                       </button>
                       <button
                         type="button"
                         onClick={() => handleModeration("report")}
-                        className="text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-100"
+                        className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-100 whitespace-nowrap"
                       >
                         ⚑ Report
                       </button>
@@ -684,7 +687,7 @@ export function ChatWorkspace() {
                     disabled={deletingChat}
                     onClick={handleDeleteChat}
                     title="Delete this chat from your inbox"
-                    className="text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition"
+                    className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-red-300 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition whitespace-nowrap"
                   >
                     🗑️ Delete Chat
                   </button>
