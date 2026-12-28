@@ -29,29 +29,40 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async redirects() {
+    const nonWellKnown = "/:path((?!\\.well-known/assetlinks\\.json).*)";
     return [
       {
-        source: "/:path*",
+        source: nonWellKnown,
         has: [{ type: "host", value: "punesettle.vercel.app" }],
-        destination: "https://indiasettle.vercel.app/:path*",
+        destination: "https://indiasettle.vercel.app/:path",
         permanent: true,
       },
       {
-        source: "/:path*",
+        source: nonWellKnown,
         has: [{ type: "host", value: "pune-flatmates-app.vercel.app" }],
-        destination: "https://indiasettle.vercel.app/:path*",
+        destination: "https://indiasettle.vercel.app/:path",
         permanent: true,
       },
       {
-        source: "/:path*",
+        source: nonWellKnown,
         has: [{ type: "host", value: "punesettle-punepcmcflatmets.vercel.app" }],
-        destination: "https://indiasettle.vercel.app/:path*",
+        destination: "https://indiasettle.vercel.app/:path",
         permanent: true,
       },
       {
-        source: "/:path*",
+        source: nonWellKnown,
         has: [{ type: "host", value: "punesettle-git-main-punepcmcflatmets.vercel.app" }],
-        destination: "https://indiasettle.vercel.app/:path*",
+        destination: "https://indiasettle.vercel.app/:path",
+        permanent: true,
+      },
+      {
+        source: "/jobs",
+        destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/jobs/:path*",
+        destination: "/",
         permanent: true,
       },
     ];
