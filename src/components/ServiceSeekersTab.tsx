@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import {
@@ -14,12 +14,15 @@ import {
 } from "@/lib/services";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const PAGE_SIZE = 25;
+
 export function ServiceSeekersTab({
   onCountChange,
 }: {
   onCountChange?: (count: number) => void;
 }) {
   const { user, userEmail, isAdmin, isBanned, authReady } = useAuth();
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [items, setItems] = useState<ServiceSeeker[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -27,9 +30,10 @@ export function ServiceSeekersTab({
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
-  // Filters for service providers
+  // Filters & Pagination for service providers
   const [filterCategory, setFilterCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
 
   const [form, setForm] = useState({
     full_name: "",
@@ -156,6 +160,20 @@ export function ServiceSeekersTab({
     }
     return true;
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterCategory, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const paginatedItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+  function goToPage(next: number) {
+    setPage(Math.max(1, Math.min(totalPages, next)));
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   const isCustomSelected =
     form.service_category === "custom" || form.service_category === "other_service";
@@ -331,7 +349,7 @@ export function ServiceSeekersTab({
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
+      <div ref={listTopRef} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm scroll-mt-20">
         <input
           type="text"
           value={searchQuery}
@@ -375,8 +393,23 @@ export function ServiceSeekersTab({
           </button>
         </div>
       ) : (
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 px-1">
+          <span>
+            Showing{" "}
+            <strong className="text-slate-900 dark:text-white">
+              {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, filtered.length)}
+            </strong>{" "}
+            of <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> service requests
+          </span>
+          {totalPages > 1 && (
+            <span className="font-semibold">
+              Page {safePage} of {totalPages}
+            </span>
+          )}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((s) => {
+          {paginatedItems.map((s) => {
             const isCustom = s.service_category === "custom";
             const cat = getServiceCategory(s.service_category);
             const serviceLabel = isCustom
@@ -458,6 +491,33 @@ export function ServiceSeekersTab({
             );
           })}
         </div>
+        {totalPages > 1 && (
+          <nav
+            aria-label="Service seekers pagination"
+            className="flex flex-wrap items-center justify-center gap-1.5 pt-2"
+          >
+            <button
+              type="button"
+              onClick={() => goToPage(safePage - 1)}
+              disabled={safePage <= 1}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold disabled:opacity-40 hover:border-teal-500 transition"
+            >
+              ← Prev
+            </button>
+            <span className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToPage(safePage + 1)}
+              disabled={safePage >= totalPages}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold disabled:opacity-40 hover:border-teal-500 transition"
+            >
+              Next →
+            </button>
+          </nav>
+        )}
+        </>
       )}
     </div>
   );

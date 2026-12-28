@@ -94,6 +94,7 @@ export interface ContactRequest {
 export interface SeekerProfile {
   user_id: string;
   full_name: string;
+  city?: string | null;
   preferred_areas: string[];
   max_budget: number;
   room_type: RoomType;

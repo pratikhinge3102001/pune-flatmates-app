@@ -1,14 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/AppShell";
 import { ServiceSeekersTab } from "@/components/ServiceSeekersTab";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { fmtINR, fmtListingRent, genderLabel, roomLabel } from "@/lib/format";
+import { INDIA_CITIES } from "@/lib/india-cities";
 import { areaSlugToName } from "@/lib/services";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { GenderPref, RoomType, SeekerProfile } from "@/lib/types";
+
+const PAGE_SIZE = 25;
+
+function getPageNumbers(current: number, total: number): Array<number | "..."> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: Array<number | "..."> = [1];
+  if (current > 3) pages.push("...");
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (current < total - 2) pages.push("...");
+  pages.push(total);
+  return pages;
+}
 
 export default function SeekersPage() {
   const { user, userEmail, isAdmin, isBanned, authReady } = useAuth();
@@ -69,14 +84,75 @@ export default function SeekersPage() {
     }
   }
 
-  // Filters for publishers
+  // Filters & Pagination for publishers
+  const listTopRef = useRef<HTMLDivElement | null>(null);
+  const [filterCity, setFilterCity] = useState("all");
   const [filterAreaQuery, setFilterAreaQuery] = useState("");
   const [filterRoom, setFilterRoom] = useState("all");
+  const [filterGender, setFilterGender] = useState("all");
   const [minBudgetFilter, setMinBudgetFilter] = useState(0);
+  const [maxBudgetFilter, setMaxBudgetFilter] = useState(0);
+  const [sortBy, setSortBy] = useState<"newest" | "budget_desc" | "budget_asc" | "move_in">("newest");
+  const [page, setPage] = useState(1);
+
+  // AI Smart Seeker Search
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiSummary, setAiSummary] = useState("");
+  const [aiErr, setAiErr] = useState("");
+
+  async function runAiSeekerSearch(overrideQuery?: string) {
+    const q = (overrideQuery ?? aiQuery).trim();
+    if (q.length < 2) return;
+    if (overrideQuery !== undefined) setAiQuery(overrideQuery);
+    setAiErr("");
+    setAiBusy(true);
+    try {
+      const res = await fetch("/api/ai/smart-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: "seekers", query: q }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAiErr(json.error || "AI search could not run right now.");
+      } else if (json.filters) {
+        const f = json.filters;
+        setFilterCity(f.city ? f.city : "all");
+        const queryTerms = [f.area, f.keyword].filter(Boolean).join(" ").trim();
+        setFilterAreaQuery(queryTerms);
+        setFilterRoom(f.roomType || "all");
+        setFilterGender(f.gender || "all");
+        setMinBudgetFilter(typeof f.minBudget === "number" ? f.minBudget : 0);
+        setMaxBudgetFilter(typeof f.maxBudget === "number" ? f.maxBudget : 0);
+        setAiSummary(json.summary || `AI Filtered: ${q}`);
+        setPage(1);
+      }
+    } catch {
+      setAiErr("Could not reach AI Smart Search.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function resetAllFilters() {
+    setFilterCity("all");
+    setFilterAreaQuery("");
+    setFilterRoom("all");
+    setFilterGender("all");
+    setMinBudgetFilter(0);
+    setMaxBudgetFilter(0);
+    setSortBy("newest");
+    setAiQuery("");
+    setAiSummary("");
+    setAiErr("");
+    setPage(1);
+  }
 
   // My seeker profile form
   const [form, setForm] = useState({
     full_name: "",
+    city: "Pune",
     preferred_areas_input: "",
     max_budget: 15000,
     room_type: "private" as RoomType,
@@ -109,6 +185,7 @@ export default function SeekersPage() {
         setHasProfile(true);
         setForm({
           full_name: mine.full_name,
+          city: mine.city || "Pune",
           preferred_areas_input: (mine.preferred_areas || []).map(areaSlugToName).join(", "),
           max_budget: mine.max_budget,
           room_type: mine.room_type,
@@ -157,6 +234,7 @@ export default function SeekersPage() {
     const { error } = await supabase.from("seeker_profiles").upsert({
       user_id: user.id,
       full_name: form.full_name.trim(),
+      city: form.city || "Pune",
       preferred_areas: parsedAreas,
       max_budget: Math.max(1000, Number(form.max_budget) || 1000),
       room_type: form.room_type,
@@ -214,22 +292,77 @@ export default function SeekersPage() {
     loadSeekers();
   }
 
-  const filtered = seekers.filter((s) => {
-    const aq = filterAreaQuery.trim().toLowerCase();
-    if (aq) {
-      const areaHay = [
-        ...(s.preferred_areas || []),
-        ...(s.preferred_areas || []).map(areaSlugToName),
-        s.about,
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!areaHay.includes(aq)) return false;
+  const cityCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of seekers) {
+      const c = (s.city || "Pune").trim();
+      map.set(c, (map.get(c) || 0) + 1);
     }
-    if (filterRoom !== "all" && s.room_type !== filterRoom) return false;
-    if (minBudgetFilter > 0 && s.max_budget < minBudgetFilter) return false;
-    return true;
-  });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [seekers]);
+
+  const filtered = useMemo(() => {
+    const tokens = filterAreaQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const list = seekers.filter((s) => {
+      if (filterCity !== "all") {
+        const sCity = (s.city || "Pune").toLowerCase();
+        if (sCity !== filterCity.toLowerCase()) return false;
+      }
+      if (tokens.length > 0) {
+        const hay = [
+          s.full_name,
+          s.city || "",
+          ...(s.preferred_areas || []),
+          ...(s.preferred_areas || []).map(areaSlugToName),
+          s.about,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!tokens.every((t) => hay.includes(t))) return false;
+      }
+      if (filterRoom !== "all" && s.room_type !== filterRoom) return false;
+      if (filterGender !== "all" && s.gender !== filterGender) return false;
+      if (minBudgetFilter > 0 && s.max_budget < minBudgetFilter) return false;
+      if (maxBudgetFilter > 0 && s.max_budget > maxBudgetFilter) return false;
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sortBy === "budget_desc") sorted.sort((a, b) => b.max_budget - a.max_budget);
+    else if (sortBy === "budget_asc") sorted.sort((a, b) => a.max_budget - b.max_budget);
+    else if (sortBy === "move_in") {
+      sorted.sort((a, b) => (a.move_in_date || "9999-12-31").localeCompare(b.move_in_date || "9999-12-31"));
+    }
+    return sorted;
+  }, [seekers, filterCity, filterAreaQuery, filterRoom, filterGender, minBudgetFilter, maxBudgetFilter, sortBy]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterCity, filterAreaQuery, filterRoom, filterGender, minBudgetFilter, maxBudgetFilter, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const paginatedSeekers = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+  const hasActiveFilters =
+    filterCity !== "all" ||
+    filterAreaQuery.trim() !== "" ||
+    filterRoom !== "all" ||
+    filterGender !== "all" ||
+    minBudgetFilter > 0 ||
+    maxBudgetFilter > 0 ||
+    Boolean(aiSummary);
+
+  function goToPage(next: number) {
+    const clamped = Math.max(1, Math.min(totalPages, next));
+    setPage(clamped);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   if (!authReady || loading) {
     return (
@@ -418,6 +551,19 @@ export default function SeekersPage() {
           </div>
 
           <div>
+            <label className="block text-xs font-semibold mb-1">City *</label>
+            <select
+              value={form.city}
+              onChange={(e) => setForm({ ...form, city: e.target.value })}
+              className="w-full border rounded-xl px-3 py-2"
+            >
+              {Array.from(new Set([...INDIA_CITIES.map((c) => c.name), "Gurugram", "Noida"])).map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label className="block text-xs font-semibold mb-1">Max Rent Budget (₹/mo) *</label>
             <input
               type="number"
@@ -523,46 +669,185 @@ export default function SeekersPage() {
         </form>
       )}
 
-      {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:flex sm:flex-wrap gap-2 items-center shadow-sm">
-        <input
-          type="text"
-          value={filterAreaQuery}
-          onChange={(e) => setFilterAreaQuery(e.target.value)}
-          placeholder="Search area (Wakad, Baner, Koregaon Park)..."
-          className="w-full sm:flex-1 sm:min-w-[190px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-        />
-        <select
-          value={filterRoom}
-          onChange={(e) => setFilterRoom(e.target.value)}
-          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
-        >
-          <option value="all">Any Room Type</option>
-          <option value="private">Private Room</option>
-          <option value="master">Master Bedroom</option>
-          <option value="shared">Shared Room</option>
-          <option value="full_flat">Full Flat</option>
-        </select>
-        <select
-          value={minBudgetFilter}
-          onChange={(e) => setMinBudgetFilter(Number(e.target.value))}
-          className="w-full sm:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
-        >
-          <option value={0}>Any Budget</option>
-          <option value={10000}>Budget ₹10,000+</option>
-          <option value={15000}>Budget ₹15,000+</option>
-          <option value={20000}>Budget ₹20,000+</option>
-        </select>
+      {/* AI Smart Seeker Search + Filter Bar */}
+      <div ref={listTopRef} className="space-y-3 scroll-mt-20">
+        <div className="bg-gradient-to-r from-teal-50 via-white to-emerald-50 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 border border-teal-200/80 dark:border-teal-900/70 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runAiSeekerSearch();
+            }}
+            className="flex flex-col sm:flex-row gap-2"
+          >
+            <input
+              type="text"
+              value={aiQuery}
+              onChange={(e) => setAiQuery(e.target.value)}
+              placeholder='✨ AI Search seekers: e.g. "Female private room Pune Baner 12k+ non-smoker"'
+              className="w-full sm:flex-1 border border-teal-200 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-xl px-3.5 py-2.5 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button
+              type="submit"
+              disabled={aiBusy || aiQuery.trim().length < 2}
+              className="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:brightness-110 text-white text-xs md:text-sm font-bold disabled:opacity-50 transition shadow-sm"
+            >
+              {aiBusy ? "Searching..." : "✨ AI Smart Search"}
+            </button>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold">Try:</span>
+            {[
+              "Female private room Pune 12k+",
+              "Bengaluru Whitefield software engineer",
+              "Mumbai non-smoker shared room",
+              "Hyderabad budget 15k+",
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                disabled={aiBusy}
+                onClick={() => runAiSeekerSearch(chip)}
+                className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-500 hover:text-teal-700 dark:hover:text-teal-300 transition"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          {aiErr && <p className="text-xs text-amber-700 dark:text-amber-300">{aiErr}</p>}
+          {aiSummary && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-teal-100/70 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800 px-3 py-1.5 text-xs text-teal-900 dark:text-teal-200">
+              <span className="font-semibold">✨ {aiSummary}</span>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="font-bold underline hover:text-teal-700 dark:hover:text-white"
+              >
+                Clear AI Filter
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Filter & Sort Bar */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 items-center shadow-sm">
+          <select
+            value={filterCity}
+            onChange={(e) => setFilterCity(e.target.value)}
+            className="w-full lg:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          >
+            <option value="all">All India ({seekers.length})</option>
+            {cityCounts.map(([city, cnt]) => (
+              <option key={city} value={city}>
+                {city} ({cnt})
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            value={filterAreaQuery}
+            onChange={(e) => setFilterAreaQuery(e.target.value)}
+            placeholder="Filter by area, name, or keyword (Baner, veg, IT)..."
+            className="w-full lg:flex-1 lg:min-w-[200px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+
+          <select
+            value={filterRoom}
+            onChange={(e) => setFilterRoom(e.target.value)}
+            className="w-full lg:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          >
+            <option value="all">Any Room Type</option>
+            <option value="private">Private Room</option>
+            <option value="master">Master Bedroom</option>
+            <option value="shared">Shared Room</option>
+            <option value="full_flat">Full Flat</option>
+          </select>
+
+          <select
+            value={filterGender}
+            onChange={(e) => setFilterGender(e.target.value)}
+            className="w-full lg:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          >
+            <option value="all">Any Gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="any">Open to Any</option>
+          </select>
+
+          <select
+            value={minBudgetFilter}
+            onChange={(e) => setMinBudgetFilter(Number(e.target.value))}
+            className="w-full lg:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          >
+            <option value={0}>Min Budget: Any</option>
+            <option value={8000}>Budget ₹8,000+</option>
+            <option value={10000}>Budget ₹10,000+</option>
+            <option value={12000}>Budget ₹12,000+</option>
+            <option value={15000}>Budget ₹15,000+</option>
+            <option value={20000}>Budget ₹20,000+</option>
+            <option value={25000}>Budget ₹25,000+</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "newest" | "budget_desc" | "budget_asc" | "move_in")}
+            className="w-full lg:w-auto border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs md:text-sm font-medium"
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="budget_desc">Budget: High → Low</option>
+            <option value="budget_asc">Budget: Low → High</option>
+            <option value="move_in">Earliest Move-in</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="w-full lg:w-auto px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        {/* Results Count Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 px-1">
+          <span>
+            Showing{" "}
+            <strong className="text-slate-900 dark:text-white">
+              {filtered.length === 0 ? 0 : startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, filtered.length)}
+            </strong>{" "}
+            of <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> room seekers
+            {maxBudgetFilter > 0 && ` (Budget ≤ ${fmtINR(maxBudgetFilter)})`}
+          </span>
+          {totalPages > 1 && (
+            <span className="font-semibold">
+              Page {safePage} of {totalPages}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Seekers Grid */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          No active seekers match these filters yet.
+        <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-10 text-center space-y-2 text-sm text-slate-500 dark:text-slate-400">
+          <p>No active seekers match these filters yet.</p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="text-xs font-bold px-4 py-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition"
+            >
+              Reset All Filters
+            </button>
+          )}
         </div>
       ) : (
+        <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((s) => (
+          {paginatedSeekers.map((s) => (
             <article
               key={s.user_id}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all flex flex-col gap-3"
@@ -583,6 +868,11 @@ export default function SeekersPage() {
               </div>
 
               <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {s.city && (
+                  <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 font-semibold">
+                    📍 {s.city}
+                  </span>
+                )}
                 <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{roomLabel(s.room_type)}</span>
                 <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{genderLabel(s.gender)}</span>
                 {s.preferred_areas.map((slug) => (
@@ -624,6 +914,52 @@ export default function SeekersPage() {
             </article>
           ))}
         </div>
+
+        {/* Pagination Controls (25 profiles per page) */}
+        {totalPages > 1 && (
+          <nav
+            aria-label="Room seekers pagination"
+            className="flex flex-wrap items-center justify-center gap-1.5 pt-2"
+          >
+            <button
+              type="button"
+              onClick={() => goToPage(safePage - 1)}
+              disabled={safePage <= 1}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold disabled:opacity-40 hover:border-teal-500 transition"
+            >
+              ← Prev
+            </button>
+            {getPageNumbers(safePage, totalPages).map((item, idx) =>
+              item === "..." ? (
+                <span key={`dots-${idx}`} className="px-2 text-xs text-slate-400">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => goToPage(item)}
+                  className={`min-w-[36px] px-3 py-2 rounded-xl text-xs font-bold border transition ${
+                    item === safePage
+                      ? "bg-teal-600 border-teal-600 text-white shadow-sm"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-500"
+                  }`}
+                >
+                  {item}
+                </button>
+              )
+            )}
+            <button
+              type="button"
+              onClick={() => goToPage(safePage + 1)}
+              disabled={safePage >= totalPages}
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold disabled:opacity-40 hover:border-teal-500 transition"
+            >
+              Next →
+            </button>
+          </nav>
+        )}
+        </>
       )}
       </>
       )}
