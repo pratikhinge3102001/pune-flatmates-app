@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { InstallPwaButton } from "@/components/InstallPwaButton";
+import { NotificationBellButton, RealtimeNotifier } from "@/components/RealtimeNotifier";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -404,6 +405,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="p-3 border-t border-slate-800/80 space-y-2.5">
+            {user && <NotificationBellButton />}
             <InstallPwaButton />
             <ThemeToggle />
             {!authReady ? (
@@ -478,6 +480,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden sm:block">
                 <InstallPwaButton compact />
               </div>
+
+              {user && <NotificationBellButton compact />}
 
               <ThemeToggle compact />
 
@@ -626,6 +630,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {/* Global Browser + In-App Notifications for Chat & Contact Inquiries */}
+        <RealtimeNotifier
+          userId={user?.id ?? null}
+          onNewChatMessage={() => setUnreadChats((c) => c + 1)}
+        />
       </div>
     </AuthContext.Provider>
   );
