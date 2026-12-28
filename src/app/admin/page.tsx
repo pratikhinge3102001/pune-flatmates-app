@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AiRiskBadge } from "@/components/AiRiskBadge";
 import { useAuth } from "@/components/AppShell";
+import { PaginationBar } from "@/components/PaginationBar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { CHANNELS } from "@/lib/constants";
 import { fmtListingDeposit, fmtListingRent, formatFullAddress, furnishLabel, genderLabel, roomLabel } from "@/lib/format";
@@ -12,10 +13,13 @@ import {
   areaSlugToName,
   formatServicePrice,
   getServiceCategory,
+  SERVICE_CATEGORIES,
   serviceModeLabel,
   type ServiceProvider,
   type ServiceReport,
 } from "@/lib/services";
+
+const ADMIN_PAGE_SIZE = 25;
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { parseTelegramPost, type ParsedTelegramDraft } from "@/lib/telegram-parser";
 import type { ContactRequest, FurnishingType, GenderPref, Listing, Profile, RoomType } from "@/lib/types";
@@ -46,6 +50,41 @@ export default function AdminPage() {
   const [servicesList, setServicesList] = useState<ServiceProvider[]>([]);
   const [serviceReports, setServiceReports] = useState<ServiceReport[]>([]);
   const [userSearch, setUserSearch] = useState("");
+  const [userRoleFilter, setUserRoleFilter] = useState("all");
+  const [userVerifiedFilter, setUserVerifiedFilter] = useState("all");
+  const [userStatusFilter, setUserStatusFilter] = useState("all");
+  const [userPage, setUserPage] = useState(1);
+
+  // Pending listings filters & pagination
+  const [pendingSearch, setPendingSearch] = useState("");
+  const [pendingCatFilter, setPendingCatFilter] = useState("all");
+  const [pendingCityFilter, setPendingCityFilter] = useState("all");
+  const [pendingRiskFilter, setPendingRiskFilter] = useState("all");
+  const [pendingPage, setPendingPage] = useState(1);
+
+  // All other listings filters & pagination
+  const [otherSearch, setOtherSearch] = useState("");
+  const [otherStatusFilter, setOtherStatusFilter] = useState("all");
+  const [otherCatFilter, setOtherCatFilter] = useState("all");
+  const [otherCityFilter, setOtherCityFilter] = useState("all");
+  const [otherRoomFilter, setOtherRoomFilter] = useState("all");
+  const [otherGenderFilter, setOtherGenderFilter] = useState("all");
+  const [otherFurnFilter, setOtherFurnFilter] = useState("all");
+  const [otherSort, setOtherSort] = useState<"newest" | "rent_asc" | "rent_desc" | "vacancies_desc">("newest");
+  const [otherPage, setOtherPage] = useState(1);
+
+  // Services filters & pagination
+  const [svcSearch, setSvcSearch] = useState("");
+  const [svcStatusFilter, setSvcStatusFilter] = useState("all");
+  const [svcCatFilter, setSvcCatFilter] = useState("all");
+  const [svcVerifiedFilter, setSvcVerifiedFilter] = useState("all");
+  const [svcPage, setSvcPage] = useState(1);
+
+  // Contact requests filters & pagination
+  const [reqStatusFilter, setReqStatusFilter] = useState("all");
+  const [reqSearch, setReqSearch] = useState("");
+  const [reqPage, setReqPage] = useState(1);
+
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const [aiCheckKey, setAiCheckKey] = useState<string | null>(null);
@@ -401,7 +440,7 @@ export default function AdminPage() {
           .select("*, listing_photos(*)")
           .neq("status", "pending_review")
           .order("created_at", { ascending: false })
-          .limit(100),
+          .limit(1000),
         supabase
           .from("contact_requests")
           .select("*, profiles(full_name, email), listings(id, title, phone, whatsapp, email, address_line1, address_line2, landmark, pincode, city, state, country)")
@@ -645,6 +684,137 @@ export default function AdminPage() {
     );
     load();
   }
+
+  useEffect(() => {
+    setPendingPage(1);
+  }, [pendingSearch, pendingCatFilter, pendingCityFilter, pendingRiskFilter]);
+
+  useEffect(() => {
+    setOtherPage(1);
+  }, [otherSearch, otherStatusFilter, otherCatFilter, otherCityFilter, otherRoomFilter, otherGenderFilter, otherFurnFilter, otherSort]);
+
+  useEffect(() => {
+    setSvcPage(1);
+  }, [svcSearch, svcStatusFilter, svcCatFilter, svcVerifiedFilter]);
+
+  useEffect(() => {
+    setReqPage(1);
+  }, [reqStatusFilter, reqSearch]);
+
+  useEffect(() => {
+    setUserPage(1);
+  }, [userSearch, userRoleFilter, userVerifiedFilter, userStatusFilter]);
+
+  const pendingCities = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of pending) {
+      const c = (l.city || "Pune").trim();
+      map.set(c, (map.get(c) || 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [pending]);
+
+  const otherCities = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of allListings) {
+      const c = (l.city || "Pune").trim();
+      map.set(c, (map.get(c) || 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [allListings]);
+
+  const filteredPending = useMemo(() => {
+    const q = pendingSearch.trim().toLowerCase();
+    return pending.filter((l) => {
+      if (pendingCatFilter !== "all" && (l.listing_category || "flat") !== pendingCatFilter) return false;
+      if (pendingCityFilter !== "all" && (l.city || "Pune").toLowerCase() !== pendingCityFilter.toLowerCase()) return false;
+      if (pendingRiskFilter !== "all" && (l.ai_risk_level || "low") !== pendingRiskFilter) return false;
+      if (q) {
+        const hay = `${l.id} ${l.title} ${l.area_name || ""} ${l.channel_slug} ${l.city} ${l.address_line1 || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [pending, pendingSearch, pendingCatFilter, pendingCityFilter, pendingRiskFilter]);
+
+  const filteredOther = useMemo(() => {
+    const q = otherSearch.trim().toLowerCase();
+    const list = allListings.filter((l) => {
+      if (otherStatusFilter !== "all" && l.status !== otherStatusFilter) return false;
+      if (otherCatFilter !== "all" && (l.listing_category || "flat") !== otherCatFilter) return false;
+      if (otherCityFilter !== "all" && (l.city || "Pune").toLowerCase() !== otherCityFilter.toLowerCase()) return false;
+      if (otherRoomFilter !== "all" && l.room_type !== otherRoomFilter) return false;
+      if (otherGenderFilter !== "all" && l.gender_pref !== otherGenderFilter) return false;
+      if (otherFurnFilter !== "all" && l.furnishing !== otherFurnFilter) return false;
+      if (q) {
+        const hay = `${l.id} ${l.title} ${l.area_name || ""} ${l.channel_slug} ${l.city} ${l.address_line1 || ""} ${l.landmark || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const sorted = [...list];
+    if (otherSort === "rent_asc") sorted.sort((a, b) => (a.rent || 0) - (b.rent || 0));
+    else if (otherSort === "rent_desc") sorted.sort((a, b) => (b.rent || 0) - (a.rent || 0));
+    else if (otherSort === "vacancies_desc") sorted.sort((a, b) => (b.vacancies || 1) - (a.vacancies || 1));
+    return sorted;
+  }, [allListings, otherSearch, otherStatusFilter, otherCatFilter, otherCityFilter, otherRoomFilter, otherGenderFilter, otherFurnFilter, otherSort]);
+
+  const filteredServices = useMemo(() => {
+    const q = svcSearch.trim().toLowerCase();
+    return servicesList.filter((s) => {
+      if (svcStatusFilter !== "all" && s.status !== svcStatusFilter) return false;
+      if (svcCatFilter !== "all" && s.category !== svcCatFilter) return false;
+      if (svcVerifiedFilter === "verified" && !s.is_verified) return false;
+      if (svcVerifiedFilter === "unverified" && s.is_verified) return false;
+      if (q) {
+        const hay = `${s.business_name} ${s.category} ${s.city || ""} ${(s.areas_served || []).join(" ")} ${s.phone || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [servicesList, svcSearch, svcStatusFilter, svcCatFilter, svcVerifiedFilter]);
+
+  const filteredRequests = useMemo(() => {
+    const q = reqSearch.trim().toLowerCase();
+    return contactRequests.filter((r) => {
+      if (reqStatusFilter !== "all" && r.status !== reqStatusFilter) return false;
+      if (q) {
+        const hay = `${r.listing_id} ${r.listings?.title || ""} ${r.profiles?.full_name || ""} ${r.profiles?.email || ""} ${r.intro_message || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [contactRequests, reqStatusFilter, reqSearch]);
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return usersList.filter((u) => {
+      if (userRoleFilter !== "all" && u.role !== userRoleFilter) return false;
+      if (userVerifiedFilter === "verified" && !u.verified) return false;
+      if (userVerifiedFilter === "unverified" && u.verified) return false;
+      if (userStatusFilter === "active" && u.is_banned) return false;
+      if (userStatusFilter === "disabled" && !u.is_banned) return false;
+      if (q) {
+        return u.full_name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [usersList, userSearch, userRoleFilter, userVerifiedFilter, userStatusFilter]);
+
+  const pendingTotalPages = Math.max(1, Math.ceil(filteredPending.length / ADMIN_PAGE_SIZE));
+  const pagedPending = filteredPending.slice((pendingPage - 1) * ADMIN_PAGE_SIZE, pendingPage * ADMIN_PAGE_SIZE);
+
+  const otherTotalPages = Math.max(1, Math.ceil(filteredOther.length / ADMIN_PAGE_SIZE));
+  const pagedOther = filteredOther.slice((otherPage - 1) * ADMIN_PAGE_SIZE, otherPage * ADMIN_PAGE_SIZE);
+
+  const svcTotalPages = Math.max(1, Math.ceil(filteredServices.length / ADMIN_PAGE_SIZE));
+  const pagedServices = filteredServices.slice((svcPage - 1) * ADMIN_PAGE_SIZE, svcPage * ADMIN_PAGE_SIZE);
+
+  const reqTotalPages = Math.max(1, Math.ceil(filteredRequests.length / ADMIN_PAGE_SIZE));
+  const pagedRequests = filteredRequests.slice((reqPage - 1) * ADMIN_PAGE_SIZE, reqPage * ADMIN_PAGE_SIZE);
+
+  const userTotalPages = Math.max(1, Math.ceil(filteredUsers.length / ADMIN_PAGE_SIZE));
+  const pagedUsers = filteredUsers.slice((userPage - 1) * ADMIN_PAGE_SIZE, userPage * ADMIN_PAGE_SIZE);
 
   if (!authReady || loading) {
     return <p className="text-sm text-slate-500">Checking admin access...</p>;
@@ -999,6 +1169,62 @@ export default function AdminPage() {
             {servicesList.length === 0 ? (
               <p className="text-sm text-slate-500">No local services submitted yet.</p>
             ) : (
+              <div className="space-y-3">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+                  <input
+                    value={svcSearch}
+                    onChange={(e) => setSvcSearch(e.target.value)}
+                    placeholder="Search service name, area, city, phone..."
+                    className="flex-1 min-w-[180px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+                  />
+                  <select
+                    value={svcStatusFilter}
+                    onChange={(e) => setSvcStatusFilter(e.target.value)}
+                    className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="pending_review">Pending Review</option>
+                    <option value="live">Live</option>
+                    <option value="hidden">Hidden</option>
+                  </select>
+                  <select
+                    value={svcCatFilter}
+                    onChange={(e) => setSvcCatFilter(e.target.value)}
+                    className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="all">All Categories</option>
+                    {SERVICE_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={svcVerifiedFilter}
+                    onChange={(e) => setSvcVerifiedFilter(e.target.value)}
+                    className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="all">Verified: Any</option>
+                    <option value="verified">Verified Only</option>
+                    <option value="unverified">Unverified Only</option>
+                  </select>
+                  {(svcSearch || svcStatusFilter !== "all" || svcCatFilter !== "all" || svcVerifiedFilter !== "all") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSvcSearch("");
+                        setSvcStatusFilter("all");
+                        setSvcCatFilter("all");
+                        setSvcVerifiedFilter("all");
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
+                {filteredServices.length === 0 ? (
+                  <p className="text-sm text-slate-500">No services match these filters.</p>
+                ) : (
               <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
@@ -1006,11 +1232,16 @@ export default function AdminPage() {
                       <th className="py-3 px-3 w-8">
                         <input
                           type="checkbox"
-                          aria-label="Select all services"
-                          checked={servicesList.length > 0 && selectedServiceIds.length === servicesList.length}
-                          onChange={(e) =>
-                            setSelectedServiceIds(e.target.checked ? servicesList.map((s) => s.id) : [])
-                          }
+                          aria-label="Select all services on this page"
+                          checked={pagedServices.length > 0 && pagedServices.every((s) => selectedServiceIds.includes(s.id))}
+                          onChange={(e) => {
+                            const pageIds = pagedServices.map((s) => s.id);
+                            setSelectedServiceIds((prev) =>
+                              e.target.checked
+                                ? Array.from(new Set([...prev, ...pageIds]))
+                                : prev.filter((id) => !pageIds.includes(id))
+                            );
+                          }}
                           className="accent-teal-600"
                         />
                       </th>
@@ -1022,7 +1253,7 @@ export default function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {servicesList.map((s) => {
+                    {pagedServices.map((s) => {
                       const cat = getServiceCategory(s.category);
                       const checked = selectedServiceIds.includes(s.id);
                       return (
@@ -1145,6 +1376,17 @@ export default function AdminPage() {
                     })}
                   </tbody>
                 </table>
+              </div>
+                )}
+                <PaginationBar
+                  page={Math.min(svcPage, svcTotalPages)}
+                  totalPages={svcTotalPages}
+                  totalItems={filteredServices.length}
+                  pageSize={ADMIN_PAGE_SIZE}
+                  onPageChange={setSvcPage}
+                  label="services"
+                  scrollToTop={false}
+                />
               </div>
             )}
           </section>
@@ -1763,6 +2005,62 @@ export default function AdminPage() {
       {pending.length === 0 ? (
         <p className="text-sm text-slate-500">Approval queue is empty.</p>
       ) : (
+        <div className="space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+            <input
+              value={pendingSearch}
+              onChange={(e) => setPendingSearch(e.target.value)}
+              placeholder="Search pending ID, title, area, city..."
+              className="flex-1 min-w-[180px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+            />
+            <select
+              value={pendingCatFilter}
+              onChange={(e) => setPendingCatFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All Types</option>
+              <option value="flat">🏢 Flats</option>
+              <option value="pg">🛏️ PGs</option>
+            </select>
+            <select
+              value={pendingCityFilter}
+              onChange={(e) => setPendingCityFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All Cities</option>
+              {pendingCities.map(([city, cnt]) => (
+                <option key={city} value={city}>{city} ({cnt})</option>
+              ))}
+            </select>
+            <select
+              value={pendingRiskFilter}
+              onChange={(e) => setPendingRiskFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">AI Risk: Any</option>
+              <option value="high">High Risk</option>
+              <option value="medium">Medium Risk</option>
+              <option value="low">Low Risk</option>
+            </select>
+            {(pendingSearch || pendingCatFilter !== "all" || pendingCityFilter !== "all" || pendingRiskFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingSearch("");
+                  setPendingCatFilter("all");
+                  setPendingCityFilter("all");
+                  setPendingRiskFilter("all");
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          {filteredPending.length === 0 ? (
+            <p className="text-sm text-slate-500">No pending listings match these filters.</p>
+          ) : (
         <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
@@ -1770,11 +2068,16 @@ export default function AdminPage() {
                 <th className="py-3 px-3 w-8">
                   <input
                     type="checkbox"
-                    aria-label="Select all pending listings"
-                    checked={pending.length > 0 && selectedPendingIds.length === pending.length}
-                    onChange={(e) =>
-                      setSelectedPendingIds(e.target.checked ? pending.map((l) => l.id) : [])
-                    }
+                    aria-label="Select all pending listings on this page"
+                    checked={pagedPending.length > 0 && pagedPending.every((l) => selectedPendingIds.includes(l.id))}
+                    onChange={(e) => {
+                      const pageIds = pagedPending.map((l) => l.id);
+                      setSelectedPendingIds((prev) =>
+                        e.target.checked
+                          ? Array.from(new Set([...prev, ...pageIds]))
+                          : prev.filter((id) => !pageIds.includes(id))
+                      );
+                    }}
                     className="accent-teal-600"
                   />
                 </th>
@@ -1786,7 +2089,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {pending.map((l) => (
+              {pagedPending.map((l) => (
                 <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
                   <td className="py-3 px-3">
                     <input
@@ -1850,6 +2153,17 @@ export default function AdminPage() {
             </tbody>
           </table>
         </div>
+          )}
+          <PaginationBar
+            page={Math.min(pendingPage, pendingTotalPages)}
+            totalPages={pendingTotalPages}
+            totalItems={filteredPending.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setPendingPage}
+            label="pending listings"
+            scrollToTop={false}
+          />
+        </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 mt-8 mb-1">
@@ -1883,30 +2197,136 @@ export default function AdminPage() {
       {allListings.length === 0 ? (
         <p className="text-sm text-slate-500">No published or archived listings yet.</p>
       ) : (
-        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm mt-2">
+        <div className="space-y-3 mt-2">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+            <input
+              value={otherSearch}
+              onChange={(e) => setOtherSearch(e.target.value)}
+              placeholder="Search ID, title, society, area, city..."
+              className="flex-1 min-w-[180px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+            />
+            <select
+              value={otherStatusFilter}
+              onChange={(e) => setOtherStatusFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All Statuses</option>
+              <option value="published">Published</option>
+              <option value="filled">Filled</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select
+              value={otherCatFilter}
+              onChange={(e) => setOtherCatFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">Flats &amp; PGs</option>
+              <option value="flat">🏢 Flats Only</option>
+              <option value="pg">🛏️ PGs Only</option>
+            </select>
+            <select
+              value={otherCityFilter}
+              onChange={(e) => setOtherCityFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All Cities ({allListings.length})</option>
+              {otherCities.map(([city, cnt]) => (
+                <option key={city} value={city}>{city} ({cnt})</option>
+              ))}
+            </select>
+            <select
+              value={otherRoomFilter}
+              onChange={(e) => setOtherRoomFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">Any Room</option>
+              <option value="private">Private</option>
+              <option value="master">Master</option>
+              <option value="shared">Shared</option>
+              <option value="full_flat">Full Flat</option>
+            </select>
+            <select
+              value={otherGenderFilter}
+              onChange={(e) => setOtherGenderFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">Any Gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="any">Open to Any</option>
+            </select>
+            <select
+              value={otherFurnFilter}
+              onChange={(e) => setOtherFurnFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">Any Furnishing</option>
+              <option value="fully_furnished">Fully Furnished</option>
+              <option value="semi_furnished">Semi-Furnished</option>
+              <option value="unfurnished">Unfurnished</option>
+            </select>
+            <select
+              value={otherSort}
+              onChange={(e) => setOtherSort(e.target.value as "newest" | "rent_asc" | "rent_desc" | "vacancies_desc")}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="rent_asc">Rent: Low → High</option>
+              <option value="rent_desc">Rent: High → Low</option>
+              <option value="vacancies_desc">Most Vacancies</option>
+            </select>
+            {(otherSearch || otherStatusFilter !== "all" || otherCatFilter !== "all" || otherCityFilter !== "all" || otherRoomFilter !== "all" || otherGenderFilter !== "all" || otherFurnFilter !== "all" || otherSort !== "newest") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOtherSearch("");
+                  setOtherStatusFilter("all");
+                  setOtherCatFilter("all");
+                  setOtherCityFilter("all");
+                  setOtherRoomFilter("all");
+                  setOtherGenderFilter("all");
+                  setOtherFurnFilter("all");
+                  setOtherSort("newest");
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          {filteredOther.length === 0 ? (
+            <p className="text-sm text-slate-500">No listings match these filters.</p>
+          ) : (
+        <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="py-3 px-3 w-8">
                   <input
                     type="checkbox"
-                    aria-label="Select all other listings"
-                    checked={allListings.length > 0 && selectedOtherIds.length === allListings.length}
-                    onChange={(e) =>
-                      setSelectedOtherIds(e.target.checked ? allListings.map((l) => l.id) : [])
-                    }
+                    aria-label="Select all listings on this page"
+                    checked={pagedOther.length > 0 && pagedOther.every((l) => selectedOtherIds.includes(l.id))}
+                    onChange={(e) => {
+                      const pageIds = pagedOther.map((l) => l.id);
+                      setSelectedOtherIds((prev) =>
+                        e.target.checked
+                          ? Array.from(new Set([...prev, ...pageIds]))
+                          : prev.filter((id) => !pageIds.includes(id))
+                      );
+                    }}
                     className="accent-teal-600"
                   />
                 </th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-3">ID &amp; Title</th>
-                <th className="py-3 px-3">Area</th>
+                <th className="py-3 px-3">Area &amp; Details</th>
                 <th className="py-3 px-3">Rent</th>
                 <th className="py-3 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {allListings.map((l) => (
+              {pagedOther.map((l) => (
                 <tr key={l.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                   <td className="py-3 px-3">
                     <input
@@ -1930,7 +2350,10 @@ export default function AdminPage() {
                     #{l.id} {l.title}
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                    #{l.area_name || l.channel_slug}
+                    <div className="font-semibold">#{l.area_name || l.channel_slug} • {l.city}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {roomLabel(l.room_type)} • {genderLabel(l.gender_pref)} • {furnishLabel(l.furnishing)} • {l.vacancies ?? 1} vac
+                    </div>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap font-bold">
                     {fmtListingRent(l.rent, l.listing_category)}
@@ -1958,6 +2381,17 @@ export default function AdminPage() {
             </tbody>
           </table>
         </div>
+          )}
+          <PaginationBar
+            page={Math.min(otherPage, otherTotalPages)}
+            totalPages={otherTotalPages}
+            totalItems={filteredOther.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setOtherPage}
+            label="listings"
+            scrollToTop={false}
+          />
+        </div>
       )}
 
       <h2 className="text-lg font-bold mt-8 mb-1">Contact &amp; Address Requests ({contactRequests.length})</h2>
@@ -1965,6 +2399,28 @@ export default function AdminPage() {
       {contactRequests.length === 0 ? (
         <p className="text-sm text-slate-500">No contact requests yet.</p>
       ) : (
+        <div className="space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 flex flex-wrap gap-2 items-center shadow-sm">
+            <input
+              value={reqSearch}
+              onChange={(e) => setReqSearch(e.target.value)}
+              placeholder="Search listing, requester name, email..."
+              className="flex-1 min-w-[180px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+            />
+            <select
+              value={reqStatusFilter}
+              onChange={(e) => setReqStatusFilter(e.target.value)}
+              className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="declined">Declined</option>
+            </select>
+          </div>
+          {filteredRequests.length === 0 ? (
+            <p className="text-sm text-slate-500">No contact requests match these filters.</p>
+          ) : (
         <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
@@ -1977,7 +2433,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {contactRequests.map((r) => (
+              {pagedRequests.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
                   <td className="py-3 px-3 whitespace-nowrap">
                     <span className={`uppercase font-bold px-2 py-0.5 rounded-full text-[10px] ${r.status === "approved" ? "bg-green-100 text-green-800 dark:bg-green-950/70 dark:text-green-300" : r.status === "declined" ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"}`}>
@@ -2028,6 +2484,17 @@ export default function AdminPage() {
             </tbody>
           </table>
         </div>
+          )}
+          <PaginationBar
+            page={Math.min(reqPage, reqTotalPages)}
+            totalPages={reqTotalPages}
+            totalItems={filteredRequests.length}
+            pageSize={ADMIN_PAGE_SIZE}
+            onPageChange={setReqPage}
+            label="contact requests"
+            scrollToTop={false}
+          />
+        </div>
       )}
 
       {/* Users Management */}
@@ -2038,16 +2505,48 @@ export default function AdminPage() {
             View registered users, toggle verified badge, or disable/enable accounts.
           </p>
         </div>
-        <input
-          value={userSearch}
-          onChange={(e) => setUserSearch(e.target.value)}
-          placeholder="Search by name or email..."
-          className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs w-full sm:w-64"
-        />
+        <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
+          <input
+            value={userSearch}
+            onChange={(e) => setUserSearch(e.target.value)}
+            placeholder="Search by name or email..."
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs flex-1 sm:w-52"
+          />
+          <select
+            value={userRoleFilter}
+            onChange={(e) => setUserRoleFilter(e.target.value)}
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+          >
+            <option value="all">All Roles</option>
+            <option value="member">Member</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select
+            value={userVerifiedFilter}
+            onChange={(e) => setUserVerifiedFilter(e.target.value)}
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+          >
+            <option value="all">Verified: Any</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Unverified</option>
+          </select>
+          <select
+            value={userStatusFilter}
+            onChange={(e) => setUserStatusFilter(e.target.value)}
+            className="border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs"
+          >
+            <option value="all">Status: Any</option>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
+          </select>
+        </div>
       </div>
       {usersList.length === 0 ? (
         <p className="text-sm text-slate-500">No users found.</p>
+      ) : filteredUsers.length === 0 ? (
+        <p className="text-sm text-slate-500">No users match these filters.</p>
       ) : (
+        <div className="space-y-3">
         <div className="overflow-x-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] uppercase text-slate-500 dark:text-slate-400">
@@ -2061,16 +2560,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {usersList
-                .filter((u) => {
-                  const q = userSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    u.full_name.toLowerCase().includes(q) ||
-                    u.email.toLowerCase().includes(q)
-                  );
-                })
-                .map((u) => {
+              {pagedUsers.map((u) => {
                   const isSelf = user?.id === u.id;
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -2133,6 +2623,16 @@ export default function AdminPage() {
                 })}
             </tbody>
           </table>
+        </div>
+        <PaginationBar
+          page={Math.min(userPage, userTotalPages)}
+          totalPages={userTotalPages}
+          totalItems={filteredUsers.length}
+          pageSize={ADMIN_PAGE_SIZE}
+          onPageChange={setUserPage}
+          label="users"
+          scrollToTop={false}
+        />
         </div>
       )}
       </>

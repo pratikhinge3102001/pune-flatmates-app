@@ -7,6 +7,7 @@ export function PaginationBar({
   pageSize,
   onPageChange,
   label = "items",
+  scrollToTop = true,
 }: {
   page: number;
   totalPages: number;
@@ -14,6 +15,7 @@ export function PaginationBar({
   pageSize: number;
   onPageChange: (nextPage: number) => void;
   label?: string;
+  scrollToTop?: boolean;
 }) {
   if (totalItems === 0) return null;
 
@@ -24,7 +26,7 @@ export function PaginationBar({
     const clamped = Math.max(1, Math.min(totalPages, p));
     if (clamped === page) return;
     onPageChange(clamped);
-    if (typeof window !== "undefined") {
+    if (scrollToTop && typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
