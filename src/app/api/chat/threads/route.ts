@@ -15,7 +15,7 @@ export async function GET() {
   const { data: threads, error } = await supabase
     .from("chat_threads")
     .select(
-      "id, listing_id, context_type, context_title, publisher_id, subscriber_id, status, blocked_by, last_message_preview, last_message_at, publisher_last_read_at, subscriber_last_read_at, created_at"
+      "id, listing_id, context_type, context_title, publisher_id, subscriber_id, status, blocked_by, last_message_preview, last_message_at, publisher_last_read_at, subscriber_last_read_at, deleted_by_publisher, deleted_by_subscriber, created_at"
     )
     .or(`publisher_id.eq.${user.id},subscriber_id.eq.${user.id}`)
     .order("last_message_at", { ascending: false })
@@ -25,7 +25,10 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const rows = threads || [];
+  const rows = (threads || []).filter((r) => {
+    const isPub = r.publisher_id === user.id;
+    return isPub ? !r.deleted_by_publisher : !r.deleted_by_subscriber;
+  });
   if (rows.length === 0) {
     return NextResponse.json({ threads: [], unread_count: 0 });
   }
@@ -133,6 +136,12 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     let thread = existingDirect;
+    if (thread && thread.deleted_by_publisher) {
+      await supabase
+        .from("chat_threads")
+        .update({ deleted_by_publisher: false })
+        .eq("id", thread.id);
+    }
     if (!thread) {
       const nowIso = new Date().toISOString();
       const { data: created, error: createErr } = await supabase
@@ -193,6 +202,12 @@ export async function POST(req: Request) {
     .maybeSingle();
 
   let thread = existing;
+  if (thread && thread.deleted_by_subscriber) {
+    await supabase
+      .from("chat_threads")
+      .update({ deleted_by_subscriber: false })
+      .eq("id", thread.id);
+  }
 
   if (!thread) {
     const nowIso = new Date().toISOString();

@@ -66,5 +66,67 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     return NextResponse.json({ ok: true, status: "blocked", reported: true });
   }
 
+  if (action === "delete_chat") {
+    const nowIso = new Date().toISOString();
+    const isPub = thread.publisher_id === user.id;
+    const patch = isPub
+      ? {
+          deleted_by_publisher: true,
+          publisher_cleared_at: nowIso,
+          publisher_last_read_at: nowIso,
+        }
+      : {
+          deleted_by_subscriber: true,
+          subscriber_cleared_at: nowIso,
+          subscriber_last_read_at: nowIso,
+        };
+    const { error } = await supabase.from("chat_threads").update(patch).eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, deleted: true });
+  }
+
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+}
+
+export async function DELETE(_req: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  const { data: thread } = await supabase
+    .from("chat_threads")
+    .select("id, publisher_id, subscriber_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!thread) {
+    return NextResponse.json({ error: "Chat thread not found." }, { status: 404 });
+  }
+  if (thread.publisher_id !== user.id && thread.subscriber_id !== user.id) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  const nowIso = new Date().toISOString();
+  const isPub = thread.publisher_id === user.id;
+  const patch = isPub
+    ? {
+        deleted_by_publisher: true,
+        publisher_cleared_at: nowIso,
+        publisher_last_read_at: nowIso,
+      }
+    : {
+        deleted_by_subscriber: true,
+        subscriber_cleared_at: nowIso,
+        subscriber_last_read_at: nowIso,
+      };
+
+  const { error } = await supabase.from("chat_threads").update(patch).eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true, deleted: true });
 }

@@ -37,6 +37,7 @@ export interface ChatMessageItem {
   body: string;
   media_url?: string | null;
   media_type?: "image" | "video" | null;
+  deleted_for_everyone?: boolean;
   safety_warning: string | null;
   created_at: string;
 }

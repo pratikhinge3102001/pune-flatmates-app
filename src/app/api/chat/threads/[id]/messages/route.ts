@@ -27,16 +27,44 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
-  const { data: messages, error: msgErr } = await supabase
+  const clearedAt =
+    thread.publisher_id === user.id
+      ? (thread.publisher_cleared_at as string | null)
+      : (thread.subscriber_cleared_at as string | null);
+
+  let msgQuery = supabase
     .from("chat_messages")
-    .select("id, thread_id, sender_id, body, media_url, media_type, safety_warning, created_at")
+    .select("id, thread_id, sender_id, body, media_url, media_type, deleted_for_everyone, deleted_for_user_ids, safety_warning, created_at")
     .eq("thread_id", id)
     .order("created_at", { ascending: true })
     .limit(200);
 
+  if (clearedAt) {
+    msgQuery = msgQuery.gt("created_at", clearedAt);
+  }
+
+  const { data: rawMessages, error: msgErr } = await msgQuery;
+
   if (msgErr) {
     return NextResponse.json({ error: msgErr.message }, { status: 500 });
   }
+
+  const messages = (rawMessages || [])
+    .filter((m) => {
+      const hiddenFor = Array.isArray(m.deleted_for_user_ids) ? (m.deleted_for_user_ids as string[]) : [];
+      return !hiddenFor.includes(user.id);
+    })
+    .map((m) => ({
+      id: m.id,
+      thread_id: m.thread_id,
+      sender_id: m.sender_id,
+      body: m.deleted_for_everyone ? "" : m.body,
+      media_url: m.deleted_for_everyone ? null : m.media_url,
+      media_type: m.deleted_for_everyone ? null : m.media_type,
+      deleted_for_everyone: Boolean(m.deleted_for_everyone),
+      safety_warning: m.deleted_for_everyone ? null : m.safety_warning,
+      created_at: m.created_at,
+    }));
 
   // Mark thread read for this participant
   const readCol = thread.publisher_id === user.id ? "publisher_last_read_at" : "subscriber_last_read_at";
@@ -148,6 +176,8 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     .update({
       last_message_preview: previewText,
       last_message_at: nowIso,
+      deleted_by_publisher: false,
+      deleted_by_subscriber: false,
       [readCol]: nowIso,
     })
     .eq("id", id);
